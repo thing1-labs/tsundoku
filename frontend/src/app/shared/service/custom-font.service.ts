@@ -101,7 +101,7 @@ export class CustomFontService {
   }
 
   private getToken(): string | null {
-    return this.authService.getInternalAccessToken();
+    return this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
   }
 
   public appendToken(url: string): string {

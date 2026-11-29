@@ -1,0 +1,82 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.discover'">
+  <div class="discover-page">
+    <h2>{{ t('title') }}</h2>
+    <p class="intro">{{ t('intro') }}</p>
+
+    @if (status(); as s) {
+      @if (!s.configured) {
+        <app-provider-notice [problem]="{reason: 'NOT_CONFIGURED', message: '', retryAfter: null}" />
+      }
+    }
+
+    <form class="search" (ngSubmit)="submit()">
+      <input pInputText type="search" name="q" [ngModel]="draft()" (ngModelChange)="draft.set($event)"
+             [placeholder]="t('placeholder')" autocomplete="off" />
+      <p-button type="submit" icon="pi pi-search" [label]="t('search')" [disabled]="draft().trim().length < 2 || loading()" />
+    </form>
+
+    <app-provider-notice [source]="results()?.source ?? null" [problem]="problem()" />
+
+    @if (loading()) {
+      <div class="loading"><p-progressSpinner strokeWidth="4" /><span>{{ t('searching') }}</span></div>
+    }
+
+    @if (results(); as r) {
+      @if (!hasResults() && !loading()) {
+        <p>{{ t('noResults', {q: query()}) }}</p>
+      }
+
+      @if (r.authors.length) {
+        <section>
+          <h3>{{ t('authors') }}</h3>
+          <div class="author-grid">
+            @for (hit of r.authors; track hit.author.id) {
+              <a class="author-card" [routerLink]="['/discover/author', hit.author.id]">
+                @if (hit.author.imageUrl) {
+                  <img [src]="hit.author.imageUrl" [alt]="hit.author.name" referrerpolicy="no-referrer" loading="lazy" />
+                } @else {
+                  <div class="photo-placeholder"><i class="pi pi-user"></i></div>
+                }
+                <div class="author-info">
+                  <strong>{{ hit.author.name }}</strong>
+                  <span>{{ t('bookCount', {count: hit.author.booksCount ?? 0}) }}</span>
+                  @if (hit.author.knownFor.length) {
+                    <span class="known">{{ hit.author.knownFor.join(', ') }}</span>
+                  }
+                  @if (hit.localAuthorId !== null) {
+                    <p-tag severity="success" [value]="t('inYourLibrary')" />
+                  }
+                </div>
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      @if (r.series.length) {
+        <section>
+          <h3>{{ t('seriesHeading') }}</h3>
+          <div class="series-list">
+            @for (s of r.series; track s.id) {
+              <a class="series-chip" [routerLink]="['/discover/series', s.id]">
+                <strong>{{ s.name }}</strong>
+                <span>{{ s.authorName }}@if (s.primaryBooksCount) { · {{ t('bookCount', {count: s.primaryBooksCount}) }}}</span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      @if (r.books.length) {
+        <section>
+          <h3>{{ t('books') }}</h3>
+          <div class="books">
+            @for (b of r.books; track b.book.id) {
+              <app-catalog-book-card [view]="b" (changed)="onChanged($event)" />
+            }
+          </div>
+        </section>
+      }
+    }
+  </div>
+</ng-container>

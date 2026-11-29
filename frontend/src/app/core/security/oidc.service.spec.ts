@@ -142,7 +142,7 @@ describe('OidcService', () => {
       redirectUri: `${window.location.origin}/oauth2-callback`,
       nonce: 'nonce',
       state: 'state',
-    });
+    }, {headers: {'X-Tsundoku-Session': 'cookie'}, withCredentials: true}); // Tsundoku hl-67n.14: refresh token as HttpOnly cookie
   });
 
   it('stores, retrieves, and removes pkce state entries', () => {

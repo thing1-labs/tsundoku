@@ -69,13 +69,13 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
     @Query("SELECT b.id FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)")
     Set<Long> findBookIdsByLibraryId(@Param("libraryId") long libraryId);
 
-    @Query("SELECT DISTINCT b FROM BookEntity b JOIN b.bookFiles bf WHERE b.libraryPath.id = :libraryPathId AND (bf.fileSubPath = :fileSubPathPrefix OR bf.fileSubPath LIKE CONCAT(:fileSubPathPrefix, '/%')) AND bf.isBookFormat = true AND (b.deleted IS NULL OR b.deleted = false)")
+    @Query("SELECT DISTINCT b FROM BookEntity b JOIN b.bookFiles bf LEFT JOIN bf.libraryPath flp WHERE COALESCE(flp.id, b.libraryPath.id) = :libraryPathId AND (bf.fileSubPath = :fileSubPathPrefix OR bf.fileSubPath LIKE CONCAT(:fileSubPathPrefix, '/%')) AND bf.isBookFormat = true AND (b.deleted IS NULL OR b.deleted = false)")
     List<BookEntity> findAllByLibraryPathIdAndFileSubPathStartingWith(@Param("libraryPathId") Long libraryPathId, @Param("fileSubPathPrefix") String fileSubPathPrefix);
 
-    @Query("SELECT DISTINCT b FROM BookEntity b JOIN b.bookFiles bf WHERE b.libraryPath.id = :libraryPathId AND bf.fileSubPath = :fileSubPath AND bf.isBookFormat = true AND (b.deleted IS NULL OR b.deleted = false)")
+    @Query("SELECT DISTINCT b FROM BookEntity b JOIN b.bookFiles bf LEFT JOIN bf.libraryPath flp WHERE COALESCE(flp.id, b.libraryPath.id) = :libraryPathId AND bf.fileSubPath = :fileSubPath AND bf.isBookFormat = true AND (b.deleted IS NULL OR b.deleted = false)")
     List<BookEntity> findAllByLibraryPathIdAndFileSubPath(@Param("libraryPathId") Long libraryPathId, @Param("fileSubPath") String fileSubPath);
 
-    @Query("SELECT b FROM BookEntity b JOIN b.bookFiles bf WHERE b.libraryPath.id = :libraryPathId AND bf.fileSubPath = :fileSubPath AND bf.fileName = :fileName AND bf.isBookFormat = true AND (b.deleted IS NULL OR b.deleted = false)")
+    @Query("SELECT b FROM BookEntity b JOIN b.bookFiles bf LEFT JOIN bf.libraryPath flp WHERE COALESCE(flp.id, b.libraryPath.id) = :libraryPathId AND bf.fileSubPath = :fileSubPath AND bf.fileName = :fileName AND bf.isBookFormat = true AND (b.deleted IS NULL OR b.deleted = false)")
     Optional<BookEntity> findByLibraryPath_IdAndFileSubPathAndFileName(@Param("libraryPathId") Long libraryPathId,
                                                                        @Param("fileSubPath") String fileSubPath,
                                                                        @Param("fileName") String fileName);
@@ -171,7 +171,8 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
     @Query("""
         SELECT DISTINCT b FROM BookEntity b
         JOIN FETCH b.bookFiles bf
-        WHERE b.libraryPath.id = :libraryPathId
+        LEFT JOIN bf.libraryPath flp
+        WHERE COALESCE(flp.id, b.libraryPath.id) = :libraryPathId
         AND (bf.fileSubPath = :folderPath
              OR bf.fileSubPath LIKE CONCAT(:folderPath, '/%')
              OR (bf.folderBased = true AND CONCAT(bf.fileSubPath, '/', bf.fileName) = :folderPath))
@@ -184,8 +185,9 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
     @Query("""
         SELECT b FROM BookEntity b
         JOIN b.bookFiles bf
+        LEFT JOIN bf.libraryPath flp
         WHERE b.library.id = :libraryId
-          AND b.libraryPath.id = :libraryPathId
+          AND COALESCE(flp.id, b.libraryPath.id) = :libraryPathId
           AND bf.fileSubPath = :fileSubPath
           AND bf.fileName = :fileName
           AND bf.isBookFormat = true

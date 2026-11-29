@@ -4,7 +4,7 @@ import {Button} from '@openng/optimus-ui/button';
 import {InputText} from '@openng/optimus-ui/inputtext';
 import {Select} from '@openng/optimus-ui/select';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {MessageService} from '@openng/optimus-ui/api';
 import {AuthorService} from '../../service/author.service';
 import {AuthorDetails, AuthorMatchRequest, AuthorSearchResult} from '../../model/author.model';
@@ -26,7 +26,8 @@ interface RegionOption {
     InputText,
     Select,
     ProgressSpinner,
-    TranslocoDirective
+    TranslocoDirective,
+    TranslocoPipe
   ]
 })
 export class AuthorMatchComponent implements OnInit {

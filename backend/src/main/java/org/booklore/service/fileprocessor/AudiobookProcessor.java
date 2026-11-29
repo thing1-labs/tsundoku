@@ -162,12 +162,15 @@ public class AudiobookProcessor extends AbstractFileProcessor implements BookFil
     }
 
     private File getAudioFileForBookFile(BookEntity bookEntity, BookFileEntity bookFile) {
-        if (bookEntity.getLibraryPath() == null || bookFile == null) {
+        // Tsundoku: a file may live in another folder of the library than its book
+        var root = bookFile == null ? null
+                : (bookFile.getLibraryPath() != null ? bookFile.getLibraryPath() : bookEntity.getLibraryPath());
+        if (root == null) {
             log.debug("Cannot get audio file: libraryPath or bookFile is null");
             return null;
         }
 
-        String libraryPath = bookEntity.getLibraryPath().getPath();
+        String libraryPath = root.getPath();
         String subPath = bookFile.getFileSubPath();
         String fileName = bookFile.getFileName();
 

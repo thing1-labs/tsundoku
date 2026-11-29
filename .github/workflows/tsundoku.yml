@@ -1,0 +1,98 @@
+# Tsundoku's pipeline on GitHub (hl-67n.49). The main pipeline is .forgejo/workflows/ci.yml on the
+# maintainers' own server; this one runs where the public repository lives.
+#   - pull requests and pushes to main: the backend and frontend test suites
+#   - a release tag (yyyy.mm.dd.n, pushed by the maintainers' export): the image, to GHCR
+# Both call the same ci/*.sh scripts as the main pipeline.
+name: Tsundoku
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["20[0-9][0-9].*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsundoku-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests (with MariaDB)
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    container:
+      image: gradle:9.5.1-jdk25-alpine
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+          MARIADB_DATABASE: tsundoku_test
+        options: --tmpfs /var/lib/mysql
+    env:
+      GRADLE_USER_HOME: /home/gradle/.gradle
+      TSUNDOKU_TEST_DB_URL: jdbc:mariadb://mariadb:3306/tsundoku_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      TSUNDOKU_TEST_DB_USER: root
+      TSUNDOKU_TEST_DB_PASSWORD: ""
+      TSUNDOKU_DATABASE_TEST_URL: jdbc:mariadb://mariadb:3306/upstream_dbtest?createDatabaseIfNotExist=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test
+        run: sh ci/backend.sh
+
+  frontend:
+    name: Frontend lint and tests
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    container:
+      image: node:26-alpine
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test
+        run: sh ci/frontend.sh
+
+  image:
+    name: Image to GHCR
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start BuildKit
+        # ci/image.sh drives a BuildKit daemon with buildctl, as on the main pipeline's runner.
+        run: |
+          docker run -d --name buildkitd --privileged -p 127.0.0.1:1234:1234 \
+            moby/buildkit:v0.26.2 --addr tcp://0.0.0.0:1234
+          docker cp buildkitd:/usr/bin/buildctl /usr/local/bin/buildctl
+      - name: Registry login
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/docker"
+          auth=$(printf '%s:%s' "${{ github.actor }}" "$TOKEN" | base64 -w0)
+          printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$auth" > "$RUNNER_TEMP/docker/config.json"
+      - name: Build and push
+        env:
+          BUILDKIT_HOST: tcp://127.0.0.1:1234
+          REGISTRY_AUTH: ${{ runner.temp }}/docker/config.json
+          SHA: ${{ github.sha }}
+          VERSION: ${{ github.ref_name }}
+          CHANNEL_TAG: latest
+        run: |
+          IMAGE=$(printf 'ghcr.io/%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          export IMAGE
+          sh ci/image.sh
+      - name: Forget the login
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/docker"

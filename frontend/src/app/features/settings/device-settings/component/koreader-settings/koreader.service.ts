@@ -6,7 +6,8 @@ import {HttpClient} from '@angular/common/http';
 
 export interface KoreaderUser {
   username: string;
-  password: string;
+  // TSUNDOKU: the server no longer returns the password (hl-67n.14)
+  password?: string | null;
   syncEnabled: boolean;
 }
 

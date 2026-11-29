@@ -1,0 +1,103 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Tsundoku dependency updates (hl-env.4.2, hl-env.4.4): weekly and grouped; majors as their own pull requests labelled 'major'. Upstream's Dependabot opened 18 pull requests at once; this must not.",
+  "extends": [
+    "config:recommended"
+  ],
+  "dependencyDashboard": false,
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "timezone": "America/New_York",
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "prConcurrentLimit": 4,
+  "prHourlyLimit": 0,
+  "commitMessagePrefix": "hl-env.4.2:",
+  "semanticCommits": "disabled",
+  "rebaseWhen": "conflicted",
+  "labels": [
+    "dependencies"
+  ],
+  "github-actions": {
+    "enabled": false,
+    "description": "Forgejo ignores upstream's .github/workflows here; updating them only adds merge noise."
+  },
+  "ignorePaths": [
+    ".github/**",
+    "upstream/**",
+    "deploy/**",
+    "**/node_modules/**"
+  ],
+  "lockFileMaintenance": {
+    "enabled": false
+  },
+  "packageRules": [
+    {
+      "description": "Majors: one pull request each, labelled 'major', for Jarod to take or close. Issues are off on this repo, so there is no Dependency Dashboard to approve them on (hl-env.4.4, Jarod 11-22).",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "major"
+      ]
+    },
+    {
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "frontend (npm) minor and patch"
+    },
+    {
+      "matchManagers": [
+        "gradle",
+        "gradle-wrapper"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "backend (Gradle) minor and patch"
+    },
+    {
+      "matchManagers": [
+        "dockerfile",
+        "docker-compose",
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "images (Dockerfile and CI) minor and patch"
+    },
+    {
+      "description": "The CI database matches production (MariaDB 11.4 LTS). Upgrading production's database is its own decision, not a dependency bump.",
+      "matchDepNames": [
+        "mariadb",
+        "lscr.io/linuxserver/mariadb"
+      ],
+      "allowedVersions": "<11.5"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Container images in the Forgejo workflows (Renovate does not read .forgejo by itself).",
+      "managerFilePatterns": [
+        "/^\\.forgejo/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "image:\\s*(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-zA-Z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}

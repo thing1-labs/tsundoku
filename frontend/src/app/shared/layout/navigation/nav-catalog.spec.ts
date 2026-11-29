@@ -16,6 +16,8 @@ describe('nav-catalog', () => {
       'allBooks',
       'series',
       'authors',
+      'discover',
+      'wanted',
       'notebook',
     ]);
   });
@@ -26,6 +28,8 @@ describe('nav-catalog', () => {
       'allBooks',
       'series',
       'authors',
+      'discover',
+      'wanted',
       'notebook',
       'settings',
     ]);
@@ -40,6 +44,8 @@ describe('nav-catalog', () => {
       'allBooks',
       'series',
       'authors',
+      'discover',
+      'wanted',
       'notebook',
       'settings',
       'libraryStats',

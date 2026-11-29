@@ -610,6 +610,18 @@
     content: "Read";
     font-size: var(--app-text-sm);
   }
+
+  // Tsundoku: short label for the Listen button on phones
+  ::ng-deep .listen-button-responsive .p-button-label,
+  ::ng-deep .listen-button-responsive.p-splitbutton .p-button-label {
+    font-size: 0 !important;
+  }
+
+  ::ng-deep .listen-button-responsive .p-button-label::after,
+  ::ng-deep .listen-button-responsive.p-splitbutton .p-button-label::after {
+    content: "Listen";
+    font-size: var(--app-text-sm);
+  }
 }
 
 .navigation-buttons-mobile {

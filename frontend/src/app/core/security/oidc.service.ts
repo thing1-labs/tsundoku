@@ -13,9 +13,11 @@ interface OidcPkceState {
 
 interface OidcTokenResponse {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string; // TSUNDOKU: absent; it arrives as an HttpOnly cookie (hl-67n.14)
   isDefaultPassword?: boolean;
-  expires?: number
+  expires?: number;
+  // TSUNDOKU: media-only token for links, hl-67n.14
+  mediaToken?: string;
 }
 
 @Service()
@@ -86,7 +88,7 @@ export class OidcService {
       redirectUri,
       nonce,
       state
-    });
+    }, {headers: {'X-Tsundoku-Session': 'cookie'}, withCredentials: true}); // TSUNDOKU: refresh token as HttpOnly cookie (hl-67n.14)
   }
 
   storePkceState(pkceState: OidcPkceState): void {

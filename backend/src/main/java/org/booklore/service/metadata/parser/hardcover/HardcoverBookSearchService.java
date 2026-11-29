@@ -162,8 +162,19 @@ public class HardcoverBookSearchService {
         return hits != null ? hits : Collections.emptyList();
     }
 
+    // Tsundoku: share the per-minute queue with the fork's catalogue client, which uses the same key
+    private org.booklore.tsundoku.catalog.HardcoverLimits tsundokuLimits;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setTsundokuLimits(org.booklore.tsundoku.catalog.HardcoverLimits tsundokuLimits) {
+        this.tsundokuLimits = tsundokuLimits;
+    }
+
     private <T> T executeRequest(GraphQLRequest body, Class<T> responseType, String apiToken) {
         enforceRateLimit();
+        if (tsundokuLimits != null && apiToken != null && !apiToken.isBlank()) {
+            tsundokuLimits.forKey(apiToken).pace(); // Tsundoku
+        }
 
         try {
             T response = restClient.post()

@@ -1,0 +1,109 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.editions'">
+<div class="combine-editions-container">
+  <div class="panel-header">
+    <div class="header-icon-wrapper">
+      <i class="pi pi-link header-icon"></i>
+    </div>
+    <div class="header-text">
+      <h2 class="panel-title">{{ t('title') }}</h2>
+      <p class="panel-description">{{ t('description') }}</p>
+    </div>
+    <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary"
+              (click)="closeDialog()" class="close-button" />
+  </div>
+
+  <div class="dialog-content">
+    <div class="action-bar">
+      <div class="action-bar-left">
+        <p-button [label]="t('refresh')" icon="pi pi-refresh" severity="secondary" [outlined]="true"
+                  (click)="load()" [disabled]="isBusy() || state() === 'loading'" />
+      </div>
+      <div class="action-bar-right">
+        @if (sureMatches().length > 0) {
+          <p-button [label]="t('combineSure', { count: sureMatches().length })" icon="pi pi-check-circle"
+                    severity="success" (click)="confirmCombineSure()"
+                    [disabled]="isBusy()" [loading]="isBusy()" />
+        }
+      </div>
+    </div>
+
+    @let p = progress();
+    @if (p !== null) {
+      <p-progressBar [value]="p" [showValue]="false" />
+    }
+
+    @if (state() === 'ready' && suggestions().length > 0) {
+      <div class="help-text">
+        <i class="pi pi-info-circle"></i>
+        <span>{{ t('helpText') }}</span>
+      </div>
+    }
+
+    <div class="results-area">
+      @if (state() === 'loading') {
+        <div class="empty-state">
+          <i class="pi pi-spin pi-spinner"></i>
+          <p>{{ t('loading') }}</p>
+        </div>
+      } @else if (state() === 'error') {
+        <div class="empty-state">
+          <i class="pi pi-exclamation-circle"></i>
+          <p>{{ t('loadError') }}</p>
+        </div>
+      } @else if (suggestions().length === 0) {
+        <div class="empty-state">
+          <i class="pi pi-check-circle"></i>
+          <p>{{ t('none') }}</p>
+        </div>
+      } @else {
+        <div class="pairs-list">
+          @for (s of suggestions(); track key(s)) {
+            <div class="pair">
+              <div class="pair-header">
+                <p-tag [value]="t('confidence.' + s.confidence)" [severity]="s.confidence === 'HIGH' ? 'success' : 'info'" />
+                @if (s.ambiguous) {
+                  <p-tag [value]="t('ambiguous')" severity="warn" icon="pi pi-exclamation-triangle" />
+                }
+                <span class="reasons">{{ s.reasons.join(' · ') }}</span>
+                <div class="pair-actions">
+                  <p-button [label]="t('combine')" icon="pi pi-check" size="small" severity="success"
+                            (click)="combineOne(s)" [disabled]="isBusy() || isWorking(s)" [loading]="isWorking(s)" />
+                  <p-button [label]="t('notSame')" icon="pi pi-times" size="small" severity="secondary" [outlined]="true"
+                            (click)="dismiss(s)" [disabled]="isBusy() || isWorking(s)" />
+                </div>
+              </div>
+              <div class="pair-books">
+                @for (side of [{book: s.ebook, role: 'ebook'}, {book: s.audiobook, role: 'audiobook'}]; track side.role) {
+                  <div class="book-row">
+                    <app-cover class="book-cover" aria-hidden="true"
+                               [src]="urlHelper.getThumbnailUrl(side.book.id, side.book.coverUpdatedOn ?? undefined)"
+                               [title]="side.book.title" [authors]="side.book.authors" size="sm" loading="lazy" />
+                    <div class="book-info">
+                      <div class="role-label">{{ t('role.' + side.role) }}</div>
+                      <div class="book-title" [title]="side.book.title ?? ''">{{ side.book.title || t('unknownTitle') }}</div>
+                      @if (side.book.authors.length) {
+                        <div class="book-authors">{{ side.book.authors.join(', ') }}</div>
+                      }
+                      <div class="book-formats">
+                        @for (f of side.book.formats; track f) {
+                          <span class="format-badge">{{ f }}</span>
+                        }
+                        @if (seriesLabel(side.book); as series) {
+                          <span class="book-detail">{{ series }}</span>
+                        }
+                        @if (side.book.narrator) {
+                          <span class="book-detail">{{ t('narratedBy', { narrator: side.book.narrator }) }}</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+</ng-container>

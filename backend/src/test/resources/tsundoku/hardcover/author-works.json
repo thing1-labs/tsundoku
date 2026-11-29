@@ -1,0 +1,1450 @@
+{
+ "data": {
+  "books": [
+   {
+    "id": 433546,
+    "title": "Unsouled",
+    "subtitle": "Cradle Volume One",
+    "slug": "unsouled",
+    "description": "Lindon is born Unsouled, the one person in his family unable…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/33692329/c9852033ebf1d9799fc302b212f79024a903d599.jpeg"
+    },
+    "release_year": 2016,
+    "rating": 4.00921052631579,
+    "ratings_count": 760,
+    "users_count": 2077,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31934486,
+    "default_ebook_edition_id": 30401952,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 433541,
+    "title": "Soulsmith",
+    "subtitle": "Die Wiege",
+    "slug": "soulsmith",
+    "description": "Lindon has taken his first step on the road to power, but th…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/44491408/e7e471c66bd3c7a748fa8c773095dd7519956219.jpeg"
+    },
+    "release_year": 2016,
+    "rating": 4.1104651162790695,
+    "ratings_count": 602,
+    "users_count": 1157,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31965391,
+    "default_ebook_edition_id": 30401947,
+    "book_series": [
+     {
+      "position": 2,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446665,
+    "title": "Blackflame",
+    "subtitle": null,
+    "slug": "blackflame",
+    "description": "Lindon has a year left.\n\nWhen his time runs out, he’ll have …",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/23389364/ce2a5a67ae87ca5629bc50b79222c25d1bf92f3e.jpeg"
+    },
+    "release_year": 2017,
+    "rating": 4.3203266787658805,
+    "ratings_count": 551,
+    "users_count": 1081,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 33129384,
+    "default_ebook_edition_id": 31440813,
+    "book_series": [
+     {
+      "position": 3,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     },
+     {
+      "contribution": "Narrator",
+      "author": {
+       "id": 254153,
+       "name": "Travis Baldree",
+       "slug": "travis-baldree"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446670,
+    "title": "Skysworn",
+    "subtitle": null,
+    "slug": "skysworn",
+    "description": "With his duel fast approaching, Lindon is locked away in pri…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/25592191/9375c7fb9ed3a46065342f129e225463655b9f6a.jpeg"
+    },
+    "release_year": 2017,
+    "rating": 4.187140115163148,
+    "ratings_count": 521,
+    "users_count": 1016,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31965389,
+    "default_ebook_edition_id": 31440814,
+    "book_series": [
+     {
+      "position": 4,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446392,
+    "title": "Ghostwater",
+    "subtitle": null,
+    "slug": "ghostwater",
+    "description": "Long ago, the Monarch Northstrider created a world of his ow…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/41781621/11c17266abc9b41853ccc9e06715400c4fa99db7.jpeg"
+    },
+    "release_year": 2018,
+    "rating": 4.409803921568628,
+    "ratings_count": 510,
+    "users_count": 987,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31965383,
+    "default_ebook_edition_id": 31440815,
+    "book_series": [
+     {
+      "position": 5,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446593,
+    "title": "Underlord",
+    "subtitle": null,
+    "slug": "underlord-2019",
+    "description": "All around the world, great clans and sects prepare their di…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30407676/9961d602-cded-41a6-a817-054605eab7a6.jpg"
+    },
+    "release_year": 2019,
+    "rating": 4.464503042596349,
+    "ratings_count": 493,
+    "users_count": 964,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 30397027,
+    "default_ebook_edition_id": 31440816,
+    "book_series": [
+     {
+      "position": 6,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446607,
+    "title": "Uncrowned",
+    "subtitle": "5x8 Edition",
+    "slug": "uncrowned",
+    "description": "Emriss Silentborn, Memory of the World.\nTiberian Arelius, th…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/43089270/cd8bc1840d44eba4db0b800d19d309b647d8af6c.jpeg"
+    },
+    "release_year": 2019,
+    "rating": 4.419917864476386,
+    "ratings_count": 487,
+    "users_count": 946,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31965380,
+    "default_ebook_edition_id": 31440817,
+    "book_series": [
+     {
+      "position": 7,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 484978,
+    "title": "Wintersteel",
+    "subtitle": "Cradle, Book 8",
+    "slug": "wintersteel",
+    "description": "As the Uncrowned King tournament reaches its final rounds, t…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/61305792/596447e16fd2dc44f20bd651c53b128ea920e336.jpeg"
+    },
+    "release_year": 2020,
+    "rating": 4.562111801242236,
+    "ratings_count": 483,
+    "users_count": 945,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31965379,
+    "default_ebook_edition_id": 30407643,
+    "book_series": [
+     {
+      "position": 8,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446347,
+    "title": "Bloodline",
+    "subtitle": "Cradle, Book 9",
+    "slug": "bloodline-cradle-book-9-2021",
+    "description": "It's time to go back home.\n\nIn the years since Lindon left S…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/686887/5d3b2f9794a52b029a3574427fdeaca6d01b8e1b.jpeg"
+    },
+    "release_year": 2021,
+    "rating": 4.340764331210191,
+    "ratings_count": 471,
+    "users_count": 914,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 30407455,
+    "default_ebook_edition_id": 31440818,
+    "book_series": [
+     {
+      "position": 9,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446337,
+    "title": "Reaper",
+    "subtitle": "Cradle, Book 10",
+    "slug": "reaper-cradle-book-10-2021",
+    "description": "Sacred Valley has been saved…at least, what’s left of it.\r\n\r…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30396982/60988260b8bcfc296a037246a47cd945a37b81be.jpeg"
+    },
+    "release_year": 2021,
+    "rating": 4.537037037037037,
+    "ratings_count": 459,
+    "users_count": 891,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31965285,
+    "default_ebook_edition_id": 30407439,
+    "book_series": [
+     {
+      "position": 10,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 524890,
+    "title": "Dreadgod",
+    "subtitle": "5x8 Edition",
+    "slug": "dreadgod",
+    "description": "The battle in the heavens has left a target on Lindon's back…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/61023078/f7cb20c749d8336df5901672b905f40bf2ee402a.jpeg"
+    },
+    "release_year": 2022,
+    "rating": 4.515258215962441,
+    "ratings_count": 426,
+    "users_count": 850,
+    "compilation": false,
+    "audio_seconds": 44880,
+    "default_audio_edition_id": 30478792,
+    "default_ebook_edition_id": 31440819,
+    "book_series": [
+     {
+      "position": 11,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     },
+     {
+      "contribution": "Narrator",
+      "author": {
+       "id": 254153,
+       "name": "Travis Baldree",
+       "slug": "travis-baldree"
+      }
+     }
+    ]
+   },
+   {
+    "id": 606526,
+    "title": "Waybound",
+    "subtitle": "Cradle, Book 12",
+    "slug": "waybound",
+    "description": "Years ago, Lindon left his home as a powerless Unsouled. Now…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/61023165/ed2d3aebe48bb876921fe4cca78c713ed6641c39.jpeg"
+    },
+    "release_year": 2023,
+    "rating": 4.506329113924051,
+    "ratings_count": 395,
+    "users_count": 795,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 30577661,
+    "default_ebook_edition_id": 31440820,
+    "book_series": [
+     {
+      "position": 12,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 696110,
+    "title": "The Captain",
+    "subtitle": "The Last Horizon, Book 1",
+    "slug": "the-captain-2023",
+    "description": "On a little-known planet, Archmage Varic Vallenar casts a gr…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/61061981/ddcdb3e08f6c584bd79558b343719eec645036f3.jpeg"
+    },
+    "release_year": 2023,
+    "rating": 4.104938271604938,
+    "ratings_count": 162,
+    "users_count": 419,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31452287,
+    "default_ebook_edition_id": 31452285,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 40334,
+       "name": "The Last Horizon"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 600229,
+    "title": "House of Blades",
+    "subtitle": null,
+    "slug": "house-of-blades",
+    "description": "Simon can only watch helpless as his family is killed and hi…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/31505688/15625f9e-b0c0-4914-a291-6d1a7a1ab4da.jpg"
+    },
+    "release_year": 2013,
+    "rating": 3.953125,
+    "ratings_count": 160,
+    "users_count": 412,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 30569579,
+    "default_ebook_edition_id": 31505688,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 1819,
+       "name": "The Traveler's Gate Trilogy"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 1676501,
+    "title": "Threshold: Stories from Cradle",
+    "subtitle": "Stories from Cradle",
+    "slug": "threshold-stories-from-cradle",
+    "description": "Lindon’s journey may have ended, but there are still more ta…",
+    "image": {
+     "url": "https://assets.hardcover.app/editions/31766899/7730589920708899.jpg"
+    },
+    "release_year": 2024,
+    "rating": 4.278350515463917,
+    "ratings_count": 97,
+    "users_count": 268,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31965396,
+    "default_ebook_edition_id": 32017368,
+    "book_series": [
+     {
+      "position": null,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446756,
+    "title": "The Crimson Vault",
+    "subtitle": "The Traveler's Gate Trilogy, Volume 2",
+    "slug": "the-crimson-vault",
+    "description": "As the conflict between Enosh and Damasca builds to war Simo…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/31505687/d00b05b0-4b23-46d0-8685-ea29fa598bf3.jpg"
+    },
+    "release_year": 2013,
+    "rating": 4.078947368421052,
+    "ratings_count": 133,
+    "users_count": 263,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 33037859,
+    "default_ebook_edition_id": 31505687,
+    "book_series": [
+     {
+      "position": 2,
+      "series": {
+       "id": 1819,
+       "name": "The Traveler's Gate Trilogy"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446753,
+    "title": "City of Light",
+    "subtitle": "The Traveler's Gate Trilogy, Volume 3",
+    "slug": "city-of-light-2014",
+    "description": "Simon spent the last six months hunting Incarnations and has…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30407881/109231e563fe338798d22e7f5cd207ff4f5920da.jpeg"
+    },
+    "release_year": 2014,
+    "rating": 4.063025210084033,
+    "ratings_count": 119,
+    "users_count": 244,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 33037861,
+    "default_ebook_edition_id": 31505689,
+    "book_series": [
+     {
+      "position": 3,
+      "series": {
+       "id": 1819,
+       "name": "The Traveler's Gate Trilogy"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446749,
+    "title": "Of Sea and Shadow",
+    "subtitle": null,
+    "slug": "of-sea-and-shadow",
+    "description": "The Guild of Navigators has ruled the Aion Sea for centuries…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/1263294/52a3bba653bbac73ebfe2455adbbc3ee7a83e5a0.jpeg"
+    },
+    "release_year": 2014,
+    "rating": 3.926470588235294,
+    "ratings_count": 68,
+    "users_count": 225,
+    "compilation": false,
+    "audio_seconds": 41760,
+    "default_audio_edition_id": 31164971,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 6637,
+       "name": "The Elder Empire: Sea"
+      }
+     },
+     {
+      "position": null,
+      "series": {
+       "id": 265908,
+       "name": "The Elder Empire"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     },
+     {
+      "contribution": "Narrator",
+      "author": {
+       "id": 254153,
+       "name": "Travis Baldree",
+       "slug": "travis-baldree"
+      }
+     }
+    ]
+   },
+   {
+    "id": 1094341,
+    "title": "The Engineer",
+    "subtitle": null,
+    "slug": "the-engineer-2023",
+    "description": "The battle with the Iron Legion has left The Last Horizon ba…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/31118360/199ceabf-3b4a-4175-b35e-a7c0236750e6.jpg"
+    },
+    "release_year": 2023,
+    "rating": 4.3628318584070795,
+    "ratings_count": 113,
+    "users_count": 220,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31452288,
+    "default_ebook_edition_id": 31118360,
+    "book_series": [
+     {
+      "position": 2,
+      "series": {
+       "id": 40334,
+       "name": "The Last Horizon"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446754,
+    "title": "Of Shadow and Sea",
+    "subtitle": null,
+    "slug": "of-shadow-and-sea",
+    "description": "The Consultant's Guild has served the Aurelian Empire for ov…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/2151434/c585f86f9aa654770d2d0d3cb8908891561fc8ee.jpeg"
+    },
+    "release_year": 2014,
+    "rating": 4.037735849056604,
+    "ratings_count": 53,
+    "users_count": 191,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31171647,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 6778,
+       "name": "The Elder Empire: Shadow"
+      }
+     },
+     {
+      "position": null,
+      "series": {
+       "id": 265908,
+       "name": "The Elder Empire"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 1386605,
+    "title": "The Knight",
+    "subtitle": null,
+    "slug": "the-knight-2024",
+    "description": "Their enemies have taken notice.\n\nOn Karosha, the Perfected …",
+    "image": {
+     "url": "https://assets.hardcover.app/editions/31452286/9718278577675342.jpg"
+    },
+    "release_year": 2024,
+    "rating": 4.256944444444445,
+    "ratings_count": 72,
+    "users_count": 163,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31426756,
+    "default_ebook_edition_id": 31452286,
+    "book_series": [
+     {
+      "position": 3,
+      "series": {
+       "id": 40334,
+       "name": "The Last Horizon"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446622,
+    "title": "Of Dawn and Darkness",
+    "subtitle": null,
+    "slug": "of-dawn-and-darkness",
+    "description": "Calder has survived the battle on the Gray Island, and escap…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/59723157/e1b852415e0a7efb984ae73681df6898a35ec7a9.jpeg"
+    },
+    "release_year": 2015,
+    "rating": 3.8777777777777778,
+    "ratings_count": 45,
+    "users_count": 127,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31182466,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 2,
+      "series": {
+       "id": 6637,
+       "name": "The Elder Empire: Sea"
+      }
+     },
+     {
+      "position": null,
+      "series": {
+       "id": 265908,
+       "name": "The Elder Empire"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446370,
+    "title": "Of Darkness and Dawn",
+    "subtitle": null,
+    "slug": "of-darkness-and-dawn",
+    "description": "The Heart of Nakothi has been lost, the Consultants were vic…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/59818789/246cc313501069c39e811a60d6576e46e2323144.jpeg"
+    },
+    "release_year": 2015,
+    "rating": 4.023255813953488,
+    "ratings_count": 43,
+    "users_count": 127,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31202517,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 2,
+      "series": {
+       "id": 6778,
+       "name": "The Elder Empire: Shadow"
+      }
+     },
+     {
+      "position": null,
+      "series": {
+       "id": 265908,
+       "name": "The Elder Empire"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 598476,
+    "title": "Of Kings and Killers",
+    "subtitle": "The Elder Empire: Sea, Book 3",
+    "slug": "of-kings-and-killers",
+    "description": "Calder has been declared Imperial Steward, the official succ…",
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/4583879/7212fd90a0d97be6e66bf594ee3151442f65088e.jpeg"
+    },
+    "release_year": 2020,
+    "rating": 4.075,
+    "ratings_count": 40,
+    "users_count": 115,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31205423,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 3,
+      "series": {
+       "id": 6637,
+       "name": "The Elder Empire: Sea"
+      }
+     },
+     {
+      "position": null,
+      "series": {
+       "id": 265908,
+       "name": "The Elder Empire"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 1910532,
+    "title": "The Pilot",
+    "subtitle": "The Last Horizon, Book 4",
+    "slug": "the-pilot-2025",
+    "description": "“Sheep, sheep, sheep…I have bad news for you. It’s finally m…",
+    "image": {
+     "url": "https://assets.hardcover.app/editions/32058349/e0dc76eb-f840-4396-accd-2d7db3f4f3c9.jpg"
+    },
+    "release_year": 2025,
+    "rating": 4.3125,
+    "ratings_count": 40,
+    "users_count": 113,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 32099156,
+    "default_ebook_edition_id": 32058349,
+    "book_series": [
+     {
+      "position": 4,
+      "series": {
+       "id": 40334,
+       "name": "The Last Horizon"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 484973,
+    "title": "Of Killers and Kings",
+    "subtitle": null,
+    "slug": "of-killers-and-kings-2020",
+    "description": null,
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/59472016/ac883e2aaf33e47df854e5977d6ece22f9679662.jpeg"
+    },
+    "release_year": 2020,
+    "rating": 4.1571428571428575,
+    "ratings_count": 35,
+    "users_count": 108,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": 31295652,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 3,
+      "series": {
+       "id": 6778,
+       "name": "The Elder Empire: Shadow"
+      }
+     },
+     {
+      "position": null,
+      "series": {
+       "id": 265908,
+       "name": "The Elder Empire"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 445612,
+    "title": "The Traveler's Gate Trilogy",
+    "subtitle": null,
+    "slug": "the-travelers-gate-trilogy",
+    "description": "Simon can only watch, helpless, as his family is killed and …",
+    "image": {
+     "url": "https://assets.hardcover.app/books/445612/8195972498688737.jpg"
+    },
+    "release_year": 2015,
+    "rating": 4.339285714285714,
+    "ratings_count": 28,
+    "users_count": 70,
+    "compilation": true,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": 31819745,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 1819,
+       "name": "The Traveler's Gate Trilogy"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 2035768,
+    "title": "Cradle: Foundation",
+    "subtitle": "Foundation",
+    "slug": "cradle-foundation",
+    "description": null,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/32213748/2095cc33-d6a9-40cf-9c14-04bb928a35af.jpg"
+    },
+    "release_year": 2017,
+    "rating": 4.739130434782608,
+    "ratings_count": 23,
+    "users_count": 54,
+    "compilation": true,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": 32213748,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446663,
+    "title": "Tower of Winter",
+    "subtitle": null,
+    "slug": "tower-of-winter",
+    "description": null,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30407767/7231f9f9-9ea3-4df5-859b-94a2056b2580.jpg"
+    },
+    "release_year": 2013,
+    "rating": 3.7857142857142856,
+    "ratings_count": 14,
+    "users_count": 45,
+    "compilation": true,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 12713,
+       "name": "The Traveler's Gate Chronicles"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 681661,
+    "title": "Path of Gold",
+    "subtitle": null,
+    "slug": "path-of-gold",
+    "description": "*** This volume contains books four, five, and six in the Cr…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30668958/a46e4154-f873-436a-b5bd-c80540117714.png"
+    },
+    "release_year": 2020,
+    "rating": 4.842105263157895,
+    "ratings_count": 19,
+    "users_count": 29,
+    "compilation": true,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": 30668958,
+    "book_series": [
+     {
+      "position": 4,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446662,
+    "title": "The Lightning Wastes",
+    "subtitle": null,
+    "slug": "the-lightning-wastes",
+    "description": null,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30407766/ebfd5c37-b82b-42c0-bb3e-70bb6769954c.jpg"
+    },
+    "release_year": 2014,
+    "rating": 3.7142857142857144,
+    "ratings_count": 7,
+    "users_count": 23,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 3,
+      "series": {
+       "id": 12713,
+       "name": "The Traveler's Gate Chronicles"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 446659,
+    "title": "Gardens of Mist",
+    "subtitle": null,
+    "slug": "gardens-of-mist",
+    "description": null,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30407763/233f00f8-75ff-47a8-8526-fc9b3569f71d.jpg"
+    },
+    "release_year": 2013,
+    "rating": 3.7142857142857144,
+    "ratings_count": 7,
+    "users_count": 22,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": null,
+    "book_series": [
+     {
+      "position": 2,
+      "series": {
+       "id": 12713,
+       "name": "The Traveler's Gate Chronicles"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 2570145,
+    "title": "Overworld",
+    "subtitle": null,
+    "slug": "overworld-2027",
+    "description": "Eldric Altmoore is usually unflappable. A butler must be pre…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/32869400/678ce9b2-1a7e-4a1c-be60-fd687f1c8ceb.jpg"
+    },
+    "release_year": 2027,
+    "rating": null,
+    "ratings_count": 0,
+    "users_count": 19,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": 33069994,
+    "book_series": [],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 2191849,
+    "title": "Cradle: Rise of Lords",
+    "subtitle": "Rise of Lords",
+    "slug": "cradle-rise-of-lords",
+    "description": null,
+    "image": null,
+    "release_year": 2021,
+    "rating": 5.0,
+    "ratings_count": 9,
+    "users_count": 14,
+    "compilation": true,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": 32412535,
+    "book_series": [
+     {
+      "position": 7,
+      "series": {
+       "id": 4968,
+       "name": "Cradle"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 990657,
+    "title": "Gateways: The Worlds of Will Wight",
+    "subtitle": "The Worlds of Will Wight",
+    "slug": "gateways-the-worlds-of-will-wight",
+    "description": "GATEWAYS is a collection of four books in one, each from a d…",
+    "image": {
+     "url": "https://assets.hardcover.app/editions/31015452/75bc6dce-7c5e-49df-b444-1f4325791de1.jpg"
+    },
+    "release_year": 2016,
+    "rating": 4.5,
+    "ratings_count": 2,
+    "users_count": 13,
+    "compilation": true,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": null,
+    "book_series": [],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 600483,
+    "title": "The Traveler's Gate Chronicles",
+    "subtitle": null,
+    "slug": "the-travelers-gate-chronicles",
+    "description": null,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30569985/3c23ef5a-413e-4815-ace2-61402371e39c.jpg"
+    },
+    "release_year": 2015,
+    "rating": 3.5,
+    "ratings_count": 4,
+    "users_count": 10,
+    "compilation": true,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": 30569985,
+    "book_series": [
+     {
+      "position": 1,
+      "series": {
+       "id": 12713,
+       "name": "The Traveler's Gate Chronicles"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 995148,
+    "title": "Rise of Lords",
+    "subtitle": null,
+    "slug": "rise-of-lords",
+    "description": null,
+    "image": null,
+    "release_year": null,
+    "rating": 5.0,
+    "ratings_count": 1,
+    "users_count": 3,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": null,
+    "book_series": [],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 2941622,
+    "title": "The Commander",
+    "subtitle": null,
+    "slug": "the-commander-2026",
+    "description": "“The measure of a Commander is the quality of her crew.”\n\nTh…",
+    "image": {
+     "url": "https://assets.hardcover.app/edition/33279571/8cf6e4f4-074c-4d2b-95a1-744d4f2815ce.jpg"
+    },
+    "release_year": 2026,
+    "rating": null,
+    "ratings_count": 0,
+    "users_count": 3,
+    "compilation": false,
+    "audio_seconds": null,
+    "default_audio_edition_id": null,
+    "default_ebook_edition_id": 33279571,
+    "book_series": [
+     {
+      "position": 5,
+      "series": {
+       "id": 40334,
+       "name": "The Last Horizon"
+      }
+     }
+    ],
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "id": 235980,
+       "name": "Will Wight",
+       "slug": "will-wight"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

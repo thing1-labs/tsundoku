@@ -190,7 +190,13 @@
                       <span class="file-name" [pTooltip]="currentBook.primaryFile.filePath" tooltipPosition="top">{{ currentBook.primaryFile.fileName }}</span>
                       <span class="file-size">{{ getFileSizeInMB(currentBook.primaryFile) }}</span>
                     </div>
+                    @if (currentBook.primaryFile; as pf) {
+                      @if (expandedFiles().has(pf.id)) {
+                        <app-file-details class="file-details-row" [file]="pf" [libraryName]="currentBook.libraryName" />
+                      }
+                    }
                     <div class="file-actions">
+                      <p-button icon="pi pi-info-circle" size="small" text severity="secondary" [pTooltip]="t('fileDetailsTooltip')" tooltipPosition="top" [ariaLabel]="t('fileDetailsTooltip')" (onClick)="toggleFileDetails(currentBook.primaryFile?.id)" />
                       @if (currentBook.primaryFile.bookType === 'EPUB') {
                         <p-button
                           icon="pi pi-book"
@@ -271,7 +277,11 @@
                         <span class="file-name" [pTooltip]="format.filePath" tooltipPosition="top">{{ format.fileName }}</span>
                         <span class="file-size">{{ getFileSizeInMB(format) }}</span>
                       </div>
+                      @if (expandedFiles().has(format.id)) {
+                        <app-file-details class="file-details-row" [file]="format" [libraryName]="currentBook.libraryName" />
+                      }
                       <div class="file-actions">
+                        <p-button icon="pi pi-info-circle" size="small" text severity="secondary" [pTooltip]="t('fileDetailsTooltip')" tooltipPosition="top" [ariaLabel]="t('fileDetailsTooltip')" (onClick)="toggleFileDetails(format.id)" />
                         @if (format.bookType === 'EPUB') {
                           <p-button
                             icon="pi pi-book"
@@ -351,7 +361,11 @@
                         <span class="file-name" [pTooltip]="file.filePath" tooltipPosition="top">{{ file.fileName }}</span>
                         <span class="file-size">{{ getFileSizeInMB(file) }}</span>
                       </div>
+                      @if (expandedFiles().has(file.id)) {
+                        <app-file-details class="file-details-row" [file]="file" [libraryName]="currentBook.libraryName" />
+                      }
                       <div class="file-actions">
+                        <p-button icon="pi pi-info-circle" size="small" text severity="secondary" [pTooltip]="t('fileDetailsTooltip')" tooltipPosition="top" [ariaLabel]="t('fileDetailsTooltip')" (onClick)="toggleFileDetails(file.id)" />
                         <p-button
                           icon="pi pi-download"
                           size="small"

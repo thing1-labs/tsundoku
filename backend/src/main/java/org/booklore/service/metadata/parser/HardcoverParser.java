@@ -14,8 +14,11 @@ import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.metadata.parser.hardcover.GraphQLResponse;
 import org.booklore.service.metadata.parser.hardcover.HardcoverBookSearchService;
 import org.booklore.service.metadata.parser.hardcover.HardcoverMoodFilter;
+import org.booklore.tsundoku.matching.MatchCheck;
+import org.booklore.tsundoku.matching.MatchRefresh;
 import org.booklore.util.BookUtils;
 import org.booklore.util.LanguageNormalizer;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -59,6 +62,12 @@ public class HardcoverParser implements BookParser {
     @Override
     public List<BookMetadata> fetchMetadata(Book book, FetchMetadataRequest fetchMetadataRequest) {
 
+        // Tsundoku: the Hardcover book this book is already matched to, if we trust it
+        List<BookMetadata> byStoredId = searchByStoredId(book, fetchMetadataRequest);
+        if (!byStoredId.isEmpty()) {
+            return byStoredId;
+        }
+
         //Try search by Isbn
         List<BookMetadata> metadata = searchByIsbn(fetchMetadataRequest);
         if (!metadata.isEmpty()) {
@@ -86,7 +95,57 @@ public class HardcoverParser implements BookParser {
 
         log.info("Hardcover: Fetching metadata using ISBN {}", isbnCleaned.get(0));
         List<GraphQLResponse.BookWithEditions> hits = hardcoverBookSearchService.searchBookByIsbn(isbnCleaned);
-        return processBooks(hits);
+        // Tsundoku: an ISBN embedded in a file can belong to another book (often another book in the
+        // same series). Ignore ISBN hits whose title has nothing in common with ours; the title search
+        // below then finds the right one.
+        List<GraphQLResponse.BookWithEditions> plausible = hits == null ? List.of() : hits.stream()
+                .filter(h -> {
+                    boolean agrees = MatchCheck.titlesAgree(request.getTitle(), h.getTitle(), h.getSubtitle());
+                    if (!agrees) {
+                        log.warn("Hardcover: ignoring ISBN {} match '{}' (id {}): title doesn't match '{}'",
+                                isbnCleaned.get(0), h.getTitle(), h.getId(), request.getTitle());
+                    }
+                    return agrees;
+                })
+                .toList();
+        return processBooks(plausible);
+    }
+
+    /**
+     * Tsundoku: fetch by the stored Hardcover book id. A locked id (set by Fix Match or by hand and
+     * locked) is always used; an unlocked one only when its title agrees with ours, since an earlier
+     * fetch may have stored a wrong match.
+     */
+    private List<BookMetadata> searchByStoredId(Book book, FetchMetadataRequest request) {
+        BookMetadata stored = book == null ? null : book.getMetadata();
+        if (stored == null || stored.getHardcoverBookId() == null) {
+            return Collections.emptyList();
+        }
+        int id;
+        try {
+            id = Integer.parseInt(stored.getHardcoverBookId().trim());
+        } catch (NumberFormatException e) {
+            return Collections.emptyList();
+        }
+        boolean locked = Boolean.TRUE.equals(stored.getHardcoverBookIdLocked());
+        List<GraphQLResponse.BookWithEditions> hits = hardcoverBookSearchService.searchBookByHcid(List.of(id));
+        if (hits == null || hits.isEmpty()) {
+            return Collections.emptyList();
+        }
+        if (!locked && hits.stream().noneMatch(h -> MatchCheck.titlesAgree(request.getTitle(), h.getTitle(), h.getSubtitle()))) {
+            log.warn("Hardcover: stored book id {} is '{}', not '{}'; searching again", id, hits.getFirst().getTitle(), request.getTitle());
+            return Collections.emptyList();
+        }
+        log.info("Hardcover: Fetching metadata using stored book id {}{}", id, locked ? " (locked)" : "");
+        List<GraphQLResponse.BookWithEditions> all = hits.stream().map(h -> {
+            GraphQLResponse.BookWithEditions copy = new GraphQLResponse.BookWithEditions();
+            BeanUtils.copyProperties(h, copy);
+            return copy;
+        }).toList();
+        List<GraphQLResponse.BookWithEditions> filtered = filterEditions(hits, book);
+        List<BookMetadata> out = processBooks(filtered);
+        // Filtering can remove every edition (e.g. ebook-only editions without an ISBN); keep the match anyway.
+        return out.isEmpty() ? processBooks(all) : out;
     }
 
     private List<BookMetadata> processBooks(List<GraphQLResponse.BookWithEditions> books) {
@@ -516,7 +575,9 @@ public class HardcoverParser implements BookParser {
     @Override
     public BookMetadata fetchTopMetadata(Book book, FetchMetadataRequest fetchMetadataRequest) {
         List<BookMetadata> bookMetadata = fetchMetadata(book, fetchMetadataRequest);
-        return bookMetadata.isEmpty() ? null : bookMetadata.getFirst();
+        // Tsundoku: prefer the first result that is plausibly this book over the raw top hit
+        return bookMetadata.stream().filter(m -> MatchRefresh.isPlausible(book, m)).findFirst()
+                .orElse(bookMetadata.isEmpty() ? null : bookMetadata.getFirst());
     }
 
     record ScoredDocument (

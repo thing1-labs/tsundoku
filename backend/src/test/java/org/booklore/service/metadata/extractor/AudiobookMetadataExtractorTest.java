@@ -282,7 +282,8 @@ class AudiobookMetadataExtractorTest {
 
                 BookMetadata metadata = extractor.extractMetadata(file);
 
-                assertThat(metadata.getSeriesNumber()).isEqualTo(5.0f);
+                // TSUNDOKU: a track number without a series (no Grouping) is not a series number (hl-67n.33)
+                assertThat(metadata.getSeriesNumber()).isNull();
             }
         }
 

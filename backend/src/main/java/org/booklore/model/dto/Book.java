@@ -37,4 +37,7 @@ public class Book {
     private List<BookFile> supplementaryFiles;
     private Boolean isPhysical;
     private List<Long> seriesBookIds;
+    // TSUNDOKU: what the book's own file says it is, for the match check during a fetch; never sent (hl-67n.45)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private transient org.booklore.tsundoku.matching.FileIdentity fileIdentity;
 }

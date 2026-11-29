@@ -7,6 +7,7 @@ import org.booklore.model.dto.response.DuplicateGroup;
 import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookFileEntity;
+import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.entity.LibraryEntity;
 import org.booklore.model.enums.BookFileType;
@@ -254,7 +255,10 @@ public class DuplicateDetectionService {
             String subPath = primary.getFileSubPath();
             if (subPath == null || subPath.isBlank()) continue;
 
-            String key = book.getLibraryPath().getId() + ":" + subPath;
+            // TSUNDOKU: a combined book's primary file can live in another folder of the library
+            // (BookFileEntity#libraryPath); its sub-path is relative to that folder, not the book's.
+            LibraryPathEntity folder = primary.getEffectiveLibraryPath();
+            String key = folder.getId() + ":" + subPath;
             dirGroups.computeIfAbsent(key, k -> new ArrayList<>()).add(book);
         }
 

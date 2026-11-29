@@ -1,5 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, Input, output} from '@angular/core';
-import {ProgressBar} from '@openng/optimus-ui/progressbar';
+import {ChangeDetectionStrategy, Component, inject, input, Input, output} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {TranslocoPipe} from '@jsverse/transloco';
@@ -7,6 +6,7 @@ import {SeriesSummary} from '../../model/series.model';
 import {BookNavigationService} from '../../../book/service/book-navigation.service';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../shared/components/cover/cover.component';
+import {seriesProgress, SeriesProgress} from '../../../tsundoku/series/series-progress';
 
 @Component({
   selector: 'app-series-card',
@@ -14,17 +14,29 @@ import {CoverComponent} from '../../../../shared/components/cover/cover.componen
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './series-card.component.html',
   styleUrls: ['./series-card.component.scss'],
-  imports: [ProgressBar, Button, Tooltip, TranslocoPipe, CoverComponent]
+  imports: [Button, Tooltip, TranslocoPipe, CoverComponent]
 })
 export class SeriesCardComponent {
   protected urlHelper = inject(UrlHelperService);
   private readonly bookNavigation = inject(BookNavigationService);
 
   @Input({required: true}) series!: SeriesSummary;
+  // TSUNDOKU: the bar shows owned of the whole series, with read inside it (hl-67n.37)
+  readonly seriesSize = input<number | null>(null);
   readonly cardClick = output<SeriesSummary>();
 
   get progressPercent(): number {
     return Math.round(this.series.progress * 100);
+  }
+
+  // TSUNDOKU: hl-67n.37
+  get owned(): SeriesProgress {
+    return seriesProgress(this.series.books, this.seriesSize());
+  }
+
+  // TSUNDOKU: hl-67n.37
+  percent(part: number, whole: number | null): number {
+    return whole ? Math.min(100, Math.round((part / whole) * 100)) : 0;
   }
 
   get authorsDisplay(): string {

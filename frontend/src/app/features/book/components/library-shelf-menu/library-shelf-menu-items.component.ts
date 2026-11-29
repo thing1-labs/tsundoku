@@ -8,6 +8,7 @@ import {AppMenuSeparatorComponent} from '../../../../shared/ui/menu/app-menu-sep
 import {type LibraryShelfMenuTarget} from '../../../../shared/layout/navigation/library-shelf-menu-target.model';
 import {UserService} from '../../../settings/user-management/user.service';
 import {LibraryShelfMenuService} from '../../service/library-shelf-menu.service';
+import {CombineEditionsLauncherService} from '../../../tsundoku/editions/combine-editions-launcher.service';
 
 export interface LibraryShelfMenuUser {
   readonly id: number;
@@ -73,6 +74,10 @@ export function libraryShelfMenuAvailable(
           <app-menu-item value="find-duplicates" (selected)="actions.findLibraryDuplicates(current.entity.id)">
             {{ 'book.shelfMenuService.library.findDuplicates' | transloco }}
           </app-menu-item>
+          <!-- Tsundoku F5 -->
+          <app-menu-item value="combine-editions" (selected)="combineEditions.open(current.entity.id)">
+            {{ 'tsundoku.editions.menuLabel' | transloco }}
+          </app-menu-item>
           <app-menu-separator />
           <app-menu-item value="delete-library" variant="destructive" (selected)="actions.deleteLibrary(current.entity)">
             {{ 'book.shelfMenuService.library.deleteLibrary' | transloco }}
@@ -130,6 +135,7 @@ export function libraryShelfMenuAvailable(
 export class LibraryShelfMenuItemsComponent {
   private readonly currentUser = inject(UserService).currentUser;
   protected readonly actions = inject(LibraryShelfMenuService);
+  protected readonly combineEditions = inject(CombineEditionsLauncherService);
   readonly target = input.required<LibraryShelfMenuTarget>();
 
   protected readonly canManageShelf = computed(() => {

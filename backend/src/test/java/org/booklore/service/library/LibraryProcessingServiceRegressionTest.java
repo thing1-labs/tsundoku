@@ -1,5 +1,7 @@
 package org.booklore.service.library;
 
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import jakarta.persistence.EntityManager;
 import org.booklore.mapper.BookMapper;
 import org.booklore.model.dto.settings.LibraryFile;
@@ -72,7 +74,9 @@ class LibraryProcessingServiceRegressionTest {
                 bookGroupingService,
                 bookCoverGenerator,
                 bookMapper,
-                entityManager
+                entityManager,
+                // TSUNDOKU: the scan runs its own short transactions (hl-67n.17)
+                new TransactionTemplate(org.mockito.Mockito.mock(PlatformTransactionManager.class))
         );
     }
 

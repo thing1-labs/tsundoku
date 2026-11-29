@@ -17,4 +17,6 @@ public class AuthorSummary {
     private String asin;
     private int bookCount;
     private boolean hasPhoto;
+    /** Tsundoku: the linked Hardcover author, if any ("hardcover:N"). */
+    private String hardcoverId;
 }

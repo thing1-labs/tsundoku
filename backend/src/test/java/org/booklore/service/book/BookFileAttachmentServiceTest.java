@@ -21,7 +21,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -236,7 +235,7 @@ class BookFileAttachmentServiceTest {
         }
 
         @Test
-        @DisplayName("Throws when source book contains folder-based audiobook")
+        @DisplayName("Throws when moving a folder-based audiobook")
         void attachBookFiles_folderBasedSource_throws() throws IOException {
             BookEntity target = createBook(1L);
             createBookFile(10L, target, "target.epub", "sub", true, false);
@@ -247,9 +246,30 @@ class BookFileAttachmentServiceTest {
             when(bookRepository.findByIdWithBookFiles(1L)).thenReturn(Optional.of(target));
             when(bookRepository.findByIdWithBookFiles(2L)).thenReturn(Optional.of(source));
 
+            // Tsundoku: only a move is refused; without a move nothing changes on disk (next test)
             APIException ex = assertThrows(APIException.class,
-                    () -> service.attachBookFiles(1L, List.of(2L), false));
+                    () -> service.attachBookFiles(1L, List.of(2L), true));
             assertTrue(ex.getMessage().contains("folder-based"));
+        }
+
+        @Test
+        @DisplayName("Tsundoku: attaches a folder-based audiobook without moving it")
+        void attachBookFiles_folderBasedSourceWithoutMove_attaches() throws IOException {
+            BookEntity target = createBook(1L);
+            createBookFile(10L, target, "target.epub", "sub", true, false);
+
+            BookEntity source = createBook(2L);
+            createBookFile(20L, source, "audiobook", "sub2", true, true);
+
+            when(bookRepository.findByIdWithBookFiles(1L)).thenReturn(Optional.of(target));
+            when(bookRepository.findByIdWithBookFiles(2L)).thenReturn(Optional.of(source));
+            when(bookRepository.findAllById(List.of(2L))).thenReturn(List.of(source));
+            setupGetUpdatedBookMocks(1L, target);
+
+            AttachBookFileResponse result = service.attachBookFiles(1L, List.of(2L), false);
+
+            verify(bookFileRepository).reassignFileToBookKeepingLocation(eq(1L), isNull(), eq(20L));
+            assertEquals(List.of(2L), result.deletedSourceBookIds());
         }
 
         @Test
@@ -321,7 +341,7 @@ class BookFileAttachmentServiceTest {
             assertNotNull(result);
             assertNotNull(result.updatedBook());
             assertEquals(List.of(2L), result.deletedSourceBookIds());
-            verify(bookFileRepository).reassignFilesToBook(eq(1L), anyList());
+            verify(bookFileRepository).reassignFileToBookKeepingLocation(eq(1L), isNull(), eq(20L));
             verify(entityManager).flush();
             verify(entityManager).clear();
             verify(bookRepository).deleteAll(List.of(source));
@@ -348,7 +368,8 @@ class BookFileAttachmentServiceTest {
 
             service.attachBookFiles(1L, List.of(2L, 3L), false);
 
-            verify(bookFileRepository, times(2)).reassignFilesToBook(eq(1L), anyList());
+            verify(bookFileRepository).reassignFileToBookKeepingLocation(eq(1L), isNull(), eq(20L));
+            verify(bookFileRepository).reassignFileToBookKeepingLocation(eq(1L), isNull(), eq(30L));
             verify(bookRepository).deleteAll(anyList());
         }
 
@@ -727,7 +748,8 @@ class BookFileAttachmentServiceTest {
 
             service.attachBookFiles(1L, List.of(2L), false);
 
-            verify(bookFileRepository).reassignFilesToBook(eq(1L), anyList());
+            verify(bookFileRepository).reassignFileToBookKeepingLocation(eq(1L), isNull(), eq(20L));
+            verify(bookFileRepository).reassignFileToBookKeepingLocation(eq(1L), isNull(), eq(21L));
             verify(bookRepository).deleteAll(List.of(source));
         }
 
@@ -772,31 +794,47 @@ class BookFileAttachmentServiceTest {
             return other;
         }
 
+        // Tsundoku: upstream (#2665) rejects this case with CONFLICT. The fork keeps it working:
+        // the file records its own library folder, so rescans still find it (hl-67n Combine Editions).
         @Test
-        @DisplayName("Rejects books from different library paths without moving files")
-        void attachBookFiles_differentLibraryPathsWithoutMove_rejectsBeforeChanges() throws IOException {
+        @DisplayName("Attach without move keeps file in place; a file from another library folder keeps that folder")
+        void attachBookFiles_differentLibraryPaths_noMoveKeepsOwnFolder() throws IOException {
             LibraryPathEntity otherLibraryPath = addOtherLibraryPath();
+            Files.createDirectories(tempDir.resolve("other_root"));
 
             BookEntity target = createBook(1L);
             createBookFile(10L, target, "target.epub", "target_dir", true, false);
 
-            BookEntity source = createBook(2L);
-            source.setLibraryPath(otherLibraryPath);
-            BookFileEntity sourceFile = createBookFile(20L, source, "source.epub", "source_dir", true, false);
+            BookEntity source = BookEntity.builder()
+                    .id(2L)
+                    .library(library)
+                    .libraryPath(otherLibraryPath)
+                    .build();
+            source.setBookFiles(new HashSet<>());
+            BookFileEntity sourceFile = BookFileEntity.builder()
+                    .id(20L)
+                    .book(source)
+                    .fileName("source.pdf")
+                    .fileSubPath("source_dir")
+                    .isBookFormat(true)
+                    .folderBased(false)
+                    .bookType(BookFileType.PDF)
+                    .build();
+            Path sourceDir = tempDir.resolve("other_root/source_dir");
+            Files.createDirectories(sourceDir);
+            Files.createFile(sourceDir.resolve("source.pdf"));
+            source.getBookFiles().add(sourceFile);
 
             when(bookRepository.findByIdWithBookFiles(1L)).thenReturn(Optional.of(target));
             when(bookRepository.findByIdWithBookFiles(2L)).thenReturn(Optional.of(source));
             setupGetUpdatedBookMocks(1L, target);
 
-            APIException ex = assertThrows(APIException.class,
-                    () -> service.attachBookFiles(1L, List.of(2L), false));
+            AttachBookFileResponse result = service.attachBookFiles(1L, List.of(2L), false);
 
-            assertEquals(HttpStatus.CONFLICT, ex.getStatus());
-            assertTrue(ex.getMessage().contains("different library folders"));
-            assertTrue(Files.exists(sourceFile.getFullFilePath()));
-            assertSame(source, sourceFile.getBook());
-            verifyNoInteractions(bookFileRepository, entityManager, monitoringRegistrationService);
-            verify(bookRepository, never()).deleteAll(any());
+            assertTrue(Files.exists(sourceDir.resolve("source.pdf")),
+                    "Source file should remain at original location");
+            verify(bookFileRepository).reassignFileToBookKeepingLocation(eq(1L), eq(otherLibraryPath), eq(20L));
+            assertEquals(List.of(2L), result.deletedSourceBookIds());
         }
 
         @Test
@@ -820,6 +858,44 @@ class BookFileAttachmentServiceTest {
             assertFalse(Files.exists(originalSource));
             assertTrue(Files.exists(tempDir.resolve("target_dir/target.pdf")));
             assertEquals(List.of(2L), result.deletedSourceBookIds());
+        }
+
+        @Test
+        @DisplayName("Moving files clears a file's own library folder (it now lives under the target's)")
+        void attachWithFileMove_fileWithOwnLibraryPath_clearsIt() throws IOException {
+            LibraryPathEntity otherLibraryPath = addOtherLibraryPath();
+
+            BookEntity target = createBook(1L);
+            createBookFile(10L, target, "target.epub", "target_dir", true, false);
+
+            // the source's file was attached earlier without a move: it kept its own folder
+            BookEntity source = createBook(2L);
+            BookFileEntity ownFolderFile = BookFileEntity.builder()
+                    .id(20L)
+                    .book(source)
+                    .libraryPath(otherLibraryPath)
+                    .fileName("extra.pdf")
+                    .fileSubPath("audio")
+                    .isBookFormat(true)
+                    .folderBased(false)
+                    .bookType(BookFileType.PDF)
+                    .build();
+            Path otherDir = tempDir.resolve("other_root/audio");
+            Files.createDirectories(otherDir);
+            Files.createFile(otherDir.resolve("extra.pdf"));
+            source.getBookFiles().add(ownFolderFile);
+
+            when(bookRepository.findByIdWithBookFiles(1L)).thenReturn(Optional.of(target));
+            when(bookRepository.findByIdWithBookFiles(2L)).thenReturn(Optional.of(source));
+            setupGetUpdatedBookMocks(1L, target);
+            setupFileMoveStubs(target, "target_dir/{title}");
+
+            service.attachBookFiles(1L, List.of(2L), true);
+
+            assertFalse(Files.exists(otherDir.resolve("extra.pdf")));
+            assertNull(ownFolderFile.getLibraryPath());
+            assertTrue(Files.exists(ownFolderFile.getFullFilePath()),
+                    "Recorded path must match where the file now is");
         }
 
         @Test

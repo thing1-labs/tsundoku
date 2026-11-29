@@ -1,0 +1,144 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.wants'">
+  <div class="wanted-page">
+    <div class="header">
+      <h2>{{ t('page.title') }}</h2>
+      <p-button size="small" [outlined]="true" icon="pi pi-cloud-download" [label]="t('page.importHardcover')"
+                [loading]="importing()" (onClick)="importHardcover()"
+                [pTooltip]="t('page.importTooltip')" tooltipPosition="bottom" />
+    </div>
+    <p class="intro">{{ isAdmin() ? t('page.introAdmin') : t('page.intro') }}</p>
+
+    <p-tabs value="mine">
+      <p-tablist>
+        <p-tab value="mine">{{ t('page.myList') }}</p-tab>
+        @if (isAdmin()) {
+          <p-tab value="requests">
+            {{ t('page.requests') }}
+            @if (openRequestCount() > 0) {
+              <p-tag severity="warn" [value]="'' + openRequestCount()" />
+            }
+          </p-tab>
+        }
+      </p-tablist>
+      <p-tabpanels>
+        <p-tabpanel value="mine">
+          @if (mine(); as list) {
+            @for (w of list; track w.id) {
+              <div class="row">
+                <a class="cover" [routerLink]="['/discover/book', w.catalogId]">
+                  @if (w.imageUrl) {
+                    <img [src]="w.imageUrl" [alt]="w.title" referrerpolicy="no-referrer" loading="lazy" />
+                  } @else {
+                    <div class="cover-placeholder"><i class="pi pi-book"></i></div>
+                  }
+                </a>
+                <div class="info">
+                  <a class="title" [routerLink]="['/discover/book', w.catalogId]">{{ w.title }}</a>
+                  <div class="meta">
+                    <span>{{ w.authors.join(', ') }}</span>
+                    @if (seriesLabel(w.seriesName, w.seriesPosition); as s) { <span>{{ s }}</span> }
+                    @if (w.releaseYear) { <span>{{ w.releaseYear }}</span> }
+                    <span>{{ t('formats.' + w.formats) }}</span>
+                    @if (w.origin === 'HARDCOVER') { <span>{{ t('page.fromHardcover') }}</span> }
+                    <span>{{ w.createdAt | date: 'mediumDate' }}</span>
+                  </div>
+                  @if (w.note) {
+                    <div class="note">{{ t('page.note', {note: w.note}) }}</div>
+                  }
+                </div>
+                <div class="state">
+                  @if (w.owned; as owned) {
+                    <a [routerLink]="['/book', owned.bookIds[0]]"><p-tag severity="success" icon="pi pi-check" [value]="t('state.inLibrary')" /></a>
+                  } @else {
+                    @switch (w.status) {
+                      @case ('LISTED') { <p-tag severity="secondary" [value]="t('state.listed')" [pTooltip]="t('listedTooltip')" /> }
+                      @case ('WANTED') { <p-tag severity="secondary" [value]="isAdmin() ? t('state.wanted') : t('state.requested')" /> }
+                      @case ('QUEUED') { <p-tag severity="info" [value]="t('state.queued')" [pTooltip]="t('queuedTooltip')" /> }
+                      @case ('DECLINED') { <p-tag severity="danger" [value]="t('state.declined')" /> }
+                      @default never;
+                    }
+                  }
+                  @if (!isAdmin() && !w.owned && w.status === 'LISTED') {
+                    <p-button size="small" icon="pi pi-send" [label]="t('request')" [disabled]="isBusy(w.catalogId)"
+                              (onClick)="request(w)" [pTooltip]="t('requestTooltip')" />
+                  }
+                  @if (isAdmin() && !w.owned && w.status !== 'QUEUED') {
+                    <p-button size="small" icon="pi pi-download" [label]="t('get')" [disabled]="isBusy(w.catalogId)"
+                              (onClick)="get(w.catalogId, w.formats, w.title)" />
+                  }
+                  <p-button size="small" text severity="secondary" icon="pi pi-times" [disabled]="isBusy(w.catalogId)"
+                            (onClick)="remove(w)" [pTooltip]="t('page.remove')" />
+                </div>
+              </div>
+            } @empty {
+              <p class="empty">{{ t('page.empty') }} <a routerLink="/discover">{{ t('page.goDiscover') }}</a></p>
+            }
+          } @else {
+            <p-progressSpinner strokeWidth="4" />
+          }
+        </p-tabpanel>
+
+        @if (isAdmin()) {
+          <p-tabpanel value="requests">
+            @if (requests(); as list) {
+              @for (r of list; track r.catalogId) {
+                <div class="row" [class.done]="r.status !== 'WANTED'">
+                  <a class="cover" [routerLink]="['/discover/book', r.catalogId]">
+                    @if (r.imageUrl) {
+                      <img [src]="r.imageUrl" [alt]="r.title" referrerpolicy="no-referrer" loading="lazy" />
+                    } @else {
+                      <div class="cover-placeholder"><i class="pi pi-book"></i></div>
+                    }
+                  </a>
+                  <div class="info">
+                    <a class="title" [routerLink]="['/discover/book', r.catalogId]">{{ r.title }}</a>
+                    <div class="meta">
+                      <span>{{ r.authors.join(', ') }}</span>
+                      @if (seriesLabel(r.seriesName, r.seriesPosition); as s) { <span>{{ s }}</span> }
+                      @if (r.releaseYear) { <span>{{ r.releaseYear }}</span> }
+                    </div>
+                    <div class="requesters">
+                      @for (q of r.requesters; track q.wantId) {
+                        <span class="requester">
+                          {{ q.name }} · {{ t('formats.' + q.formats) }} · {{ t('state.' + (q.status === 'WANTED' ? 'wanted' : q.status === 'QUEUED' ? 'queued' : 'declined')) }}
+                          · {{ q.createdAt | date: 'mediumDate' }}
+                        </span>
+                      }
+                    </div>
+                    @if (declining() === r.catalogId) {
+                      <div class="decline-form">
+                        <input pInputText type="text" [ngModel]="declineNote()" (ngModelChange)="declineNote.set($event)"
+                               [placeholder]="t('page.declineNotePlaceholder')" maxlength="500" />
+                        <p-button size="small" severity="danger" [label]="t('page.declineConfirm')" [disabled]="isBusy(r.catalogId)"
+                                  (onClick)="confirmDecline(r)" />
+                        <p-button size="small" text [label]="t('page.cancel')" (onClick)="declining.set(null)" />
+                      </div>
+                    }
+                  </div>
+                  <div class="state">
+                    @if (r.owned; as owned) {
+                      <a [routerLink]="['/book', owned.bookIds[0]]"><p-tag severity="success" icon="pi pi-check" [value]="t('state.inLibrary')" /></a>
+                    } @else if (r.status === 'WANTED') {
+                      <p-button size="small" icon="pi pi-download" [label]="t('get')" [disabled]="isBusy(r.catalogId)"
+                                (onClick)="get(r.catalogId, requestFormats(r), r.title)" />
+                      <p-button size="small" [outlined]="true" severity="danger" [label]="t('page.decline')"
+                                [disabled]="isBusy(r.catalogId)" (onClick)="startDecline(r.catalogId)" />
+                    } @else if (r.status === 'QUEUED') {
+                      <p-tag severity="info" [value]="t('state.queued')" [pTooltip]="t('queuedTooltip')" />
+                    } @else {
+                      <p-tag severity="danger" [value]="t('state.declined')" />
+                    }
+                  </div>
+                </div>
+              } @empty {
+                <p class="empty">{{ t('page.noRequests') }}</p>
+              }
+            } @else {
+              <p-progressSpinner strokeWidth="4" />
+            }
+          </p-tabpanel>
+        }
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+</ng-container>

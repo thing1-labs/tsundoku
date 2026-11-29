@@ -8,6 +8,7 @@ import {UrlHelperService} from './url-helper.service';
 describe('UrlHelperService', () => {
   const authServiceStub = {
     getInternalAccessToken: vi.fn(),
+    getMediaToken: vi.fn((): string | null => authServiceStub.getInternalAccessToken()), // Tsundoku hl-67n.14: links use the media token
   };
 
   let service: UrlHelperService;

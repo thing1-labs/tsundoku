@@ -28,6 +28,7 @@ import {BookCardComponent} from '../cards/book-card.component';
 import {bookCardHeightForWidth} from '../cards/book-card.layout';
 import {BookMenuComponent} from '../book-menu/book-menu.component';
 import {BOOK_READ_STATUS_LABEL_KEYS, bookReadStatusLabelKey, CLEAR_BOOK_READ_STATUS} from '../../data/book-values';
+import {SeriesRestSectionComponent} from '../../../tsundoku/discovery/series-rest-section.component';
 
 const SERIES_BOOKS_PAGE_SIZE = 60;
 const SERIES_GRID_GAP = 16;
@@ -85,6 +86,7 @@ interface SeriesStats {
     CoverComponent,
     BookCardComponent,
     BookMenuComponent,
+    SeriesRestSectionComponent,
   ],
 })
 export class SeriesPageComponent implements AfterViewChecked {

@@ -1,5 +1,5 @@
 import { AfterViewChecked, Component, computed, effect, ElementRef, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@openng/optimus-ui/tabs';
 import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 import { Button } from '@openng/optimus-ui/button';
@@ -23,6 +23,7 @@ import { BookCardComponent } from '../../../book/components/cards/book-card.comp
 import { bookCardHeightForWidth } from '../../../book/components/cards/book-card.layout';
 import { BookNavigationService } from '../../../book/service/book-navigation.service';
 import { BookMenuComponent } from '../../../book/components/book-menu/book-menu.component';
+import { AuthorCatalogComponent } from '../../../tsundoku/discovery/author-catalog.component';
 
 @Component({
   selector: 'app-author-detail',
@@ -43,7 +44,9 @@ import { BookMenuComponent } from '../../../book/components/book-menu/book-menu.
     AuthorMatchComponent,
     AuthorEditorComponent,
     BookCardComponent,
-    BookMenuComponent
+    BookMenuComponent,
+    AuthorCatalogComponent,
+    RouterLink
   ]
 })
 export class AuthorDetailComponent implements OnInit, AfterViewChecked {
@@ -95,6 +98,17 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
     listKey: computed(() => this.author()?.name ?? ''),
     artworkUrls: () => [],
     scrollToTop: () => undefined,
+  });
+
+  // Tsundoku: the Books tab shows the whole catalogue for this author when Hardcover knows them
+  // (null = still asking), which needs all of the author's library books, not just the first page.
+  readonly catalogAvailable = signal<boolean | null>(null);
+  readonly cardWidth = computed(() => this.coverScalePreferenceService.currentCardSize().width);
+  readonly allBooksLoaded = computed(() => this.results.status() === 'success' && !this.booksQuery.hasNextPage());
+  private readonly loadAllBooksForCatalog = effect(() => {
+    if (this.catalogAvailable() === true && this.booksQuery.hasNextPage() && !this.booksQuery.isFetchingNextPage()) {
+      void this.booksQuery.fetchNextPage();
+    }
   });
 
   readonly virtualGrid = createVirtualGrid({
@@ -208,6 +222,9 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
   private loadAuthor(authorId: number): void {
     this.authorService.getAuthorDetails(authorId).subscribe({
       next: (author) => {
+        if (this.authorState()?.id !== author.id) {
+          this.catalogAvailable.set(null);
+        }
         this.authorState.set(author);
         this.loading.set(false);
         this.pageTitle.setPageTitle(author.name);

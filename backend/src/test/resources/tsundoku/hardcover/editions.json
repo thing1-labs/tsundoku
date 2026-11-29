@@ -1,0 +1,349 @@
+{
+ "data": {
+  "editions": [
+   {
+    "id": 30577661,
+    "title": "Waybound",
+    "isbn_10": "1959001108",
+    "isbn_13": "9781959001102",
+    "asin": null,
+    "publisher": {
+     "name": "Hidden Gnome Publishing"
+    },
+    "release_date": "2023-01-01",
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": "",
+    "pages": null,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/30577661/69a129de01dfbb78d5e5eb768e852f16cbd40486.jpeg"
+    },
+    "language": {
+     "language": "English",
+     "code2": "en"
+    },
+    "reading_format": {
+     "format": "Listened"
+    },
+    "audio_seconds": 58380,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 30817918,
+    "title": "Waybound",
+    "isbn_10": "1959001116",
+    "isbn_13": "9781959001119",
+    "asin": null,
+    "publisher": {
+     "name": "Hidden Gnome Publishing"
+    },
+    "release_date": "2023-01-01",
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": "Epub",
+    "pages": 446,
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/61023165/ed2d3aebe48bb876921fe4cca78c713ed6641c39.jpeg"
+    },
+    "language": {
+     "language": "English",
+     "code2": "en"
+    },
+    "reading_format": {
+     "format": "Read"
+    },
+    "audio_seconds": null,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 31440820,
+    "title": "Waybound",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": "B0C738F623",
+    "publisher": {
+     "name": "Hidden Gnome Publishing"
+    },
+    "release_date": "2023-06-05",
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": "Kindle",
+    "pages": 518,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/31440820/f82e622b-aaab-4674-9e24-486222586634.jpg"
+    },
+    "language": {
+     "language": "English",
+     "code2": "en"
+    },
+    "reading_format": {
+     "format": "Ebook"
+    },
+    "audio_seconds": null,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 31965376,
+    "title": "Waybound",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": "B0BXQHDHBH",
+    "publisher": {
+     "name": "Audible Studios"
+    },
+    "release_date": "2023-06-06",
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": "Audible",
+    "pages": null,
+    "image": {
+     "url": "https://assets.hardcover.app/books/606526/0cedbd0a-d8ec-436b-b485-a449caf2fe9c.jpg"
+    },
+    "language": {
+     "language": "English",
+     "code2": "en"
+    },
+    "reading_format": {
+     "format": "Listened"
+    },
+    "audio_seconds": 58380,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     },
+     {
+      "contribution": "Narrator",
+      "author": {
+       "name": "Travis Baldree"
+      }
+     }
+    ]
+   },
+   {
+    "id": 32309658,
+    "title": "Waybound",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": null,
+    "publisher": null,
+    "release_date": null,
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": null,
+    "pages": null,
+    "image": null,
+    "language": null,
+    "reading_format": {
+     "format": "Read"
+    },
+    "audio_seconds": null,
+    "contributions": []
+   },
+   {
+    "id": 32542951,
+    "title": "Waybound",
+    "isbn_10": "1959001671",
+    "isbn_13": "9781959001676",
+    "asin": null,
+    "publisher": {
+     "name": "Hidden Gnome Publishing"
+    },
+    "release_date": "2023-06-04",
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": null,
+    "pages": 516,
+    "image": {
+     "url": "https://assets.hardcover.app/edition/32542951/670d2426b40af3253df95e6352b2d6f65ddd97a0.jpeg"
+    },
+    "language": {
+     "language": "English",
+     "code2": "en"
+    },
+    "reading_format": {
+     "format": "Read"
+    },
+    "audio_seconds": null,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 32766307,
+    "title": "Waybound: Cradle, Book 12",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": null,
+    "publisher": null,
+    "release_date": null,
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": null,
+    "pages": null,
+    "image": null,
+    "language": null,
+    "reading_format": {
+     "format": "Read"
+    },
+    "audio_seconds": null,
+    "contributions": []
+   },
+   {
+    "id": 32772466,
+    "title": "Waybound",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": "B0BXQHSFCC",
+    "publisher": {
+     "name": "Audible Studios"
+    },
+    "release_date": "2023-05-06",
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": "Unabridged Audiobook",
+    "pages": null,
+    "image": {
+     "url": "https://assets.hardcover.app/book/606526/a4eee464-f0dd-44fb-bb4b-011822801d0f.jpg"
+    },
+    "language": {
+     "language": "English",
+     "code2": "en"
+    },
+    "reading_format": {
+     "format": "Listened"
+    },
+    "audio_seconds": 58380,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     },
+     {
+      "contribution": "Narrator",
+      "author": {
+       "name": "Travis Baldree"
+      }
+     }
+    ]
+   },
+   {
+    "id": 32942020,
+    "title": "Waybound: Cradle, Book 12",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": null,
+    "publisher": null,
+    "release_date": null,
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": null,
+    "pages": null,
+    "image": null,
+    "language": null,
+    "reading_format": {
+     "format": "Read"
+    },
+    "audio_seconds": null,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     }
+    ]
+   },
+   {
+    "id": 32947465,
+    "title": "Waybound",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": null,
+    "publisher": null,
+    "release_date": null,
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": "Paperback",
+    "pages": null,
+    "image": null,
+    "language": null,
+    "reading_format": {
+     "format": "Read"
+    },
+    "audio_seconds": null,
+    "contributions": []
+   },
+   {
+    "id": 33129472,
+    "title": "Waybound: Cradle, Book 12",
+    "isbn_10": null,
+    "isbn_13": null,
+    "asin": "B0BXQN4QB9",
+    "publisher": {
+     "name": "Audible Studios"
+    },
+    "release_date": "2023-06-06",
+    "release_year": null,
+    "physical_format": null,
+    "edition_format": "Audible",
+    "pages": null,
+    "image": {
+     "url": "https://assets.hardcover.app/external_data/4045830/4a6ac061be0d88c3a3e2aa414d987399f9f5fa98.jpeg"
+    },
+    "language": {
+     "language": "English",
+     "code2": "en"
+    },
+    "reading_format": {
+     "format": "Listened"
+    },
+    "audio_seconds": 58380,
+    "contributions": [
+     {
+      "contribution": "Author",
+      "author": {
+       "name": "Will Wight"
+      }
+     },
+     {
+      "contribution": "Narrator",
+      "author": {
+       "name": "Travis Baldree"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

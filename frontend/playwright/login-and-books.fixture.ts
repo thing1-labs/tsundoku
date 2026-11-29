@@ -226,6 +226,58 @@ export async function installLoginAndBooksRoutes(
       return;
     }
 
+    // TSUNDOKU: the app shell now loads these on start (author browser, bookdrop badge, library
+    // health, metadata task progress, version, sidebar counts, the paged book browser); without
+    // them every scenario stopped at an unhandled route. Quiet answers: no authors, nothing pending, every library healthy. Worth offering upstream.
+    if (pathname === '/api/v1/authors' && method === 'GET') {
+      await asJson(route, []);
+      return;
+    }
+
+    if (pathname === '/api/v1/bookdrop/notification' && method === 'GET') {
+      await asJson(route, {pendingCount: 0, totalCount: 0, lastUpdatedAt: '2026-01-01T00:00:00Z'});
+      return;
+    }
+
+    if (pathname === '/api/v1/libraries/health' && method === 'GET') {
+      await asJson(route, Object.fromEntries(scenario.libraries.map(l => [l['id'], true])));
+      return;
+    }
+
+    if (pathname === '/api/metadata/tasks/active' && method === 'GET') {
+      await asJson(route, []);
+      return;
+    }
+
+    if (pathname === '/api/v1/version' && method === 'GET') {
+      await asJson(route, {current: 'test', latest: 'test'});
+      return;
+    }
+
+    // sidebar counts
+    if ((pathname === '/api/v1/app/authors' || pathname === '/api/v1/app/series') && method === 'GET') {
+      await asJson(route, {totalElements: 0});
+      return;
+    }
+
+    // the paged book browser: the scenario's books as one page, and no facets
+    if (pathname === '/api/v1/books/page' && method === 'GET') {
+      const n = scenario.books.length;
+      await asJson(route, {content: scenario.books, page: {number: 0, size: 50, totalElements: n, totalPages: n ? 1 : 0, cursor: ''}, links: []});
+      return;
+    }
+
+    if (pathname === '/api/v1/books/facets' && method === 'GET') {
+      await asJson(route, {links: [], facets: []});
+      return;
+    }
+
+    if (pathname.startsWith('/api/v1/books/facets/') && method === 'GET') {
+      const key = decodeURIComponent(pathname.slice('/api/v1/books/facets/'.length));
+      await asJson(route, {links: [], facets: [{metadata: {rel: 'facet', key, hasItems: false}, links: []}]});
+      return;
+    }
+
     if (pathname === '/api/v1/books' && method === 'GET') {
       await asJson(route, scenario.books);
       return;

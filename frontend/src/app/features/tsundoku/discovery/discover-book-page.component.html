@@ -1,0 +1,79 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.discover.book'">
+  <div class="discover-book">
+    <app-provider-notice [source]="page()?.source ?? null" [problem]="problem()" />
+    @if (loading() && !page()) {
+      <div class="loading"><p-progressSpinner strokeWidth="4" /></div>
+    }
+    @if (page(); as page) {
+      @let book = page.book.book;
+      <div class="hero">
+        @if (book.imageUrl) {
+          <img class="cover" [src]="book.imageUrl" [alt]="book.title ?? ''" referrerpolicy="no-referrer" />
+        }
+        <div class="details">
+          <h2>{{ book.title }}</h2>
+          @if (book.subtitle) {
+            <div class="subtitle">{{ book.subtitle }}</div>
+          }
+          <div class="by">
+            @for (a of book.authors; track $index) {
+              @if (a.id) {
+                <a [routerLink]="['/discover/author', a.id]">{{ a.name }}</a>
+              } @else {
+                {{ a.name }}
+              }
+              @if (!$last) {, }
+            }
+          </div>
+          @for (s of book.series; track $index) {
+            <div class="series">
+              @if (s.id) {
+                <a [routerLink]="['/discover/series', s.id]">{{ s.name }}{{ position(s.position) }}</a>
+              } @else {
+                {{ s.name }}{{ position(s.position) }}
+              }
+            </div>
+          }
+          <div class="facts">
+            @if (book.releaseYear) {
+              <span>{{ book.releaseYear }}</span>
+            }
+            @if (book.rating) {
+              <span><i class="pi pi-star-fill"></i> {{ book.rating.toFixed(1) }}</span>
+            }
+            @if (book.url) {
+              <a [href]="book.url" target="_blank" rel="noopener noreferrer">{{ t('onHardcover') }} <i class="pi pi-external-link"></i></a>
+            }
+          </div>
+          <app-want-actions [view]="page.book" (changed)="onChanged($event)" />
+          @if (page.book.owned; as owned) {
+            <a class="open-in-library" [routerLink]="['/book', owned.bookIds[0]]">{{ t('openInLibrary') }}</a>
+          }
+          @if (book.description) {
+            <p class="description">{{ book.description }}</p>
+          }
+        </div>
+      </div>
+
+      <h3>{{ t('editions', {count: page.editions.length}) }}</h3>
+      @for (group of editionGroups(); track group.format) {
+        <h4>{{ t('format.' + group.format) }} ({{ group.editions.length }})</h4>
+        <div class="editions">
+          @for (e of group.editions; track e.id) {
+            <div class="edition">
+              <span class="label">{{ e.formatLabel ?? t('format.' + e.format) }}</span>
+              @if (e.publisher) { <span>{{ e.publisher }}</span> }
+              @if (e.releaseYear) { <span>{{ e.releaseYear }}</span> }
+              @if (e.language) { <span>{{ e.language }}</span> }
+              @if (e.narrators.length) { <span>{{ t('narratedBy', {names: e.narrators.join(', ')}) }}</span> }
+              @if (e.audioSeconds) { <span>{{ duration(e.audioSeconds) }}</span> }
+              @if (e.pages) { <span>{{ t('pages', {count: e.pages}) }}</span> }
+              @if (e.isbn13 ?? e.isbn10; as isbn) { <span class="code">ISBN {{ isbn }}</span> }
+              @if (e.asin) { <span class="code">ASIN {{ e.asin }}</span> }
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</ng-container>

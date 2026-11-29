@@ -6,15 +6,21 @@ import org.booklore.service.metadata.parser.AuthorParser;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.booklore.tsundoku.authors.HardcoverAuthorParser;
+
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Configuration
 public class AuthorParserConfig {
 
     @Bean
-    public Map<AuthorMetadataSource, AuthorParser> authorParserMap(AudnexusAuthorParser audnexusAuthorParser) {
-        return Map.of(
-                AuthorMetadataSource.AUDNEXUS, audnexusAuthorParser
-        );
+    public Map<AuthorMetadataSource, AuthorParser> authorParserMap(AudnexusAuthorParser audnexusAuthorParser,
+                                                                   HardcoverAuthorParser hardcoverAuthorParser) {
+        // Tsundoku: Hardcover first (much better coverage of ebook and print authors), then Audible.
+        Map<AuthorMetadataSource, AuthorParser> parsers = new LinkedHashMap<>();
+        parsers.put(AuthorMetadataSource.HARDCOVER, hardcoverAuthorParser);
+        parsers.put(AuthorMetadataSource.AUDNEXUS, audnexusAuthorParser);
+        return parsers;
     }
 }

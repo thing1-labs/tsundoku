@@ -1,0 +1,58 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.wants'">
+  <div class="want-actions" [class.compact]="compact()">
+    @if (owned(); as owned) {
+      <a [routerLink]="['/book', owned.bookIds[0]]" class="state-link">
+        <p-tag severity="success" icon="pi pi-check" [value]="t('state.inLibrary')" />
+      </a>
+      @if (missingFormat(); as missing) {
+        @if (!want()) {
+          <p-button size="small" text [label]="t('wantFormat.' + missing)" icon="pi pi-plus"
+                    [disabled]="busy()" (onClick)="doWant(missing)" />
+        }
+      }
+    }
+
+    @if (want(); as want) {
+      @switch (want.status) {
+        @case ('LISTED') {
+          <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-bookmark-fill"
+                    [label]="compact() ? undefined : t('state.listed')" [disabled]="busy()" (onClick)="remove()"
+                    [pTooltip]="compact() ? t('state.listed') + ' · ' + t('removeTooltip') : t('removeTooltip')" tooltipPosition="top" />
+          @if (!isAdmin()) {
+            <p-button size="small" text icon="pi pi-send" [label]="compact() ? undefined : t('request')" [disabled]="busy()"
+                      (onClick)="doWant(want.formats)" [pTooltip]="t('requestTooltip')" tooltipPosition="top" />
+          }
+        }
+        @case ('WANTED') {
+          <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-heart-fill"
+                    [label]="compact() ? undefined : t('state.wanted')" [disabled]="busy()" (onClick)="remove()"
+                    [pTooltip]="compact() ? t('state.wanted') + ' · ' + t('removeTooltip') : t('removeTooltip')" tooltipPosition="top" />
+        }
+        @case ('QUEUED') {
+          <p-tag severity="info" icon="pi pi-download" [value]="t('state.queued')"
+                 [pTooltip]="t('queuedTooltip')" tooltipPosition="top" />
+        }
+        @case ('DECLINED') {
+          <p-tag severity="danger" [value]="t('state.declined')"
+                 [pTooltip]="want.note ?? t('declinedTooltip')" tooltipPosition="top" />
+          <p-button size="small" text [label]="t('askAgain')" [disabled]="busy()" (onClick)="doWant(want.formats)" />
+        }
+        @default never;
+      }
+    } @else if (!owned()) {
+      <p-splitbutton size="small" [outlined]="true" severity="secondary" icon="pi pi-heart"
+                     [label]="compact() ? undefined : t('want')" [model]="wantMenu()" [disabled]="busy()" (onClick)="doWant('ANY')"
+                     [pTooltip]="isAdmin() ? t('wantTooltipAdmin') : t('wantTooltip')" tooltipPosition="top" appendTo="body" />
+    }
+
+    @if (isAdmin() && !owned() && want()?.status !== 'QUEUED') {
+      <p-splitbutton size="small" icon="pi pi-download" [label]="compact() ? undefined : t('get')" [model]="getMenu()"
+                     [disabled]="busy()" (onClick)="doGet(want()?.formats ?? 'ANY')"
+                     [pTooltip]="t('getTooltip')" tooltipPosition="top" appendTo="body" />
+    }
+
+    @if (isAdmin() && view().openRequests > 0) {
+      <p-tag severity="warn" [value]="t('requests', {count: view().openRequests})" />
+    }
+  </div>
+</ng-container>

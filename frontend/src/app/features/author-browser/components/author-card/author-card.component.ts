@@ -48,7 +48,7 @@ export class AuthorCardComponent implements OnChanges {
     if (changes['author']) {
       const prev = changes['author'].previousValue as AuthorSummary | undefined;
       const curr = changes['author'].currentValue as AuthorSummary;
-      if (!prev || prev.id !== curr.id || prev.hasPhoto !== curr.hasPhoto || prev.asin !== curr.asin) {
+      if (!prev || prev.id !== curr.id || prev.hasPhoto !== curr.hasPhoto || prev.asin !== curr.asin || prev.hardcoverId !== curr.hardcoverId) {
         this.hasPhoto = curr.hasPhoto;
       }
     }
@@ -62,7 +62,7 @@ export class AuthorCardComponent implements OnChanges {
   }
 
   get isMatched(): boolean {
-    return !!this.author.asin;
+    return !!this.author.asin || !!this.author.hardcoverId;
   }
 
   onCardClick(event: Event): void {
@@ -153,7 +153,7 @@ export class AuthorCardComponent implements OnChanges {
     this.authorService.quickMatchAuthor(this.author.id).subscribe({
       next: (updated) => {
         this.quickMatching = false;
-        this.author = {...this.author, asin: updated.asin, hasPhoto: true};
+        this.author = {...this.author, asin: updated.asin, hardcoverId: updated.hardcoverId, hasPhoto: true};
         this.hasPhoto = true;
         this.menuInitialized = false;
         this.quickMatched.emit(this.author);

@@ -51,13 +51,23 @@ public class BookFilePersistenceService {
                 .findFirst()
                 .orElse(book.getPrimaryBookFile());
 
+        // Tsundoku: a file attached from another folder keeps that folder on the file itself,
+        // so a move of that file must not re-home the whole book.
+        boolean fileHasOwnFolder = matchedFile.getLibraryPath() != null;
+        LibraryPathEntity currentRoot = matchedFile.getEffectiveLibraryPath();
+
         boolean changed = !Objects.equals(newSubPath, matchedFile.getFileSubPath())
                 || !Objects.equals(newFileName, matchedFile.getFileName())
-                || !Objects.equals(newLibraryPath.getId(), book.getLibraryPath().getId())
+                || currentRoot == null || !Objects.equals(newLibraryPath.getId(), currentRoot.getId())
                 || Boolean.TRUE.equals(book.getDeleted());
 
         if (changed) {
-            book.setLibraryPath(newLibraryPath);
+            if (fileHasOwnFolder) {
+                boolean sameAsBook = book.getLibraryPath() != null && newLibraryPath.getId().equals(book.getLibraryPath().getId());
+                matchedFile.setLibraryPath(sameAsBook ? null : newLibraryPath);
+            } else {
+                book.setLibraryPath(newLibraryPath);
+            }
             matchedFile.setFileSubPath(newSubPath);
             matchedFile.setFileName(newFileName);
             book.setDeleted(Boolean.FALSE);

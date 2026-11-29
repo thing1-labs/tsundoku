@@ -83,13 +83,10 @@ public class BookFileAttachmentService {
             if (sourceBookFiles.isEmpty()) {
                 throw ApiError.GENERIC_BAD_REQUEST.createException("Source book " + sourceBook.getId() + " has no book format files to attach");
             }
-            if (!moveFiles && !Objects.equals(targetBook.getLibraryPath().getId(), sourceBook.getLibraryPath().getId())) {
-                throw ApiError.CONFLICT.createException(
-                        "These books are in different library folders. Tick \"Move all files to match your file naming pattern\" to combine them.");
-            }
 
             for (BookFileEntity fileToMove : sourceBookFiles) {
-                if (fileToMove.isFolderBased()) {
+                // Tsundoku: without a move, folder-based audiobooks attach fine (nothing changes on disk)
+                if (moveFiles && fileToMove.isFolderBased()) {
                     throw ApiError.GENERIC_BAD_REQUEST.createException("Source book " + sourceBook.getId() + " contains a folder-based audiobook. Folder-based books cannot be attached.");
                 }
 
@@ -112,19 +109,28 @@ public class BookFileAttachmentService {
         return new AttachBookFileResponse(getUpdatedBook(targetBookId), deletedSourceBookIds);
     }
 
+    /**
+     * Attach without moving anything on disk.
+     * <p>
+     * Tsundoku: each file keeps its real location. When it lives in a different folder of the library
+     * than the target book (an audiobook under {@code /books/audiobooks} attached to an ebook under
+     * {@code /books/calibre}), the file records that folder itself ({@link BookFileEntity#getLibraryPath()}).
+     * Upstream stored a {@code ../} sub-path relative to the target's folder instead, which rescans did
+     * not recognise: the file was dropped from the book and re-imported as a separate one.
+     */
     private List<Long> attachWithoutFileMove(BookEntity targetBook, List<BookEntity> sourceBooks) {
         List<Long> sourceBooksToDeleteIds = new ArrayList<>();
+        Long targetLibraryPathId = targetBook.getLibraryPath().getId();
 
         for (BookEntity sourceBook : sourceBooks) {
             List<BookFileEntity> bookFormatFiles = sourceBook.getBookFiles().stream()
                     .filter(BookFileEntity::isBookFormat)
                     .toList();
 
-            if (!bookFormatFiles.isEmpty()) {
-                List<Long> bookFileIds = bookFormatFiles.stream()
-                        .map(BookFileEntity::getId)
-                        .toList();
-                bookFileRepository.reassignFilesToBook(targetBook.getId(), bookFileIds);
+            for (BookFileEntity file : bookFormatFiles) {
+                LibraryPathEntity fileRoot = file.getEffectiveLibraryPath();
+                LibraryPathEntity ownRoot = fileRoot != null && !fileRoot.getId().equals(targetLibraryPathId) ? fileRoot : null;
+                bookFileRepository.reassignFileToBookKeepingLocation(targetBook.getId(), ownRoot, file.getId());
             }
 
             long remainingBookFiles = sourceBook.getBookFiles().size() - bookFormatFiles.size();
@@ -242,6 +248,8 @@ public class BookFileAttachmentService {
                             log.info("Organized file from {} to {}", currentPath, destinationPath);
                             existingFile.setFileSubPath(targetFileSubPath);
                             existingFile.setFileName(newFileName);
+                            // Tsundoku: now under the target book's folder, so drop any own folder
+                            existingFile.setLibraryPath(null);
                         } catch (IOException e) {
                             throw ApiError.INTERNAL_SERVER_ERROR.createException(
                                     "Failed to organize file " + currentPath + ": " + e.getMessage());
@@ -306,6 +314,8 @@ public class BookFileAttachmentService {
 
                     fileToMove.setFileSubPath(targetFileSubPath);
                     fileToMove.setFileName(newFileName);
+                    // Tsundoku: now under the target book's folder, so drop any own folder
+                    fileToMove.setLibraryPath(null);
 
                     sourceBook.getBookFiles().remove(fileToMove);
                     fileToMove.setBook(targetBook);

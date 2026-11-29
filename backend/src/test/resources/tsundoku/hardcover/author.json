@@ -1,0 +1,16 @@
+{
+ "data": {
+  "authors": [
+   {
+    "id": 235980,
+    "name": "Will Wight",
+    "slug": "will-wight",
+    "bio": "Will Wight is the New York Times and #1 Kindle best-selling …",
+    "image": {
+     "url": "https://assets.hardcover.app/author/235980/9840556b-c5ab-4ec6-9721-d8d200043161.jpg"
+    },
+    "books_count": 36
+   }
+  ]
+ }
+}

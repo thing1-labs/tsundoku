@@ -8,11 +8,28 @@ import { createRxStompConfig } from '../websocket/rx-stomp.config';
 import { Router } from '@angular/router';
 import { PostLoginInitializerService } from '../../core/services/post-login-initializer.service';
 
+/**
+ * TSUNDOKU (hl-67n.14): the 30-day refresh token is an HttpOnly cookie the page cannot read. These
+ * options ask the server for it (the header) and let the browser send and store it (credentials,
+ * needed when the API is on another port, as in development).
+ */
+const COOKIE_SESSION = {headers: {'X-Tsundoku-Session': 'cookie'}, withCredentials: true};
+/** Not a secret: marks that a cookie session exists, and changes with every login so a late refresh can tell. */
+const SESSION_KEY = 'session_Internal';
+/** Where upstream kept the refresh token itself; read once to move an old session to the cookie, then removed. */
+const LEGACY_REFRESH_KEY = 'refreshToken_Internal';
+
+function newSessionMarker(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 interface AccessTokenResponse {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string; // TSUNDOKU: absent for the web app, which gets it as a cookie (hl-67n.14)
   isDefaultPassword?: boolean;
   expires?: number;
+  // TSUNDOKU: media-only token for links (covers, files, audio), hl-67n.14
+  mediaToken?: string;
 }
 
 export class StaleRefreshResponseError extends Error {
@@ -40,7 +57,7 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !!this.token());
 
   internalLogin(credentials: { username: string; password: string }): Observable<AccessTokenResponse> {
-    return this.http.post<AccessTokenResponse>(`${this.apiUrl}/login`, credentials).pipe(
+    return this.http.post<AccessTokenResponse>(`${this.apiUrl}/login`, credentials, COOKIE_SESSION).pipe(
       tap((response) => {
         this.saveInternalTokenResponse(response);
         this.initializeWebSocketConnection();
@@ -49,10 +66,14 @@ export class AuthService {
     );
   }
 
-  private internalRefreshToken(refreshToken: string): Observable<AccessTokenResponse> {
-    return this.http.post<AccessTokenResponse>(`${this.apiUrl}/refresh`, { refreshToken }).pipe(
+  private internalRefreshToken(sessionMarker: string): Observable<AccessTokenResponse> {
+    // TSUNDOKU: the cookie carries the refresh token; a session from before keeps its old token in
+    // localStorage, which goes once in the body and is then replaced by the cookie (hl-67n.14)
+    const legacy = localStorage.getItem(LEGACY_REFRESH_KEY);
+    const body = legacy ? { refreshToken: legacy } : {};
+    return this.http.post<AccessTokenResponse>(`${this.apiUrl}/refresh`, body, COOKIE_SESSION).pipe(
       tap((response) => {
-        this.saveInternalTokenResponse(response, refreshToken);
+        this.saveInternalTokenResponse(response, sessionMarker);
       })
     );
   }
@@ -110,7 +131,7 @@ export class AuthService {
   }
 
   remoteLogin(): Observable<AccessTokenResponse> {
-    return this.http.get<AccessTokenResponse>(`${this.apiUrl}/remote`).pipe(
+    return this.http.get<AccessTokenResponse>(`${this.apiUrl}/remote`, COOKIE_SESSION).pipe(
       tap((response) => {
         this.saveInternalTokenResponse(response);
         this.initializeWebSocketConnection();
@@ -119,26 +140,54 @@ export class AuthService {
     );
   }
 
-  saveInternalTokens(accessToken: string, refreshToken: string, accessTokenExpiry: number = 3600, isDefaultPassword: boolean = false): void {
+  saveInternalTokens(accessToken: string, refreshToken: string, accessTokenExpiry: number = 3600, isDefaultPassword: boolean = false, mediaToken: string | null = null): void {
+    // TSUNDOKU: links get a media-only token; the API token never goes into a URL (hl-67n.14)
+    if (mediaToken) {
+      localStorage.setItem('mediaToken_Internal', mediaToken);
+    } else {
+      localStorage.removeItem('mediaToken_Internal');
+    }
 
+    // TSUNDOKU: a login starts a new cookie session; the refresh token itself is never stored here (hl-67n.14)
+    void refreshToken;
+    localStorage.setItem(SESSION_KEY, newSessionMarker());
+    localStorage.removeItem(LEGACY_REFRESH_KEY);
+    this.storeTokens(accessToken, accessTokenExpiry, isDefaultPassword);
+  }
+
+  private storeTokens(accessToken: string, accessTokenExpiry: number = 3600, isDefaultPassword: boolean = false): void {
     localStorage.setItem('accessToken_Internal', accessToken);
     localStorage.setItem('accessToken_Internal_Expiry', (Date.now() + (accessTokenExpiry * 1000)).toString());
-    localStorage.setItem('refreshToken_Internal', refreshToken);
     localStorage.setItem('authenticationIsDefaultPassword_Internal', isDefaultPassword ? 'true' : 'false')
     this.token.set(accessToken);
   }
 
-  private saveInternalTokenResponse(response: AccessTokenResponse, expectedRefreshToken?: string): void {
-    if (expectedRefreshToken !== undefined && expectedRefreshToken !== this.getInternalRefreshToken()) {
+  private saveInternalTokenResponse(response: AccessTokenResponse, expectedSession?: string): void {
+    if (expectedSession !== undefined && expectedSession !== this.getInternalRefreshToken()) {
       throw new StaleRefreshResponseError();
     }
 
-    if (!response.accessToken || !response.refreshToken) {
+    // TSUNDOKU: the refresh token arrives as a cookie, so only the access token must be in the body (hl-67n.14)
+    if (!response.accessToken) {
       this.clearSession();
       throw new Error('Authentication response did not include a complete token pair');
     }
 
-    this.saveInternalTokens(response.accessToken, response.refreshToken, response.expires, response.isDefaultPassword);
+    if (expectedSession === undefined) {
+      this.saveInternalTokens(response.accessToken, '', response.expires, response.isDefaultPassword, response.mediaToken ?? null);
+      return;
+    }
+    // a refresh keeps the session marker; an old session moves from localStorage to the cookie here
+    if (!localStorage.getItem(SESSION_KEY)) {
+      localStorage.setItem(SESSION_KEY, newSessionMarker());
+    }
+    localStorage.removeItem(LEGACY_REFRESH_KEY);
+    if (response.mediaToken) {
+      localStorage.setItem('mediaToken_Internal', response.mediaToken);
+    } else {
+      localStorage.removeItem('mediaToken_Internal');
+    }
+    this.storeTokens(response.accessToken, response.expires, response.isDefaultPassword);
   }
 
   getIsDefaultPassword(): boolean {
@@ -155,8 +204,17 @@ export class AuthService {
     return localStorage.getItem('accessToken_Internal');
   }
 
+  /** TSUNDOKU (hl-67n.14): the token for links. Never the API token: the server refuses that in a URL. */
+  getMediaToken(): string | null {
+    return localStorage.getItem('mediaToken_Internal');
+  }
+
+  /**
+   * TSUNDOKU (hl-67n.14): not the refresh token any more (that is an HttpOnly cookie) but the marker
+   * of a cookie session, or an old session's token until its first refresh moves it to the cookie.
+   */
   getInternalRefreshToken(): string | null {
-    return localStorage.getItem('refreshToken_Internal');
+    return localStorage.getItem(SESSION_KEY) ?? localStorage.getItem(LEGACY_REFRESH_KEY);
   }
 
   hasCurrentAccessToken(): boolean {
@@ -173,8 +231,9 @@ export class AuthService {
     if (this._logoutInProgress()) return;
     this._logoutInProgress.set(true);
 
-    const refreshToken = this.getInternalRefreshToken();
-    this.http.post<{ logoutUrl: string | null }>(`${this.apiUrl}/logout`, { refreshToken })
+    // TSUNDOKU: the server revokes the cookie's refresh token and clears the cookie (hl-67n.14)
+    const legacy = localStorage.getItem(LEGACY_REFRESH_KEY);
+    this.http.post<{ logoutUrl: string | null }>(`${this.apiUrl}/logout`, legacy ? { refreshToken: legacy } : {}, COOKIE_SESSION)
       .pipe(finalize(() => {
         this._logoutInProgress.set(false);
       }))
@@ -218,8 +277,10 @@ export class AuthService {
     this.refreshSessionRequest$ = undefined;
     localStorage.removeItem('accessToken_Internal');
     localStorage.removeItem('accessToken_Internal_Expiry');
-    localStorage.removeItem('refreshToken_Internal');
+    localStorage.removeItem(LEGACY_REFRESH_KEY);
+    localStorage.removeItem(SESSION_KEY); // TSUNDOKU: hl-67n.14
     localStorage.removeItem('authenticationIsDefaultPassword_Internal');
+    localStorage.removeItem('mediaToken_Internal'); // TSUNDOKU: hl-67n.14
 
     this.token.set(null);
     this._postLoginInitialized.set(false);

@@ -22,13 +22,28 @@
       {{ authorsDisplay }}
     </p>
 
+    <!-- TSUNDOKU: owned of the whole series, read inside it (hl-67n.37) -->
+    @let p = owned;
     <div class="progress-section">
-      <p-progressBar
-        [value]="progressPercent"
-        [showValue]="false"
-        class="series-progress-bar"
-        [class]="progressPercent === 100 ? 'progress-complete' : 'progress-incomplete'" />
-      <span class="progress-label">{{ series.readCount }}/{{ series.bookCount }}</span>
+      @if (p.total) {
+        <div class="owned-bar" role="img"
+             [attr.aria-label]="'tsundoku.seriesCard.ownOfRead' | transloco: {owned: p.owned, total: p.total, read: p.read}">
+          <div class="owned" [style.width.%]="percent(p.owned, p.total)"></div>
+          <div class="read" [style.width.%]="percent(p.read, p.total)"></div>
+        </div>
+      }
+      <span class="progress-label"
+            [pTooltip]="p.total ? ('tsundoku.seriesCard.ownOfRead' | transloco: {owned: p.owned, total: p.total, read: p.read}) : ''">
+        @if (p.total) {
+          @if (p.owned >= p.total) {
+            {{ 'tsundoku.seriesCard.complete' | transloco }}
+          } @else {
+            {{ p.owned }}/{{ p.total }}
+          }
+        } @else {
+          {{ 'tsundoku.seriesCard.own' | transloco: {owned: p.owned} }}
+        }
+      </span>
     </div>
 
     @if (series.nextUnread) {

@@ -62,6 +62,18 @@ export class DialogLauncherService {
     });
   }
 
+  // TSUNDOKU: "Report a problem" (hl-67n.41)
+  async openReportProblemDialog(): Promise<DynamicDialogRef | null> {
+    return this.launchLazyDialog(async () => {
+      const {ReportProblemComponent} = await import('../../features/tsundoku/report/report-problem.component');
+      return this.openDialog(ReportProblemComponent, {
+        showHeader: false,
+        dismissableMask: false, // a stray click must not throw away what the user wrote
+        styleClass: `${DialogSize.MD} ${DialogStyle.MINIMAL}`,
+      });
+    });
+  }
+
   async openLibraryCreateDialog(): Promise<DynamicDialogRef | null> {
     return this.launchLazyDialog(async () => {
       const {LibraryCreatorComponent} = await import('../../features/library-creator/library-creator.component');

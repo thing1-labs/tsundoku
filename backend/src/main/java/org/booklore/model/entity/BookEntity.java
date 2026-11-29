@@ -103,11 +103,14 @@ public class BookEntity {
 
     public Path getFullFilePath() {
         BookFileEntity primaryBookFile = getPrimaryBookFile();
-        if (primaryBookFile == null || libraryPath == null || libraryPath.getPath() == null || primaryBookFile.getFileSubPath() == null || primaryBookFile.getFileName() == null) {
+        // Tsundoku: the primary file may live in another folder of the library (see BookFileEntity#libraryPath)
+        LibraryPathEntity root = primaryBookFile == null ? null
+                : primaryBookFile.getLibraryPath() != null ? primaryBookFile.getLibraryPath() : libraryPath;
+        if (primaryBookFile == null || root == null || root.getPath() == null || primaryBookFile.getFileSubPath() == null || primaryBookFile.getFileName() == null) {
             return null;
         }
 
-        return Paths.get(libraryPath.getPath(), primaryBookFile.getFileSubPath(), primaryBookFile.getFileName());
+        return Paths.get(root.getPath(), primaryBookFile.getFileSubPath(), primaryBookFile.getFileName());
     }
 
     public BookFileEntity getPrimaryBookFile() {

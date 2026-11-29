@@ -118,6 +118,34 @@ describe('SeriesCardComponent', () => {
   it('renders the series name and progress label', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Dune');
-    expect(text).toContain('2/4');
+  });
+
+  // TSUNDOKU hl-67n.37: owned of the whole series, read inside it
+  function numbered(n: number, read: boolean, type: 'EPUB' | 'AUDIOBOOK' = 'EPUB'): Book {
+    const b = makeBook(100 + n * 2 + (type === 'AUDIOBOOK' ? 1 : 0), type);
+    return {...b, readStatus: read ? ReadStatus.READ : ReadStatus.UNREAD, metadata: {...b.metadata!, seriesNumber: n}};
+  }
+
+  it('shows owned of the series size, counting an ebook and audiobook of one book once', () => {
+    fixture.componentRef.setInput('series', makeSeries({books: [numbered(1, true), numbered(1, true, 'AUDIOBOOK'), numbered(2, false), numbered(3, true)]}));
+    fixture.componentRef.setInput('seriesSize', 8);
+    fixture.detectChanges();
+
+    expect(component.owned).toEqual({owned: 3, read: 2, total: 8});
+    expect(fixture.nativeElement.textContent).toContain('3/8');
+    expect(fixture.nativeElement.querySelector('.owned-bar .owned').style.width).toBe('38%');
+    expect(fixture.nativeElement.querySelector('.owned-bar .read').style.width).toBe('25%');
+  });
+
+  it('says complete when every book is owned, and shows no bar when the size is unknown', () => {
+    fixture.componentRef.setInput('series', makeSeries({books: [numbered(1, false), numbered(2, false)]}));
+    fixture.componentRef.setInput('seriesSize', 2);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.progress-label').textContent).toMatch(/complete/i);
+
+    fixture.componentRef.setInput('seriesSize', null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.owned-bar')).toBeNull();
+    expect(component.owned.total).toBeNull();
   });
 });

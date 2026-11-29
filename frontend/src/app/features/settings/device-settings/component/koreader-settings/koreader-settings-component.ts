@@ -71,7 +71,8 @@ export class KoreaderSettingsComponent {
     ).subscribe({
       next: koreaderUser => {
         this.koReaderUsername.set(koreaderUser.username);
-        this.koReaderPassword.set(koreaderUser.password);
+        // TSUNDOKU: the server no longer keeps or returns the password (hl-67n.14)
+        this.koReaderPassword.set(koreaderUser.password ?? '');
         this.koReaderSyncEnabled.set(koreaderUser.syncEnabled);
         this.credentialsSaved.set(true);
       },

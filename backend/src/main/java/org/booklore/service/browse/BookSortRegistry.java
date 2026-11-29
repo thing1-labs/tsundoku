@@ -13,6 +13,7 @@ import org.booklore.browse.SortContext;
 import org.booklore.browse.SortOrderBuilder;
 import org.booklore.browse.SortRegistry;
 import org.booklore.model.entity.BookEntity;
+import org.booklore.tsundoku.browse.TitleSort;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -48,6 +49,8 @@ public class BookSortRegistry {
                 "narrator", "pageCount", "language")) {
             builders.put(field, metadataField(field));
         }
+        // TSUNDOKU: titles sort without leading quotes or other punctuation (hl-67n.33)
+        builders.put("title", ctx -> List.of(order(ctx, TitleSort.of(ctx.cb(), metadataJoin(ctx).<String>get("title")))));
 
         for (String field : List.of("personalRating", "lastReadTime", "readStatus", "dateFinished")) {
             builders.put(field, progressField(field));

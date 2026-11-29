@@ -25,7 +25,7 @@ describe('AudiobookService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         AudiobookService,
-        {provide: AuthService, useValue: {getInternalAccessToken}},
+        {provide: AuthService, useValue: {getInternalAccessToken, getMediaToken: getInternalAccessToken}}, // Tsundoku hl-67n.14
         {provide: QueryClient, useValue: queryClient},
       ],
     });

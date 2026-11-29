@@ -1,0 +1,13 @@
+// Tsundoku: used by ci/spotbugs.sh. Compiles the main classes and prints their runtime classpath.
+allprojects {
+    afterEvaluate { p ->
+        if (p.plugins.hasPlugin('java') && p == p.rootProject) {
+            p.tasks.register('tsundokuRuntimeClasspath') {
+                dependsOn 'classes'
+                doLast {
+                    println 'TSUNDOKU_CLASSPATH=' + p.sourceSets.main.runtimeClasspath.files.findAll { it.exists() }.join(':')
+                }
+            }
+        }
+    }
+}

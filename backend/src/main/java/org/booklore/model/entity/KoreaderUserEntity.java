@@ -21,7 +21,8 @@ public class KoreaderUserEntity {
     @Column(nullable = false, unique = true, length = 100)
     private String username;
 
-    @Column(nullable = false)
+    // TSUNDOKU: never stored any more; only the MD5 below is needed by the sync protocol (hl-67n.14)
+    @Column
     private String password;
 
     @Column(name = "password_md5", nullable = false)

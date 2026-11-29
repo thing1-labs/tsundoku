@@ -1,0 +1,336 @@
+{
+ "data": {
+  "search": {
+   "results": {
+    "found": 2,
+    "hits": [
+     {
+      "document": {
+       "activities_count": 447,
+       "alternative_titles": [
+        "Waybound: Cradle, Book 12",
+        "Waybound"
+       ],
+       "author_names": [
+        "Will Wight"
+       ],
+       "book_category_id": 1,
+       "compilation": false,
+       "content_warnings": [],
+       "contribution_specializations": [],
+       "contribution_types": [
+        "Author"
+       ],
+       "contributions": [
+        {
+         "author": {
+          "id": 235980,
+          "image": {
+           "color": "#215759",
+           "color_name": "Purple",
+           "height": 850,
+           "id": 5558860,
+           "url": "https://assets.hardcover.app/author/235980/9840556b-c5ab-4ec6-9721-d8d200043161.jpg",
+           "width": 655
+          },
+          "name": "Will Wight",
+          "slug": "will-wight"
+         },
+         "contribution": "Author",
+         "contributor_role_blurb": "The author of a written work.",
+         "contributor_role_id": 1,
+         "contributor_role_name": "Author",
+         "contributor_specialization_blurb": null,
+         "contributor_specialization_id": null,
+         "contributor_specialization_name": null,
+         "primary": true
+        }
+       ],
+       "cover_color": "Beige",
+       "description": "Years ago, Lindon left his home as a powerless Unsouled. Now…",
+       "featured_series": {
+        "collection": false,
+        "details": "12",
+        "featured": true,
+        "id": 68420,
+        "position": 12.0,
+        "series": {
+         "books_count": 16,
+         "id": 4968,
+         "name": "Cradle",
+         "primary_books_count": 12,
+         "slug": "cradle-will-wight"
+        },
+        "unreleased": false
+       },
+       "featured_series_position": 12.0,
+       "genres": [
+        "Fantasy",
+        "Epic",
+        "Progression Fantasy",
+        "Adventure"
+       ],
+       "has_audiobook": true,
+       "has_ebook": true,
+       "id": "606526",
+       "image": {
+        "color": "#d0d5d8",
+        "color_name": "Beige",
+        "height": 500,
+        "id": 2798323,
+        "url": "https://assets.hardcover.app/external_data/61023165/ed2d3aebe48bb876921fe4cca78c713ed6641c39.jpeg",
+        "width": 333
+       },
+       "isbns": [
+        "1959001671",
+        "9781959001676",
+        "1959001108",
+        "9781959001102",
+        "1959001116",
+        "9781959001119"
+       ],
+       "lists_count": 108,
+       "moods": [
+        "Adventurous",
+        "funny",
+        "emotional",
+        "hopeful",
+        "inspiring",
+        "tense",
+        "challenging",
+        "mysterious",
+        "reflective",
+        "lighthearted"
+       ],
+       "pages": 446,
+       "prompts_count": 0,
+       "rating": 4.506329113924051,
+       "ratings_count": 395,
+       "release_date": "2023-01-01",
+       "release_year": 2023,
+       "reviews_count": 21,
+       "series_ids": [
+        4968
+       ],
+       "series_names": [
+        "Cradle"
+       ],
+       "slug": "waybound",
+       "subtitle": "Cradle, Book 12",
+       "tags": [
+        "Loveable Characters",
+        "Strong Character Development",
+        "Plot driven",
+        "Diverse Characters",
+        "A mix driven",
+        "Not Diverse Characters",
+        "imported-from-koreader-audiobookshelf",
+        "Novel",
+        "Weak Character Development",
+        "Character driven"
+       ],
+       "title": "Waybound",
+       "users_count": 795,
+       "users_read_count": 677
+      },
+      "highlight": {
+       "alternative_titles": [
+        {
+         "matched_tokens": [
+          "Waybound"
+         ],
+         "snippet": "<mark>Waybound</mark>: Cradle, Book 12"
+        },
+        {
+         "matched_tokens": [
+          "Waybound"
+         ],
+         "snippet": "<mark>Waybound</mark>"
+        }
+       ],
+       "title": {
+        "matched_tokens": [
+         "Waybound"
+        ],
+        "snippet": "<mark>Waybound</mark>"
+       }
+      },
+      "highlights": [
+       {
+        "field": "title",
+        "matched_tokens": [
+         "Waybound"
+        ],
+        "snippet": "<mark>Waybound</mark>"
+       },
+       {
+        "field": "alternative_titles",
+        "indices": [
+         1,
+         0
+        ],
+        "matched_tokens": [
+         [
+          "Waybound"
+         ],
+         [
+          "Waybound"
+         ]
+        ],
+        "snippets": [
+         "<mark>Waybound</mark>",
+         "<mark>Waybound</mark>: Cradle, Book 12"
+        ]
+       }
+      ],
+      "text_match": 578730123365711914,
+      "text_match_info": {
+       "best_field_score": "1108091339008",
+       "best_field_weight": 5,
+       "fields_matched": 2,
+       "num_tokens_dropped": 0,
+       "score": "578730123365711914",
+       "tokens_matched": 1,
+       "typo_prefix_score": 0
+      }
+     },
+     {
+      "document": {
+       "activities_count": 0,
+       "alternative_titles": [
+        "The Second Book of Ore Waybound"
+       ],
+       "author_names": [
+        "Benny Zelkowicz",
+        "Cam Baity"
+       ],
+       "book_category_id": 1,
+       "compilation": false,
+       "content_warnings": [],
+       "contribution_specializations": [],
+       "contribution_types": [
+        "Author"
+       ],
+       "contributions": [
+        {
+         "author": {
+          "id": 404814,
+          "image": {},
+          "name": "Benny Zelkowicz",
+          "slug": "benny-zelkowicz"
+         },
+         "contribution": "Author",
+         "contributor_role_blurb": "The author of a written work.",
+         "contributor_role_id": 1,
+         "contributor_role_name": "Author",
+         "primary": true
+        },
+        {
+         "author": {
+          "id": 119004,
+          "image": {},
+          "name": "Cam Baity",
+          "slug": "cam-baity"
+         },
+         "contribution": "Author",
+         "contributor_role_blurb": "The author of a written work.",
+         "contributor_role_id": 1,
+         "contributor_role_name": "Author",
+         "primary": true
+        }
+       ],
+       "cover_color": "Purple",
+       "description": "Phoebe Plumm and Micah Tanner are a long way from home and e…",
+       "featured_series": {},
+       "genres": [],
+       "has_audiobook": false,
+       "has_ebook": false,
+       "id": "734014",
+       "image": {
+        "color": "#2c3b43",
+        "color_name": "Purple",
+        "height": 193,
+        "id": 905150,
+        "url": "https://assets.hardcover.app/external_data/59867909/bff3f7433c6446bdcd8883f57d59c0fa4bf303d7.jpeg",
+        "width": 128
+       },
+       "isbns": [
+        "1423190386",
+        "9781423190387"
+       ],
+       "lists_count": 0,
+       "moods": [],
+       "pages": 368,
+       "prompts_count": 0,
+       "rating": 0.0,
+       "ratings_count": 0,
+       "release_date": "2016-04-04",
+       "release_year": 2016,
+       "reviews_count": 0,
+       "series_ids": [],
+       "series_names": [],
+       "slug": "the-second-book-of-ore-waybound",
+       "tags": [],
+       "title": "The Second Book of Ore Waybound",
+       "users_count": 0,
+       "users_read_count": 0
+      },
+      "highlight": {
+       "alternative_titles": [
+        {
+         "matched_tokens": [
+          "Waybound"
+         ],
+         "snippet": "The Second Book of Ore <mark>Waybound</mark>"
+        }
+       ],
+       "title": {
+        "matched_tokens": [
+         "Waybound"
+        ],
+        "snippet": "The Second Book of Ore <mark>Waybound</mark>"
+       }
+      },
+      "highlights": [
+       {
+        "field": "title",
+        "matched_tokens": [
+         "Waybound"
+        ],
+        "snippet": "The Second Book of Ore <mark>Waybound</mark>"
+       },
+       {
+        "field": "alternative_titles",
+        "indices": [
+         0
+        ],
+        "matched_tokens": [
+         [
+          "Waybound"
+         ]
+        ],
+        "snippets": [
+         "The Second Book of Ore <mark>Waybound</mark>"
+        ]
+       }
+      ],
+      "text_match": 578730123365187626,
+      "text_match_info": {
+       "best_field_score": "1108091338752",
+       "best_field_weight": 5,
+       "fields_matched": 2,
+       "num_tokens_dropped": 0,
+       "score": "578730123365187626",
+       "tokens_matched": 1,
+       "typo_prefix_score": 0
+      }
+     }
+    ],
+    "out_of": 2687221,
+    "page": 1,
+    "search_cutoff": false,
+    "search_time_ms": 1
+   }
+  }
+ }
+}

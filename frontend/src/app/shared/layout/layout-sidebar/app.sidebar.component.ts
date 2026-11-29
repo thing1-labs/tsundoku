@@ -21,6 +21,7 @@ import { AppButtonDirective } from '../../components/button/app-button.directive
 import {
   LucideArrowUpRight,
   LucideBell,
+  LucideBug,
   LucideChartColumn,
   LucideCheck,
   LucideChevronDown,
@@ -151,6 +152,7 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     LucideCircleQuestionMark,
     LucideDynamicIcon,
     LucideLogOut,
+    LucideBug, // TSUNDOKU: "Report a problem" (hl-67n.41)
     LucidePalette,
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
@@ -384,6 +386,12 @@ export class AppSidebarComponent {
 
   protected openChangelogDialog(): void {
     void this.dialogLauncherService.openVersionChangelogDialog().catch(() => undefined);
+    this.closeUserPopover();
+  }
+
+  // TSUNDOKU: "Report a problem" (hl-67n.41)
+  protected openReportProblem(): void {
+    void this.dialogLauncherService.openReportProblemDialog().catch(() => undefined);
     this.closeUserPopover();
   }
 

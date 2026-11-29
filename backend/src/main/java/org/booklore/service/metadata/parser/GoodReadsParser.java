@@ -12,6 +12,7 @@ import org.booklore.model.dto.BookReview;
 import org.booklore.model.dto.request.FetchMetadataRequest;
 import org.booklore.model.enums.MetadataProvider;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.tsundoku.matching.MatchCheck;
 import org.booklore.util.BookUtils;
 import org.booklore.util.LanguageNormalizer;
 import lombok.AllArgsConstructor;
@@ -127,7 +128,12 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
             log.info("GoodReads: Using existing Goodreads ID: {}", existingGoodreadsId);
             try {
                 BookMetadata metadata = fetchAndParseBook(existingGoodreadsId);
-                if (metadata != null) {
+                // Tsundoku: an unlocked stored id may be a wrong earlier match; trust it only when the titles agree
+                boolean locked = Boolean.TRUE.equals(book.getMetadata().getGoodreadsIdLocked());
+                if (metadata != null && !locked && !MatchCheck.titlesAgree(fetchMetadataRequest.getTitle(), metadata.getTitle(), metadata.getSubtitle())) {
+                    log.warn("GoodReads: stored ID {} is '{}', not '{}'; searching again", existingGoodreadsId, metadata.getTitle(), fetchMetadataRequest.getTitle());
+                    metadata = null;
+                } else if (metadata != null) {
                     return metadata;
                 }
                 log.warn("GoodReads: Failed to parse details for existing ID: {}, falling back to search", existingGoodreadsId);
@@ -171,7 +177,10 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
                     try {
                         String legacyId = resolveIsbn(isbn);
                         BookMetadata metadata = fetchAndParseBook(legacyId);
-                        if (metadata != null) {
+                        // Tsundoku: a file's ISBN can belong to another book; skip ISBN hits with a different title
+                        if (metadata != null && !MatchCheck.titlesAgree(fetchMetadataRequest.getTitle(), metadata.getTitle(), metadata.getSubtitle())) {
+                            log.warn("GoodReads: ignoring ISBN {} match '{}': title doesn't match '{}'", isbn, metadata.getTitle(), fetchMetadataRequest.getTitle());
+                        } else if (metadata != null) {
                             sink.next(metadata);
                         }
                     } catch (Exception e) {

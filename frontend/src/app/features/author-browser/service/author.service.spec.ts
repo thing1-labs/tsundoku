@@ -36,6 +36,7 @@ describe('AuthorService', () => {
   const authService = {
     token: vi.fn(),
     getInternalAccessToken: vi.fn(),
+    getMediaToken: vi.fn((): string | null => authService.getInternalAccessToken()), // Tsundoku hl-67n.14: links use the media token
   };
 
   const sseClient = {

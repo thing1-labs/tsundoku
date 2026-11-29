@@ -549,10 +549,21 @@
               }
               @if (hasDigitalFile(book)) {
                 <div class="action-group primary-actions">
-                  @if (readMenuItems().length > 0) {
-                    <p-splitbutton [label]="getReadButtonLabel(book)" [icon]="getReadButtonIcon(book)" [model]="readMenuItems()" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
-                  } @else {
-                    <p-button [label]="getReadButtonLabel(book)" [icon]="getReadButtonIcon(book)" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
+                  <!-- Tsundoku: Read for text editions, Listen for the audiobook, side by side -->
+                  @let audio = audiobookFile(book);
+                  @if (hasTextEdition(book) || !audio) {
+                    @if (readMenuItems().length > 0) {
+                      <p-splitbutton [label]="getReadButtonLabel(book)" [icon]="getReadButtonIcon(book)" [model]="readMenuItems()" (onClick)="readTextEdition(book)" severity="primary" class="read-button-responsive"/>
+                    } @else {
+                      <p-button [label]="getReadButtonLabel(book)" [icon]="getReadButtonIcon(book)" (onClick)="readTextEdition(book)" severity="primary" class="read-button-responsive"/>
+                    }
+                  }
+                  @if (audio) {
+                    @if (listenMenuItems().length > 0) {
+                      <p-splitbutton [label]="getListenButtonLabel(book)" icon="pi pi-headphones" [model]="listenMenuItems()" (onClick)="listen(book)" severity="primary" class="listen-button-responsive"/>
+                    } @else {
+                      <p-button [label]="getListenButtonLabel(book)" icon="pi pi-headphones" (onClick)="listen(book)" severity="primary" class="listen-button-responsive"/>
+                    }
                   }
                 </div>
               }
@@ -841,6 +852,10 @@
       (deleteBookFile)="onDeleteBookFile($event)"
       (deleteSupplementaryFile)="onDeleteSupplementaryFile($event)"
       (detachBookFile)="onDetachBookFile($event)" />
+
+    @if (showFixMatch()) {
+      <app-fix-match-dialog [book]="book" [(visible)]="showFixMatch" />
+    }
 
     <p-dialog
       [header]="t('confirm.detachFileHeader')"

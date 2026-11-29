@@ -89,7 +89,8 @@ public class MetadataManagementService {
                 boolean bookModified = false;
 
                 BookFileType bookType = primaryFile.getBookType();
-                if (appProperties.isLocalStorage()) {
+                // TSUNDOKU: skip files in a read-only library (hl-67n.32)
+                if (appProperties.isLocalStorage() && org.booklore.tsundoku.library.WritableFiles.canWrite(book.getFullFilePath())) {
                     Optional<MetadataWriter> writerOpt = metadataWriterFactory.getWriter(bookType);
                     if (writerOpt.isPresent()) {
                         File file = book.getFullFilePath().toFile();

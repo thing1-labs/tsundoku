@@ -179,7 +179,8 @@ class MetadataRefreshServiceTest {
         when(googleParser.fetchTopMetadata(any(), any())).thenReturn(googleMeta);
         when(googleParser.isEnabled()).thenReturn(true);
 
-        Book book = Book.builder().id(1L).metadata(BookMetadata.builder().title("Test").build()).build();
+        // Tsundoku: results whose title differs from the book's are dropped, so this book has no title of its own
+        Book book = Book.builder().id(1L).metadata(BookMetadata.builder().build()).build();
 
         Map<MetadataProvider, BookMetadata> result = service.fetchMetadataForBook(
                 List.of(MetadataProvider.Amazon, MetadataProvider.Google), book);

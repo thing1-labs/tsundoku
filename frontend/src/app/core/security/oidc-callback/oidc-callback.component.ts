@@ -51,7 +51,8 @@ export class OidcCallbackComponent implements OnInit {
     this.oidcService.exchangeCode(code, pkceState.codeVerifier, pkceState.nonce, pkceState.state).subscribe({
       next: (response) => {
         sessionStorage.removeItem('oidc_redirect_count');
-        this.authService.saveInternalTokens(response.accessToken, response.refreshToken, response.expires, response.isDefaultPassword);
+        // TSUNDOKU: keep the media-only token for links (hl-67n.14)
+        this.authService.saveInternalTokens(response.accessToken, response.refreshToken ?? '', response.expires, response.isDefaultPassword, response.mediaToken ?? null);
         this.authService.initializeWebSocketConnection();
         if (response.isDefaultPassword) {
           this.router.navigate(['/change-password']);

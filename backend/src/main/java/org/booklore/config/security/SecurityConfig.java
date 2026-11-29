@@ -1,5 +1,8 @@
 package org.booklore.config.security;
 
+import org.booklore.tsundoku.security.CredentialThrottle;
+import org.booklore.tsundoku.security.DeviceLoginThrottleFilter;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.booklore.config.security.filter.*;
 import org.booklore.config.security.service.OpdsUserDetailsService;
 import jakarta.servlet.DispatcherType;
@@ -78,10 +81,12 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    public SecurityFilterChain opdsBasicAuthSecurityChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain opdsBasicAuthSecurityChain(HttpSecurity http, CredentialThrottle credentialThrottle) throws Exception {
         List<String> unauthenticatedEndpoints = new ArrayList<>(Arrays.asList(COMMON_UNAUTHENTICATED_ENDPOINTS));
         http
                 .securityMatcher("/api/v1/opds/**", "/api/v2/opds/**")
+                // TSUNDOKU: OPDS passwords had no failed-attempt limit (hl-67n.14)
+                .addFilterAfter(DeviceLoginThrottleFilter.basic(credentialThrottle, "opds"), SecurityContextHolderFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -102,9 +107,11 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain komgaBasicAuthSecurityChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain komgaBasicAuthSecurityChain(HttpSecurity http, CredentialThrottle credentialThrottle) throws Exception {
         http
                 .securityMatcher("/komga/api/v1/**", "/komga/api/v2/**")
+                // TSUNDOKU: Komga API passwords had no failed-attempt limit (hl-67n.14)
+                .addFilterAfter(DeviceLoginThrottleFilter.basic(credentialThrottle, "komga"), SecurityContextHolderFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -124,9 +131,11 @@ public class SecurityConfig {
 
     @Bean
     @Order(3)
-    public SecurityFilterChain koreaderSecurityChain(HttpSecurity http, KoreaderAuthFilter koreaderAuthFilter) throws Exception {
+    public SecurityFilterChain koreaderSecurityChain(HttpSecurity http, KoreaderAuthFilter koreaderAuthFilter, CredentialThrottle credentialThrottle) throws Exception {
         http
                 .securityMatcher("/api/koreader/**")
+                // TSUNDOKU: KOReader keys had no failed-attempt limit (hl-67n.14)
+                .addFilterAfter(DeviceLoginThrottleFilter.koreader(credentialThrottle), SecurityContextHolderFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
@@ -349,7 +358,8 @@ public class SecurityConfig {
         }
 
         configuration.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type", "Range", "If-None-Match", "If-Modified-Since"));
+        // TSUNDOKU: X-Tsundoku-Session asks for the refresh token as a cookie (hl-67n.14)
+        configuration.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type", "Range", "If-None-Match", "If-Modified-Since", "X-Tsundoku-Session"));
         configuration.setExposedHeaders(List.of("Content-Disposition", "Accept-Ranges", "Content-Range", "Content-Length", "ETag", "Date", "Last-Modified"));
         configuration.setAllowCredentials(true);
 

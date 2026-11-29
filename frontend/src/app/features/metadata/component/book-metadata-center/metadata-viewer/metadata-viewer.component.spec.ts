@@ -360,6 +360,57 @@ describe('MetadataViewerComponent', () => {
     expect(confirm).toHaveBeenCalledTimes(2);
   });
 
+  // Tsundoku: books with an ebook and an audiobook get separate Read and Listen buttons
+  it('splits the audiobook out of the read and download menus into the listen button', () => {
+    const component = createComponent();
+    currentUser.set({
+      permissions: {admin: true},
+      userSettings: {metadataCenterViewMode: 'route'},
+    });
+    const combined = createBook({
+      alternativeFormats: [
+        createFile(2, {bookType: 'PDF'}),
+        createFile(3, {bookType: 'AUDIOBOOK', fileSizeKb: 2048}),
+      ],
+    });
+    component.book = combined;
+
+    expect(component.hasTextEdition(combined)).toBe(true);
+    expect(component.audiobookFile(combined)?.id).toBe(3);
+    expect(component.readMenuItems().map(item => item.separator ? 'separator' : item.label))
+      .toEqual(['metadata.viewer.menuStreamingReader', 'separator', 'PDF']);
+    expect(component.downloadMenuItems().map(item => item.label)).toEqual(['PDF · 100 KB']);
+
+    const listenItems = component.listenMenuItems();
+    expect(listenItems).toHaveLength(1);
+    runMenuCommand(listenItems[0].command);
+    expect(downloadAdditionalFile).toHaveBeenLastCalledWith(combined, 3);
+
+    component.listen(combined);
+    expect(readBook).toHaveBeenLastCalledWith(combined, {bookType: 'AUDIOBOOK'});
+    expect(component.getListenButtonLabel(combined)).toBe('tsundoku.bookPage.listen');
+    expect(component.getListenButtonLabel({...combined, audiobookProgress: {positionMs: 1, percentage: 40}}))
+      .toBe('tsundoku.bookPage.continueListening');
+
+    // The Read button says "Read" even though the book has an audiobook.
+    component.selectedReadStatus = ReadStatus.UNREAD;
+    expect(component.getReadButtonLabel(combined)).toBe('metadata.viewer.readBtn');
+
+    // Audiobook as primary file: Read opens the first text edition.
+    const audioFirst = createBook({
+      primaryFile: createFile(1, {bookType: 'AUDIOBOOK'}),
+      alternativeFormats: [createFile(2, {bookType: 'EPUB'})],
+    });
+    component.readTextEdition(audioFirst);
+    expect(readBook).toHaveBeenLastCalledWith(audioFirst, {bookType: 'EPUB'});
+    expect(component.getReadButtonIcon(audioFirst)).toBe('pi pi-book');
+
+    // Audiobook-only book: no text edition, Listen only.
+    const audioOnly = createBook({primaryFile: createFile(1, {bookType: 'AUDIOBOOK'})});
+    expect(component.hasTextEdition(audioOnly)).toBe(false);
+    expect(component.audiobookFile(audioOnly)?.id).toBe(1);
+  });
+
   it('chooses confirmation copy for file deletion branches and runs the accept callbacks', () => {
     const component = createComponent();
     const book = createBook();

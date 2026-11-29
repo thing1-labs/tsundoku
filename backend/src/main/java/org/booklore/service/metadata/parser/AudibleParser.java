@@ -327,6 +327,10 @@ public class AudibleParser implements BookParser, DetailedMetadataProvider {
             return null;
         }
 
+        // TSUNDOKU: the Audible id first; the ASIN field often holds the Kindle edition's (hl-67n.33)
+        if (metadata.getAudibleId() != null && !metadata.getAudibleId().isBlank()) {
+            return metadata.getAudibleId();
+        }
         return metadata.getAsin();
     }
 

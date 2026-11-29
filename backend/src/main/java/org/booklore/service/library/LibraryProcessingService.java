@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.booklore.model.dto.Book;
 import org.booklore.exception.ApiError;
 import org.booklore.mapper.BookMapper;
 import org.booklore.model.dto.settings.LibraryFile;
@@ -21,7 +22,7 @@ import org.booklore.service.file.FileFingerprint;
 import org.booklore.task.options.RescanLibraryContext;
 import org.booklore.util.FileUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -51,32 +52,70 @@ public class LibraryProcessingService {
     private final BookMapper bookMapper;
     @PersistenceContext
     private final EntityManager entityManager;
+    // TSUNDOKU: the scan's preparation and writes run in short transactions; the file groups,
+    // which each take their own REQUIRES_NEW transaction, run outside them (hl-67n.17)
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
+    /**
+     * TSUNDOKU (hl-67n.17): upstream held one transaction for the whole scan. Its connection sat
+     * idle while every file group used a second one, and a scan longer than MariaDB's idle timeout
+     * failed at the end (production, 11-13). Now only the reading and grouping run in a transaction.
+     */
     public void processLibrary(long libraryId) {
-        LibraryEntity libraryEntity = libraryRepository.findByIdWithPaths(libraryId).orElseThrow(() -> ApiError.LIBRARY_NOT_FOUND.createException(libraryId));
-        notificationService.sendMessage(Topic.LOG, LogNotification.info("Started processing library: " + libraryEntity.getName()));
-        try {
-            List<LibraryFile> libraryFiles = libraryFileHelper.getLibraryFiles(libraryEntity);
-            List<BookEntity> existingBooks = bookRepository.findAllByLibraryIdForRescan(libraryId);
-            List<BookFileEntity> allAdditionalFiles = bookAdditionalFileRepository.findByLibraryId(libraryEntity.getId());
-
-            List<LibraryFile> newFiles = libraryFileHelper.detectNewBookPaths(libraryFiles, existingBooks, allAdditionalFiles);
-
-            // Use BookGroupingService for consistent grouping based on organization mode
-            Map<String, List<LibraryFile>> groups = bookGroupingService.groupForInitialScan(newFiles, libraryEntity);
-            fileAsBookProcessor.processLibraryFilesGrouped(groups, libraryEntity);
-
-            notificationService.sendMessage(Topic.LOG, LogNotification.info("Finished processing library: " + libraryEntity.getName()));
-        } catch (IOException e) {
-            log.error("Failed to process library {}: {}", libraryEntity.getName(), e.getMessage(), e);
-            notificationService.sendMessage(Topic.LOG, LogNotification.error("Failed to process library: " + libraryEntity.getName() + " - " + e.getMessage()));
-            throw new UncheckedIOException("Library processing failed", e);
+        record Prepared(LibraryEntity library, Map<String, List<LibraryFile>> groups) {
         }
+        Prepared prepared = transactionTemplate.execute(status -> {
+            LibraryEntity libraryEntity = libraryRepository.findByIdWithPaths(libraryId).orElseThrow(() -> ApiError.LIBRARY_NOT_FOUND.createException(libraryId));
+            notificationService.sendMessage(Topic.LOG, LogNotification.info("Started processing library: " + libraryEntity.getName()));
+            try {
+                List<LibraryFile> libraryFiles = libraryFileHelper.getLibraryFiles(libraryEntity);
+                List<BookEntity> existingBooks = bookRepository.findAllByLibraryIdForRescan(libraryId);
+                List<BookFileEntity> allAdditionalFiles = bookAdditionalFileRepository.findByLibraryId(libraryEntity.getId());
+
+                List<LibraryFile> newFiles = libraryFileHelper.detectNewBookPaths(libraryFiles, existingBooks, allAdditionalFiles);
+
+                // Use BookGroupingService for consistent grouping based on organization mode
+                return new Prepared(libraryEntity, bookGroupingService.groupForInitialScan(newFiles, libraryEntity));
+            } catch (IOException e) {
+                log.error("Failed to process library {}: {}", libraryEntity.getName(), e.getMessage(), e);
+                notificationService.sendMessage(Topic.LOG, LogNotification.error("Failed to process library: " + libraryEntity.getName() + " - " + e.getMessage()));
+                throw new UncheckedIOException("Library processing failed", e);
+            }
+        });
+        fileAsBookProcessor.processLibraryFilesGrouped(prepared.groups(), prepared.library());
+
+        notificationService.sendMessage(Topic.LOG, LogNotification.info("Finished processing library: " + prepared.library().getName()));
     }
 
-    @Transactional
+    /** TSUNDOKU (hl-67n.17): as {@link #processLibrary}; the deletions, restores and attaches stay in one transaction. */
     public void rescanLibrary(RescanLibraryContext context) throws IOException {
+        RescanPlan prepared;
+        try {
+            prepared = transactionTemplate.execute(status -> {
+                try {
+                    return prepareRescan(context);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
+        }
+
+        // Process new book groups
+        fileAsBookProcessor.processLibraryFilesGrouped(prepared.groups(), prepared.library());
+
+        for (Book modifiedBook : prepared.modified()) {
+            notificationService.sendMessage(Topic.BOOK_UPDATE, modifiedBook);
+        }
+
+        notificationService.sendMessage(Topic.LOG, LogNotification.info("Finished refreshing library: " + prepared.library().getName()));
+    }
+
+    private record RescanPlan(LibraryEntity library, Map<String, List<LibraryFile>> groups, List<Book> modified) {
+    }
+
+    private RescanPlan prepareRescan(RescanLibraryContext context) throws IOException {
         long libraryId = context.getLibraryId();
         LibraryEntity libraryEntity = libraryRepository.findByIdWithPaths(libraryId)
                 .orElseThrow(() -> ApiError.LIBRARY_NOT_FOUND.createException(libraryId));
@@ -136,14 +175,9 @@ public class LibraryProcessingService {
             }
         }
 
-        // Process new book groups
-        fileAsBookProcessor.processLibraryFilesGrouped(groupingResult.newBookGroups(), libraryEntity);
-
-        for (BookEntity modifiedBook : modifiedBooks) {
-            notificationService.sendMessage(Topic.BOOK_UPDATE, bookMapper.toBookWithDescription(modifiedBook, false));
-        }
-
-        notificationService.sendMessage(Topic.LOG, LogNotification.info("Finished refreshing library: " + libraryEntity.getName()));
+        // mapped here, while the books are still attached; sent after the new files are in
+        List<Book> modified = modifiedBooks.stream().map(b -> bookMapper.toBookWithDescription(b, false)).toList();
+        return new RescanPlan(libraryEntity, groupingResult.newBookGroups(), modified);
     }
 
     public void processLibraryFiles(List<LibraryFile> libraryFiles, LibraryEntity libraryEntity) {

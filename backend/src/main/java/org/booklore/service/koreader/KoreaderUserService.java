@@ -42,7 +42,8 @@ public class KoreaderUserService {
         });
 
         user.setUsername(username);
-        user.setPassword(rawPassword);
+        // TSUNDOKU: the plain password was stored next to its MD5; keep only the MD5 (hl-67n.14)
+        user.setPassword(null);
         user.setPasswordMD5(md5Password);
         KoreaderUserEntity saved = koreaderUserRepository.save(user);
 

@@ -147,7 +147,7 @@ public class FileUploadService {
                 Path safeRelativePath = toSafeRelativePath(resolvedRelativePath);
                 finalFileName = safeRelativePath.getFileName().toString();
                 fileSubPath = book.getPrimaryBookFile().getFileSubPath();
-                finalRootPath = FileUtils.normalizeAbsolutePath(Path.of(book.getLibraryPath().getPath()));
+                finalRootPath = FileUtils.normalizeAbsolutePath(Path.of(primaryFolder(book).getPath()));
                 finalPath = buildAdditionalFilePath(book, finalFileName);
                 String extension = sanitizedFileName.substring(sanitizedFileName.lastIndexOf('.') + 1);
                 effectiveBookType = BookFileType.fromExtension(extension)
@@ -155,7 +155,7 @@ public class FileUploadService {
             } else {
                 finalFileName = sanitizedFileName;
                 fileSubPath = book.getPrimaryBookFile().getFileSubPath();
-                finalRootPath = FileUtils.normalizeAbsolutePath(Path.of(book.getLibraryPath().getPath()));
+                finalRootPath = FileUtils.normalizeAbsolutePath(Path.of(primaryFolder(book).getPath()));
                 finalPath = buildAdditionalFilePath(book, sanitizedFileName);
                 effectiveBookType = bookType;
             }
@@ -171,6 +171,10 @@ public class FileUploadService {
             log.info("Additional file uploaded to final location: {}", finalPath);
 
             final BookFileEntity entity = createAdditionalFileEntityWithSubPath(book, finalFileName, fileSubPath, isBook, effectiveBookType, file.getSize(), fileHash, description);
+            // TSUNDOKU: next to a primary file in another folder of the library, record that folder.
+            if (!wasPhysicalBook && book.getPrimaryBookFile() != null && book.getPrimaryBookFile().getLibraryPath() != null) {
+                entity.setLibraryPath(book.getPrimaryBookFile().getLibraryPath());
+            }
             final BookFileEntity savedEntity = additionalFileRepository.save(entity);
 
             return additionalFileMapper.toAdditionalFile(savedEntity);
@@ -194,6 +198,15 @@ public class FileUploadService {
             }
             cleanupTempFile(tempPath);
         }
+    }
+
+    /**
+     * TSUNDOKU: the folder the primary file's sub-path is relative to. A combined book's primary
+     * file can live in another folder of the library; the book's own folder would put a new file
+     * under a copy of the primary's path in the wrong library folder (hl-67n.24).
+     */
+    private static LibraryPathEntity primaryFolder(BookEntity book) {
+        return book.getPrimaryBookFile().getEffectiveLibraryPath();
     }
 
     private LibraryPathEntity determineLibraryPathForPhysicalBook(BookEntity book) {
@@ -315,7 +328,7 @@ public class FileUploadService {
 
     private Path buildAdditionalFilePath(BookEntity book, String fileName) {
         final BookFileEntity primaryFile = book.getPrimaryBookFile();
-        final Path libraryRoot = FileUtils.normalizeAbsolutePath(Path.of(book.getLibraryPath().getPath()));
+        final Path libraryRoot = FileUtils.normalizeAbsolutePath(Path.of(primaryFolder(book).getPath()));
         final String safeRelativePath = buildSafeRelativePath(primaryFile.getFileSubPath(), fileName);
         return resolvePathWithinRoot(libraryRoot, safeRelativePath);
     }

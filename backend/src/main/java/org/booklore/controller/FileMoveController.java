@@ -2,6 +2,7 @@ package org.booklore.controller;
 
 import org.booklore.model.dto.request.FileMoveRequest;
 import org.booklore.service.file.FileMoveService;
+import org.booklore.tsundoku.security.FileMoveAccess;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -22,12 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class FileMoveController {
 
     private final FileMoveService fileMoveService;
+    // TSUNDOKU: per-library access check for moves (hl-67n.42)
+    private final FileMoveAccess fileMoveAccess;
 
     @Operation(summary = "Move files", description = "Bulk move files to a different location within the library.")
     @ApiResponse(responseCode = "200", description = "Files moved successfully")
     @PostMapping("/move")
     @PreAuthorize("@securityUtil.canManageLibrary() or @securityUtil.isAdmin()")
     public ResponseEntity<?> moveFiles(@Parameter(description = "File move request") @RequestBody @Valid FileMoveRequest request) {
+        // TSUNDOKU: the permission alone let a user move books in libraries not assigned to them (hl-67n.42)
+        fileMoveAccess.check(request);
         fileMoveService.bulkMoveFiles(request);
         return ResponseEntity.ok().build();
     }

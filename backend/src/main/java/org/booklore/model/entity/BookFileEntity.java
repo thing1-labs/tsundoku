@@ -30,6 +30,19 @@ public class BookFileEntity {
     @JoinColumn(name = "book_id", nullable = false)
     private BookEntity book;
 
+    /**
+     * Tsundoku: the library folder this file lives in, when it differs from its book's folder.
+     * <p>
+     * {@code null} (the normal case) means the file lives under {@link BookEntity#getLibraryPath()}.
+     * It is set only when a file from another folder of the same library is attached to a book
+     * without moving it, e.g. an audiobook under {@code /books/audiobooks} attached to an ebook
+     * under {@code /books/calibre}. {@link #fileSubPath} is always relative to
+     * {@link #getEffectiveLibraryPath()}.
+     */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "library_path_id")
+    private LibraryPathEntity libraryPath;
+
     @Column(name = "file_name", length = 1000, nullable = false)
     private String fileName;
 
@@ -103,13 +116,24 @@ public class BookFileEntity {
         return isFixedLayout;
     }
 
+    /**
+     * Tsundoku: the library folder this file's {@link #fileSubPath} is relative to: its own
+     * {@link #libraryPath} if set, otherwise its book's.
+     */
+    public LibraryPathEntity getEffectiveLibraryPath() {
+        if (libraryPath != null) {
+            return libraryPath;
+        }
+        return book != null ? book.getLibraryPath() : null;
+    }
+
     public Path getFullFilePath() {
-        if (book == null || book.getLibraryPath() == null || book.getLibraryPath().getPath() == null
-                || fileSubPath == null || fileName == null) {
+        LibraryPathEntity root = getEffectiveLibraryPath();
+        if (root == null || root.getPath() == null || fileSubPath == null || fileName == null) {
             throw new IllegalStateException("Cannot construct file path: missing book, library path, file subpath, or file name");
         }
 
-        return Paths.get(book.getLibraryPath().getPath(), fileSubPath, fileName);
+        return Paths.get(root.getPath(), fileSubPath, fileName);
     }
 
     /**

@@ -2,6 +2,8 @@ package org.booklore.config.security.service;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.booklore.tsundoku.security.MediaTokens;
+import org.booklore.tsundoku.security.RefreshCookie;
 import org.booklore.model.dto.AccessTokenDto;
 import org.booklore.model.dto.OpdsUser;
 import org.springframework.context.annotation.Lazy;
@@ -49,6 +51,8 @@ public class AuthenticationService {
     private final AuditService auditService;
     private final AuthRateLimitService authRateLimitService;
     private final AppSettingService appSettingService;
+    // TSUNDOKU: media-only token for links (hl-67n.14)
+    private final MediaTokens mediaTokens;
 
     public AuthenticationService(
             AppProperties appProperties,
@@ -60,7 +64,8 @@ public class AuthenticationService {
             DefaultSettingInitializer defaultSettingInitializer,
             AuditService auditService,
             AuthRateLimitService authRateLimitService,
-            @Lazy AppSettingService appSettingService
+            @Lazy AppSettingService appSettingService,
+            MediaTokens mediaTokens // TSUNDOKU: hl-67n.14
     ) {
         this.appProperties = appProperties;
         this.userRepository = userRepository;
@@ -72,6 +77,7 @@ public class AuthenticationService {
         this.auditService = auditService;
         this.authRateLimitService = authRateLimitService;
         this.appSettingService = appSettingService;
+        this.mediaTokens = mediaTokens;
     }
 
     @PostConstruct
@@ -197,13 +203,16 @@ public class AuthenticationService {
 
         auditService.log(AuditAction.LOGIN_SUCCESS, "User", user.getId(), "Login successful for user: " + user.getUsername());
 
-        return ResponseEntity.ok(
+        // TSUNDOKU: the web app gets the refresh token as an HttpOnly cookie (hl-67n.14)
+        return RefreshCookie.deliver(
                 AccessTokenDto.builder()
                         .accessToken(accessToken)
+                        .mediaToken(mediaTokens.issue(user)) // TSUNDOKU: hl-67n.14
                         .refreshToken(refreshToken)
                         .expires(JwtUtils.getAccessTokenExpirationMs() / 1000)
                         .isDefaultPassword(user.isDefaultPassword())
-                        .build()
+                        .build(),
+                RefreshCookie.currentRequest()
         );
     }
 
@@ -223,12 +232,15 @@ public class AuthenticationService {
 
         authRateLimitService.resetRefreshAttempts(ip);
 
-        return ResponseEntity.ok(
+        // TSUNDOKU: the web app gets the refresh token as an HttpOnly cookie (hl-67n.14)
+        return RefreshCookie.deliver(
                 AccessTokenDto.builder()
                         .accessToken(jwtUtils.generateAccessToken(user))
+                        .mediaToken(mediaTokens.issue(user)) // TSUNDOKU: hl-67n.14
                         .refreshToken(newRefreshToken)
                         .expires(JwtUtils.getAccessTokenExpirationMs() / 1000)
-                        .build()
+                        .build(),
+                RefreshCookie.currentRequest()
         );
     }
 }

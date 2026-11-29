@@ -89,11 +89,12 @@ public class LibraryFileHelper {
             // Fileless book - use a unique key that won't match any file
             return "fileless:" + book.getId();
         }
-        return generateKey(book.getLibraryPath().getId(), primaryFile.getFileSubPath(), primaryFile.getFileName());
+        LibraryPathEntity root = primaryFile.getLibraryPath() != null ? primaryFile.getLibraryPath() : book.getLibraryPath();
+        return generateKey(root.getId(), primaryFile.getFileSubPath(), primaryFile.getFileName());
     }
 
     private String generateUniqueKey(BookFileEntity file) {
-        return generateKey(file.getBook().getLibraryPath().getId(), file.getFileSubPath(), file.getFileName());
+        return generateKey(file.getEffectiveLibraryPath().getId(), file.getFileSubPath(), file.getFileName());
     }
 
     private String generateUniqueKey(LibraryFile file) {

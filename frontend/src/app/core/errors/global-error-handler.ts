@@ -1,8 +1,12 @@
-import { ErrorHandler, Injectable } from '@angular/core';
+import { ErrorHandler, Injectable, inject } from '@angular/core';
+import { ReportLogService } from '../../features/tsundoku/report/report-log.service';
 
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {
+    private readonly reportLog = inject(ReportLogService); // TSUNDOKU: errors for "Report a problem" (hl-67n.41)
+
     handleError(error: unknown): void {
+        this.reportLog.error(error); // TSUNDOKU: hl-67n.41
         const err = error instanceof Error ? error : undefined;
         const message = typeof error === 'string' ? error : err?.message ?? '';
         const name = err?.name ?? '';

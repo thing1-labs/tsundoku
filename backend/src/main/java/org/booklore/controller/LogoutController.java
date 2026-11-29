@@ -1,5 +1,9 @@
 package org.booklore.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import org.booklore.tsundoku.security.RefreshCookie;
+import org.springframework.core.env.Environment;
+import org.springframework.http.HttpHeaders;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
@@ -21,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class LogoutController {
 
     private final LogoutService logoutService;
+    // TSUNDOKU: allowed origins for the refresh cookie (hl-67n.14)
+    private final Environment environment;
 
     @Operation(
             summary = "Logout user",
@@ -30,9 +36,13 @@ public class LogoutController {
     @PostMapping("/logout")
     public ResponseEntity<LogoutResponse> logout(Authentication auth,
                                                   @RequestBody(required = false) LogoutRequest request,
-                                                  @RequestHeader(value = "Origin", required = false) String origin) {
-        String refreshToken = request != null ? request.refreshToken() : null;
+                                                  @RequestHeader(value = "Origin", required = false) String origin,
+                                                  HttpServletRequest httpRequest) {
+        // TSUNDOKU: the web app's refresh token is the HttpOnly cookie; revoke it and clear the cookie (hl-67n.14)
+        String bodyToken = request != null ? request.refreshToken() : null;
+        String refreshToken = bodyToken != null && !bodyToken.isBlank() ? bodyToken
+                : (RefreshCookie.isTrustedOrigin(httpRequest, environment.getProperty("app.cors.allowed-origins")) ? RefreshCookie.read(httpRequest) : null);
         LogoutResponse response = logoutService.logout(auth, refreshToken, origin);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, RefreshCookie.clear(httpRequest)).body(response);
     }
 }

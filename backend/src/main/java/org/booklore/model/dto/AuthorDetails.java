@@ -16,4 +16,6 @@ public class AuthorDetails {
     private boolean descriptionLocked;
     private boolean asinLocked;
     private boolean photoLocked;
+    /** Tsundoku: the linked Hardcover author, if any ("hardcover:N"). */
+    private String hardcoverId;
 }

@@ -202,7 +202,7 @@ export class AudiobookPlayerComponent implements OnInit, OnDestroy {
           }
         }
 
-        const token = this.authService.getInternalAccessToken();
+        const token = this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
         this.bookCoverUrl = `${API_CONFIG.BASE_URL}/api/v1/media/book/${bookId}/cover?token=${encodeURIComponent(token || '')}`;
         this.coverUrl = `${API_CONFIG.BASE_URL}/api/v1/media/book/${bookId}/audiobook-cover?token=${encodeURIComponent(token || '')}`;
 

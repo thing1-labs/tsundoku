@@ -4,6 +4,8 @@ export interface AuthorSummary {
   asin?: string;
   bookCount: number;
   hasPhoto: boolean;
+  /** Tsundoku: linked Hardcover author ("hardcover:N"). */
+  hardcoverId?: string;
 }
 
 export interface EnrichedAuthor extends AuthorSummary {
@@ -46,6 +48,8 @@ export interface AuthorDetails {
   descriptionLocked: boolean;
   asinLocked: boolean;
   photoLocked: boolean;
+  /** Tsundoku: linked Hardcover author ("hardcover:N"). */
+  hardcoverId?: string;
 }
 
 export interface AuthorSearchResult {

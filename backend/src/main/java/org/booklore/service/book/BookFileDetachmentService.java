@@ -107,6 +107,8 @@ public class BookFileDetachmentService {
         // via source & new book or else we get a hibernate error.
         targetFile.setFileSubPath(newFileSubPath);
         targetFile.setBook(newBook);
+        // Tsundoku: the new book lives in the file's own folder, so the file no longer needs its own
+        targetFile.setLibraryPath(null);
         bookFileRepository.saveAndFlush(targetFile);
 
         try {

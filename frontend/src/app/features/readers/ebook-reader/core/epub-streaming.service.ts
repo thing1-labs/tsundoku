@@ -53,6 +53,6 @@ export class EpubStreamingService {
   }
 
   getAuthToken(): string | null {
-    return this.authService.getInternalAccessToken();
+    return this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
   }
 }

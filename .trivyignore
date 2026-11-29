@@ -1,0 +1,4 @@
+# Tsundoku: findings we have looked at and accept. One id per line, with the reason.
+
+# @vue/server-renderer comes in through the test runner (vitest). It is never part of the built app.
+GHSA-g2v6-rqmx-r4w6

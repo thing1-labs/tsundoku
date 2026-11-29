@@ -35,6 +35,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -67,6 +68,7 @@ public class EpubMetadataWriter implements MetadataWriter {
             return;
         }
         Path tempDir = null;
+        boolean keepBackup = false; // TSUNDOKU (hl-67n.42)
         try {
             tempDir = Files.createTempDirectory("epub_edit_" + UUID.randomUUID());
             archiveService.extractToDirectory(epubFile.toPath(), tempDir);
@@ -229,8 +231,8 @@ public class EpubMetadataWriter implements MetadataWriter {
                 File tempEpub = new File(epubFile.getParentFile(), epubFile.getName() + ".tmp");
                 EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub.toPath());
 
-                if (!epubFile.delete()) throw new IOException("Could not delete original EPUB");
-                if (!tempEpub.renameTo(epubFile)) throw new IOException("Could not rename temp EPUB");
+                // TSUNDOKU: replace in one step; deleting first lost the book if the rename then failed (hl-67n.42)
+                replaceWith(tempEpub.toPath(), epubFile.toPath());
 
                 log.info("Metadata updated in EPUB: {}", epubFile.getName());
             } else {
@@ -244,13 +246,21 @@ public class EpubMetadataWriter implements MetadataWriter {
                     log.info("Restored EPUB from backup: {}", epubFile.getName());
                 } catch (IOException io) {
                     log.error("Failed to restore EPUB from backup for {}: {}", epubFile.getName(), io.getMessage(), io);
+                    // TSUNDOKU: the .bak is then the only good copy; finally must not delete it (hl-67n.42)
+                    keepBackup = true;
                 }
             }
         } finally {
             if (tempDir != null) {
                 deleteDirectoryRecursively(tempDir);
             }
-            if (backupFile.exists()) {
+            // TSUNDOKU: don't leave a half-written copy beside the book (hl-67n.42)
+            try {
+                Files.deleteIfExists(new File(epubFile.getParentFile(), epubFile.getName() + ".tmp").toPath());
+            } catch (IOException ignored) {
+                log.warn("Could not remove temporary copy beside {}", epubFile.getName());
+            }
+            if (backupFile.exists() && !keepBackup) {
                 try {
                     Files.delete(backupFile.toPath());
                 } catch (IOException ex) {
@@ -402,17 +412,37 @@ public class EpubMetadataWriter implements MetadataWriter {
             File tempEpub = new File(epubFile.getParentFile(), epubFile.getName() + ".tmp");
             EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub.toPath());
 
-            if (!epubFile.delete()) throw new IOException("Could not delete original EPUB");
-            if (!tempEpub.renameTo(epubFile)) throw new IOException("Could not rename temp EPUB");
+            // TSUNDOKU: replace in one step; this path keeps no backup, so deleting first lost the book
+            // if the rename then failed (hl-67n.42)
+            replaceWith(tempEpub.toPath(), epubFile.toPath());
 
             log.info("Cover image updated in EPUB: {}", epubFile.getName());
 
         } catch (Exception e) {
             log.warn("Failed to update EPUB cover image: {}", e.getMessage(), e);
         } finally {
+            // TSUNDOKU: don't leave a half-written copy beside the book (hl-67n.42)
+            try {
+                Files.deleteIfExists(new File(epubFile.getParentFile(), epubFile.getName() + ".tmp").toPath());
+            } catch (IOException ignored) {
+                log.warn("Could not remove temporary copy beside {}", epubFile.getName());
+            }
             if (tempDir != null) {
                 deleteDirectoryRecursively(tempDir);
             }
+        }
+    }
+
+    /**
+     * TSUNDOKU (hl-67n.42): puts the new copy in place of the book in one step. Both are in the same
+     * folder, so the move is atomic where the filesystem allows; otherwise a plain replace, which still
+     * never leaves the book missing.
+     */
+    static void replaceWith(Path newCopy, Path book) throws IOException {
+        try {
+            Files.move(newCopy, book, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(newCopy, book, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

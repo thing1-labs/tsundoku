@@ -17,7 +17,7 @@ export class CbxReaderService {
   private readonly imageUrl = `${API_CONFIG.BASE_URL}/api/v1/media/book`;
 
   private getToken(): string | null {
-    return this.authService.getInternalAccessToken();
+    return this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
   }
 
   private appendToken(url: string): string {

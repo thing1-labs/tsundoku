@@ -1,0 +1,41 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.discover'">
+  <div class="catalog-book" [class.owned]="view().owned" [class.missing]="!view().owned">
+    @if (positionLabel(); as pos) {
+      <div class="position">{{ pos }}</div>
+    }
+    <a class="cover" [routerLink]="['/discover/book', view().book.id]">
+      @if (view().book.imageUrl; as src) {
+        <img [src]="src" [alt]="view().book.title ?? ''" loading="lazy" referrerpolicy="no-referrer" />
+      } @else {
+        <div class="cover-placeholder"><i class="pi pi-book"></i></div>
+      }
+    </a>
+    <div class="info">
+      <a class="title" [routerLink]="['/discover/book', view().book.id]">{{ view().book.title }}</a>
+      @if (view().book.subtitle; as sub) {
+        <div class="subtitle">{{ sub }}</div>
+      }
+      <div class="meta">
+        @if (authors()) {
+          <span>{{ authors() }}</span>
+        }
+        @if (showSeries() && seriesLabel(); as s) {
+          <span>{{ s }}</span>
+        }
+        @if (view().book.releaseYear; as y) {
+          <span>{{ y }}</span>
+        }
+        @if (upcoming()) {
+          <span class="upcoming">{{ t('upcoming') }}</span>
+        }
+        @if (view().book.hasAudiobook) {
+          <i class="pi pi-headphones" [title]="t('hasAudiobook')"></i>
+        }
+      </div>
+      @if (view().book.description; as d) {
+        <div class="description">{{ d }}</div>
+      }
+      <app-want-actions [view]="view()" (changed)="changed.emit($event)" />
+    </div>
+  </div>
+</ng-container>

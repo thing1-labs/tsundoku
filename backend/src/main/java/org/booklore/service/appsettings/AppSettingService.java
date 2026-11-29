@@ -524,7 +524,8 @@ public class AppSettingService {
                 .refreshCovers(false)
                 .mergeCategories(true)
                 .reviewBeforeApply(false)
-                .replaceMode(MetadataReplaceMode.REPLACE_MISSING)
+                // Tsundoku: a match updates everything it has a value for (title, cover, ...), not only the gaps
+                .replaceMode(MetadataReplaceMode.REPLACE_WHEN_PROVIDED)
                 .fieldOptions(fieldOptions)
                 .enabledFields(enabledFields)
                 .build();

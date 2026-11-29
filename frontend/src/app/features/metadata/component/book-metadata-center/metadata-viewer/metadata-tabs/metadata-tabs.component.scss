@@ -334,3 +334,13 @@
     background: color-mix(in srgb, var(--purple-500) 15%, transparent);
   }
 }
+
+// Tsundoku: file details open under the file's row
+.file-item:has(.file-details-row) {
+  flex-wrap: wrap;
+}
+
+.file-details-row {
+  order: 3;
+  flex: 1 0 100%;
+}

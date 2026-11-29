@@ -20,7 +20,7 @@ public interface BookAdditionalFileRepository extends JpaRepository<BookFileEnti
 
     Optional<BookFileEntity> findByAltFormatCurrentHash(String altFormatCurrentHash);
 
-    @Query("SELECT bf FROM BookFileEntity bf WHERE bf.book.libraryPath.id = :libraryPathId AND bf.fileSubPath = :fileSubPath AND bf.fileName = :fileName")
+    @Query("SELECT bf FROM BookFileEntity bf JOIN bf.book b LEFT JOIN bf.libraryPath flp WHERE COALESCE(flp.id, b.libraryPath.id) = :libraryPathId AND bf.fileSubPath = :fileSubPath AND bf.fileName = :fileName")
     Optional<BookFileEntity> findByLibraryPath_IdAndFileSubPathAndFileName(@Param("libraryPathId") Long libraryPathId,
                                                                            @Param("fileSubPath") String fileSubPath,
                                                                            @Param("fileName") String fileName);

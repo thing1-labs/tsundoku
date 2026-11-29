@@ -14,6 +14,9 @@ public class AccessTokenDto {
 
     private Long expires;
 
+    // TSUNDOKU: the token links carry (covers, files, audio); media-only, see MediaTokens (hl-67n.14)
+    private String mediaToken;
+
     @Builder.Default
     private Boolean isDefaultPassword = null;
 }

@@ -1,0 +1,123 @@
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.report-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+textarea {
+  width: 100%;
+  font: inherit;
+  padding: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+  color: inherit;
+  resize: vertical;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.warn {
+  color: var(--p-red-500);
+  opacity: 1;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.shot-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.shot {
+  position: relative;
+  margin: 0;
+
+  img {
+    display: block;
+    width: 120px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--p-content-border-color);
+  }
+
+  p-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+
+.add-shot {
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--p-content-border-color);
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.option {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.attached pre {
+  max-height: 240px;
+  overflow: auto;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.5rem;
+  border-radius: 4px;
+  background: var(--p-content-hover-background);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+
+  .hint {
+    flex: 1 1 100%;
+  }
+}
+
+@media (width <= 600px) {
+  .report {
+    padding: 0.75rem;
+  }
+}

@@ -15,6 +15,10 @@ describe('initializeAuthFactory', () => {
 
   const authService = {
     getInternalAccessToken: vi.fn<() => string | null>(),
+    // Tsundoku hl-67n.14: a session without a media token renews once at start-up
+    getMediaToken: vi.fn<() => string | null>(() => 'media-token'),
+    getInternalRefreshToken: vi.fn<() => string | null>(() => 'refresh-token'),
+    refreshInternalSession: vi.fn(() => of({accessToken: 'new-access', mediaToken: 'media-token'})),
     remoteLogin: vi.fn(),
     initializeWebSocketConnection: vi.fn(),
   };
@@ -40,6 +44,7 @@ describe('initializeAuthFactory', () => {
     authService.getInternalAccessToken.mockReset();
     authService.remoteLogin.mockReset();
     authService.initializeWebSocketConnection.mockReset();
+    authService.refreshInternalSession.mockClear();
     queryClient.query.mockReset();
     appSettingsService.getPublicSettingsQueryOptions.mockClear();
   });
@@ -80,6 +85,26 @@ describe('initializeAuthFactory', () => {
     await runInInjectionContext(injector, () => initializeAuthFactory()());
 
     expect(authService.initializeWebSocketConnection).toHaveBeenCalledOnce();
+    expect(authInitService.markAsInitialized).toHaveBeenCalledOnce();
+  });
+
+  it('renews a session from before media tokens once at start-up', async () => {
+    queryClient.query.mockResolvedValue({...settingsBase, remoteAuthEnabled: false});
+    authService.getInternalAccessToken.mockReturnValue('access-token');
+    authService.getMediaToken.mockReturnValueOnce(null);
+
+    const injector = Injector.create({
+      providers: [
+        {provide: AuthInitializationService, useValue: authInitService},
+        {provide: AuthService, useValue: authService},
+        {provide: AppSettingsService, useValue: appSettingsService},
+        {provide: QueryClient, useValue: queryClient},
+      ]
+    });
+
+    await runInInjectionContext(injector, () => initializeAuthFactory()());
+
+    expect(authService.refreshInternalSession).toHaveBeenCalledOnce();
     expect(authInitService.markAsInitialized).toHaveBeenCalledOnce();
   });
 

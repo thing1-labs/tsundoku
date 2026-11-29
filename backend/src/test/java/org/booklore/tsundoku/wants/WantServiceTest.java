@@ -1,0 +1,290 @@
+package org.booklore.tsundoku.wants;
+
+import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.exception.APIException;
+import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.dto.HardcoverSyncSettings;
+import org.booklore.repository.UserRepository;
+import org.booklore.service.hardcover.HardcoverSyncSettingsService;
+import org.booklore.tsundoku.catalog.Catalog;
+import org.booklore.tsundoku.catalog.CatalogCache;
+import org.booklore.tsundoku.catalog.CatalogService;
+import org.booklore.tsundoku.discovery.LocalBook;
+import org.booklore.tsundoku.discovery.LocalLibrary;
+import org.booklore.tsundoku.discovery.OwnershipIndex;
+import org.booklore.tsundoku.wants.WantEntity.Formats;
+import org.booklore.tsundoku.wants.WantEntity.Status;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.booklore.tsundoku.wants.WantDtos.WantView;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+class WantServiceTest {
+
+    private final Map<Long, WantEntity> rows = new LinkedHashMap<>();
+    private final AtomicLong ids = new AtomicLong();
+    private WantRepository repo;
+    private final CatalogService catalog = mock(CatalogService.class);
+    private final AuthenticationService auth = mock(AuthenticationService.class);
+    private final LocalLibrary local = mock(LocalLibrary.class);
+    private final HardcoverSyncSettingsService hcSettings = mock(HardcoverSyncSettingsService.class);
+    private final PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
+    private final List<LocalBook> library = new ArrayList<>();
+    private WantService service;
+
+    static final BookLoreUser ADMIN = user(1, true);
+    static final BookLoreUser FRIEND = user(2, false);
+    static final BookLoreUser OTHER_FRIEND = user(3, false);
+
+    static BookLoreUser user(long id, boolean admin) {
+        BookLoreUser.UserPermissions p = new BookLoreUser.UserPermissions();
+        p.setAdmin(admin);
+        return BookLoreUser.builder().id(id).username("u" + id).permissions(p).build();
+    }
+
+    static Catalog.Book book(String id, String title) {
+        return new Catalog.Book(id, title, null, null, "https://img/" + id, 2023, null, 1, List.of(new Catalog.AuthorRef(null, "Will Wight")),
+                List.of(new Catalog.SeriesRef("hardcover:4968", "Cradle", 12f)), false, true, true, List.of(), null);
+    }
+
+    @BeforeEach
+    void setUp() {
+        repo = mock(WantRepository.class);
+        when(repo.save(any())).thenAnswer(i -> {
+            WantEntity w = i.getArgument(0);
+            if (w.getId() == null) {
+                w.setId(ids.incrementAndGet());
+                w.setCreatedAt(Instant.now());
+            }
+            rows.put(w.getId(), w);
+            return w;
+        });
+        when(repo.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(rows.get(i.<Long>getArgument(0))));
+        when(repo.findByUserIdAndCatalogId(anyLong(), anyString())).thenAnswer(i -> rows.values().stream()
+                .filter(w -> w.getUserId().equals(i.getArgument(0)) && w.getCatalogId().equals(i.getArgument(1))).findFirst());
+        when(repo.findByCatalogId(anyString())).thenAnswer(i -> rows.values().stream()
+                .filter(w -> w.getCatalogId().equals(i.getArgument(0))).toList());
+        when(repo.findByCatalogIdIn(anyCollection())).thenAnswer(i -> rows.values().stream()
+                .filter(w -> i.<Collection<String>>getArgument(0).contains(w.getCatalogId())).toList());
+        when(repo.findAllByOrderByCreatedAtDesc()).thenAnswer(i -> List.copyOf(rows.values()));
+        when(repo.findByUserIdOrderByCreatedAtDesc(anyLong())).thenAnswer(i -> rows.values().stream()
+                .filter(w -> w.getUserId().equals(i.getArgument(0))).toList());
+        doAnswer(i -> rows.remove(i.<WantEntity>getArgument(0).getId())).when(repo).delete(any());
+
+        when(catalog.book(anyString())).thenAnswer(i -> Optional.of(new CatalogCache.Cached<>(
+                new Catalog.BookDetail(book(i.getArgument(0), "Waybound"), List.of()), Instant.now(), false, null)));
+        when(local.indexForCurrentUser()).thenAnswer(i -> new OwnershipIndex(library));
+        service = new WantService(repo, catalog, auth, local, mock(UserRepository.class), hcSettings, new TransactionTemplate(txManager));
+    }
+
+    private void as(BookLoreUser u) {
+        when(auth.getAuthenticatedUser()).thenReturn(u);
+    }
+
+    @Test
+    void aFriendsWantIsAnOpenRequestWithASnapshotOfTheBook() {
+        as(FRIEND);
+        var view = service.want("hardcover:606526", Formats.AUDIOBOOK);
+        assertThat(view.status()).isEqualTo("WANTED");
+        assertThat(view.title()).isEqualTo("Waybound");
+        assertThat(view.authors()).containsExactly("Will Wight");
+        assertThat(view.seriesPosition()).isEqualTo(12f);
+        assertThat(view.formats()).isEqualTo("AUDIOBOOK");
+        assertThat(service.annotationsFor(ADMIN, List.of("hardcover:606526")).openRequests()).containsEntry("hardcover:606526", 1);
+        assertThat(service.annotationsFor(OTHER_FRIEND, List.of("hardcover:606526")).openRequests()).isEmpty();
+    }
+
+    @Test
+    void onlyAdminsCanGetOrDecline() {
+        as(FRIEND);
+        assertThatThrownBy(() -> service.get("hardcover:1", Formats.ANY)).isInstanceOf(APIException.class);
+        assertThatThrownBy(() -> service.decline("hardcover:1", null)).isInstanceOf(APIException.class);
+        assertThatThrownBy(() -> service.requests()).isInstanceOf(APIException.class);
+        assertThat(rows).isEmpty();
+    }
+
+    @Test
+    void getQueuesTheBookForEveryoneWhoWantsIt() {
+        as(FRIEND);
+        service.want("hardcover:1", Formats.ANY);
+        as(OTHER_FRIEND);
+        service.want("hardcover:1", Formats.EBOOK);
+        as(ADMIN);
+        var mine = service.get("hardcover:1", Formats.ANY);
+        assertThat(mine.status()).isEqualTo("QUEUED");
+        assertThat(rows.values()).hasSize(3).allSatisfy(w -> {
+            assertThat(w.getStatus()).isEqualTo(Status.QUEUED);
+            assertThat(w.getDecidedBy()).isEqualTo(1L);
+        });
+    }
+
+    @Test
+    void declineAnswersOpenRequestsAndAskingAgainReopens() {
+        as(FRIEND);
+        service.want("hardcover:1", Formats.ANY);
+        as(ADMIN);
+        service.want("hardcover:1", Formats.ANY); // the admin's own want is not "declined"
+        assertThat(service.decline("hardcover:1", "Not in English")).isEqualTo(1);
+        WantEntity friends = rows.values().stream().filter(w -> w.getUserId() == 2).findFirst().orElseThrow();
+        assertThat(friends.getStatus()).isEqualTo(Status.DECLINED);
+        assertThat(friends.getNote()).isEqualTo("Not in English");
+        as(FRIEND);
+        assertThat(service.want("hardcover:1", Formats.ANY).status()).isEqualTo("WANTED");
+        assertThat(friends.getNote()).isNull();
+    }
+
+    @Test
+    void usersCanOnlyRemoveTheirOwnEntriesButAdminsAny() {
+        as(FRIEND);
+        long id = service.want("hardcover:1", Formats.ANY).id();
+        as(OTHER_FRIEND);
+        assertThatThrownBy(() -> service.remove(id)).isInstanceOf(APIException.class);
+        as(ADMIN);
+        service.remove(id);
+        assertThat(rows).isEmpty();
+    }
+
+    @Test
+    void listsMarkBooksThatAreAlreadyInTheLibrary() {
+        library.add(new LocalBook(42, "Waybound", List.of("Will Wight"), null, null, Set.of(), null, Set.of("EBOOK")));
+        as(FRIEND);
+        service.want("hardcover:1", Formats.ANY);
+        assertThat(service.mine().getFirst().owned().bookIds()).containsExactly(42L);
+    }
+
+    @Test
+    void hardcoverImportAddsOnlyNewBooksWeDontHave() {
+        library.add(new LocalBook(42, "Owned One", List.of("Will Wight"), null, null, Set.of(), null, Set.of("EBOOK")));
+        HardcoverSyncSettings s = new HardcoverSyncSettings();
+        s.setHardcoverApiKey("user-key");
+        when(hcSettings.getSettingsForUserId(2L)).thenReturn(s);
+        when(catalog.wantToRead("user-key")).thenReturn(List.of(book("hardcover:1", "Listed"), book("hardcover:2", "Owned One"),
+                book("hardcover:3", "New")));
+        as(FRIEND);
+        service.want("hardcover:1", Formats.ANY);
+        var result = service.importHardcover();
+        assertThat(result).isEqualTo(new WantDtos.ImportResult(3, 1, 1, 1));
+        assertThat(rows.values()).extracting(WantEntity::getCatalogId).containsExactlyInAnyOrder("hardcover:1", "hardcover:3");
+        assertThat(rows.values()).filteredOn(w -> w.getCatalogId().equals("hardcover:3"))
+                .extracting(WantEntity::getOrigin).containsExactly(WantEntity.Origin.HARDCOVER);
+        assertThat(rows.values()).filteredOn(w -> w.getCatalogId().equals("hardcover:1"))
+                .extracting(WantEntity::getStatus).containsExactly(Status.WANTED); // an existing request stays one
+    }
+
+    /** Jarod (hl-67n.24, 11-18): an import is wishlist only; Want on an entry makes it a request. */
+    @Test
+    void importedBooksAreListedNotRequestedUntilTheUserAsks() {
+        HardcoverSyncSettings s = new HardcoverSyncSettings();
+        s.setHardcoverApiKey("user-key");
+        when(hcSettings.getSettingsForUserId(2L)).thenReturn(s);
+        when(catalog.wantToRead("user-key")).thenReturn(List.of(book("hardcover:3", "New"), book("hardcover:4", "Other")));
+        as(FRIEND);
+        service.importHardcover();
+
+        assertThat(service.mine()).extracting(WantView::status).containsOnly("LISTED");
+        assertThat(service.annotationsFor(ADMIN, List.of("hardcover:3", "hardcover:4")).openRequests()).isEmpty();
+        as(ADMIN);
+        assertThat(service.requests()).isEmpty();
+        assertThat(service.decline("hardcover:3", null)).isZero(); // nothing to decline: it isn't a request
+
+        as(FRIEND);
+        assertThat(service.want("hardcover:3", Formats.EBOOK).status()).isEqualTo("WANTED");
+        assertThat(service.annotationsFor(ADMIN, List.of("hardcover:3", "hardcover:4")).openRequests())
+                .containsExactly(Map.entry("hardcover:3", 1));
+        as(ADMIN);
+        assertThat(service.requests()).extracting(WantDtos.RequestView::catalogId).containsExactly("hardcover:3");
+    }
+
+    // ---- Hardcover is never called while a database transaction is open (hl-67n.24) ----
+
+    @Test
+    void aNewWantLooksTheBookUpBeforeTheTransactionOpens() {
+        as(FRIEND);
+        service.want("hardcover:1", Formats.ANY);
+        InOrder order = inOrder(catalog, txManager);
+        order.verify(catalog).book("hardcover:1");
+        order.verify(txManager).getTransaction(any());
+        order.verify(txManager).commit(any());
+    }
+
+    @Test
+    void changingAnExistingWantDoesNotAskTheCatalogueAgain() {
+        as(FRIEND);
+        service.want("hardcover:1", Formats.ANY);
+        clearInvocations(catalog);
+        service.want("hardcover:1", Formats.EBOOK);
+        verify(catalog, never()).book(anyString());
+    }
+
+    @Test
+    void queueingLooksTheBookUpBeforeTheTransactionOpens() {
+        as(ADMIN);
+        service.get("hardcover:1", Formats.ANY);
+        InOrder order = inOrder(catalog, txManager);
+        order.verify(catalog).book("hardcover:1");
+        order.verify(txManager).getTransaction(any());
+    }
+
+    @Test
+    void theShelfIsReadBeforeTheImportTransactionOpens() {
+        HardcoverSyncSettings s = new HardcoverSyncSettings();
+        s.setHardcoverApiKey("user-key");
+        when(hcSettings.getSettingsForUserId(2L)).thenReturn(s);
+        when(catalog.wantToRead("user-key")).thenReturn(List.of(book("hardcover:3", "New")));
+        as(FRIEND);
+        service.importHardcover();
+        InOrder order = inOrder(catalog, txManager);
+        order.verify(catalog).wantToRead("user-key");
+        order.verify(txManager).getTransaction(any());
+    }
+
+    // ---- two clicks at the same instant (hl-67n.24 item 10) ----
+
+    /** The next insert of a new entry loses to a concurrent click that inserted the same entry. */
+    private void concurrentClickWinsTheNextInsert() {
+        // doAnswer form: when(repo.save(...)) would call the general save stub with a null entity
+        doAnswer(i -> {
+            WantEntity mine = i.getArgument(0);
+            WantEntity theirs = WantEntity.builder().id(ids.incrementAndGet()).userId(mine.getUserId()).catalogId(mine.getCatalogId())
+                    .title(mine.getTitle()).formats(Formats.ANY).status(Status.WANTED).origin(WantEntity.Origin.MANUAL)
+                    .createdAt(Instant.now()).build();
+            rows.put(theirs.getId(), theirs);
+            throw new DataIntegrityViolationException("Duplicate entry for key 'uk_want_user_book'");
+        }).when(repo).save(argThat((WantEntity w) -> w != null && w.getId() == null));
+    }
+
+    @Test
+    void theSecondOfTwoSimultaneousWantClicksSucceedsOnTheSameEntry() {
+        as(FRIEND);
+        concurrentClickWinsTheNextInsert();
+
+        WantView v = service.want("hardcover:1", Formats.EBOOK);
+
+        assertThat(rows.values()).filteredOn(w -> w.getCatalogId().equals("hardcover:1")).singleElement()
+                .satisfies(w -> assertThat(w.getFormats()).isEqualTo(Formats.EBOOK));
+        assertThat(v.formats()).isEqualTo("EBOOK");
+    }
+
+    @Test
+    void theSecondOfTwoSimultaneousQueueClicksSucceedsToo() {
+        as(ADMIN);
+        concurrentClickWinsTheNextInsert();
+
+        WantView v = service.get("hardcover:1", Formats.ANY);
+
+        assertThat(v.status()).isEqualTo("QUEUED");
+        assertThat(rows.values()).filteredOn(w -> w.getCatalogId().equals("hardcover:1")).hasSize(1);
+    }
+}

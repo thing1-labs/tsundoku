@@ -263,6 +263,50 @@ class FileUploadServiceTest {
         }
     }
 
+    // TSUNDOKU (hl-67n.24): a combined book's primary file can live in another folder of the library
+    @Test
+    void uploadAdditionalFile_goesNextToAPrimaryFileInAnotherLibraryFolder() throws Exception {
+        long bookId = 7L;
+        MockMultipartFile file = new MockMultipartFile("file", "cover-art.jpg", "image/jpeg", "payload".getBytes());
+        Path ebookRoot = java.nio.file.Files.createDirectories(tempDir.resolve("ebooks"));
+        Path audioRoot = java.nio.file.Files.createDirectories(tempDir.resolve("audiobooks"));
+
+        LibraryPathEntity ebooks = new LibraryPathEntity();
+        ebooks.setId(1L);
+        ebooks.setPath(ebookRoot.toString());
+        LibraryPathEntity audiobooks = new LibraryPathEntity();
+        audiobooks.setId(2L);
+        audiobooks.setPath(audioRoot.toString());
+        BookEntity book = new BookEntity();
+        book.setId(bookId);
+        book.setLibraryPath(ebooks);
+
+        BookFileEntity audio = new BookFileEntity();
+        audio.setBook(book);
+        audio.setFileName("book.m4b");
+        audio.setFileSubPath("Author/Book");
+        audio.setBookType(BookFileType.AUDIOBOOK);
+        audio.setBookFormat(true);
+        audio.setLibraryPath(audiobooks);
+        book.setBookFiles(Set.of(audio));
+
+        when(bookRepository.findByIdWithBookFiles(bookId)).thenReturn(Optional.of(book));
+        when(bookAdditionalFileRepository.save(any(BookFileEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(additionalFileMapper.toAdditionalFile(any(BookFileEntity.class))).thenReturn(mock(BookFile.class));
+
+        try (MockedStatic<FileFingerprint> fp = mockStatic(FileFingerprint.class)) {
+            fp.when(() -> FileFingerprint.generateHash(any())).thenReturn("hash-777");
+            service.uploadAdditionalFile(bookId, file, false, null, null);
+        }
+
+        assertThat(audioRoot.resolve("Author/Book/cover-art.jpg")).exists();
+        assertThat(ebookRoot.resolve("Author")).doesNotExist();
+        org.mockito.ArgumentCaptor<BookFileEntity> saved = org.mockito.ArgumentCaptor.forClass(BookFileEntity.class);
+        verify(bookAdditionalFileRepository).save(saved.capture());
+        assertThat(saved.getValue().getLibraryPath()).isSameAs(audiobooks);
+        assertThat(saved.getValue().getFileSubPath()).isEqualTo("Author/Book");
+    }
+
     @Test
     void uploadAdditionalFile_duplicate_alternative_format_throws() {
         long bookId = 6L;

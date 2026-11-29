@@ -1,4 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { reportInterceptor } from './app/features/tsundoku/report/report-log.service';
 import { ErrorHandler, inject, isDevMode, provideAppInitializer, provideZonelessChangeDetection } from '@angular/core';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
@@ -45,7 +46,8 @@ bootstrapApplication(AppComponent, {
       const startup = inject(StartupService);
       return Promise.resolve(initializeAuth()).then(() => startup.load());
     }),
-    provideHttpClient(withInterceptors([AuthInterceptorService])),
+    // TSUNDOKU: failed API calls are noted for "Report a problem" (hl-67n.41)
+    provideHttpClient(withInterceptors([AuthInterceptorService, reportInterceptor])),
     provideRouter(routes),
     DialogService,
     MessageService,

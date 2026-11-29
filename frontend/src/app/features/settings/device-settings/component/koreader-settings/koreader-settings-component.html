@@ -126,6 +126,7 @@
                       #passwordModel="ngModel"
                       [class.p-invalid]="passwordModel.invalid && passwordModel.touched"
                       [disabled]="editMode()"
+                      [placeholder]="credentialsSaved() && !koReaderPassword() ? ('tsundoku.koreader.passwordHidden' | transloco) : ''"
                       class="token-input-password"/>
                     <p-button
                       icon="pi pi-copy"
@@ -145,6 +146,8 @@
                 </div>
                 <p class="setting-description">
                   {{ t('koreader.passwordDesc') }}
+                  <!-- TSUNDOKU: hl-67n.14 -->
+                  {{ 'tsundoku.koreader.passwordAdvice' | transloco }}
                 </p>
                 @if (!editMode() && passwordModel.invalid && passwordModel.touched) {
                   <small class="error-message">

@@ -1215,16 +1215,15 @@ class FileServiceTest {
     class NetworkOperationsTests {
         void mockRestClient(String uri, Object response) {
             var mockRequestHeadersUriSpec = mock(RestClient.RequestHeadersUriSpec.class);
-            var mockResponseSpec = mock(RestClient.ResponseSpec.class);
 
             when(restClient.get()).thenReturn(mockRequestHeadersUriSpec);
             when(mockRequestHeadersUriSpec.uri(uri)).thenReturn(mockRequestHeadersUriSpec);
-            when(mockRequestHeadersUriSpec.retrieve()).thenReturn(mockResponseSpec);
 
+            // Tsundoku: the download reads the response itself (size limit), so stub exchange()
             if (response instanceof Exception exception) {
-                when(mockResponseSpec.body(byte[].class)).thenThrow(exception);
+                when(mockRequestHeadersUriSpec.exchange(org.mockito.ArgumentMatchers.any())).thenThrow(exception);
             } else if (response instanceof byte[] responseBytes) {
-                when(mockResponseSpec.body(byte[].class)).thenReturn(responseBytes);
+                when(mockRequestHeadersUriSpec.exchange(org.mockito.ArgumentMatchers.any())).thenReturn(responseBytes);
             }
         }
 

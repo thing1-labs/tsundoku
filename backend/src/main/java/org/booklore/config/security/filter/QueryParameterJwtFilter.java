@@ -12,6 +12,7 @@ import org.booklore.mapper.custom.BookLoreUserTransformer;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.repository.UserRepository;
+import org.booklore.tsundoku.security.MediaTokens;
 import org.springframework.boot.web.servlet.FilterRegistration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,6 +31,8 @@ public class QueryParameterJwtFilter extends OncePerRequestFilter {
     protected final JwtUtils jwtUtils;
     protected final UserRepository userRepository;
     protected final BookLoreUserTransformer bookLoreUserTransformer;
+    // TSUNDOKU: links carry a media-only token, never the API token (hl-67n.14)
+    protected final MediaTokens mediaTokens;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -39,15 +42,17 @@ public class QueryParameterJwtFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        String token = request.getParameter("token");
+        // TSUNDOKU: only a media-scoped token, and only for reading (hl-67n.14). An API token in a URL
+        // is refused so that one copied from a log or history can't be used here either.
+        String token = MediaTokens.from(request);
 
-        if (token == null || token.isEmpty()) {
+        if (token == null || token.isEmpty() || !MediaTokens.isReadOnly(request)) {
             chain.doFilter(request, response);
             return;
         }
 
         try {
-            if (jwtUtils.validateAccessToken(token)) {
+            if (mediaTokens.isValid(token)) {
                 setUserFromToken(token, request);
             } else {
                 log.debug("Invalid token. Rejecting request.");

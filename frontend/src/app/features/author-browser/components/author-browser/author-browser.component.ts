@@ -26,6 +26,7 @@ import {LocalStorageService} from '../../../../shared/service/local-storage.serv
 import {ScalePreference} from '../../../../shared/util/scale-preference.util';
 import {LayoutService} from '../../../../shared/layout/layout.service';
 import {createGridDensity} from '../../../../shared/util/grid-density.util';
+import {AuthorInfoFetchComponent} from '../../../tsundoku/authors/author-info-fetch.component';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -69,6 +70,7 @@ const DEFAULT_SORT_DIRECTIONS: Record<string, SortDirection> = {
     TranslocoPipe,
     GridDensityButtonsComponent,
     AuthorCardComponent,
+    AuthorInfoFetchComponent,
   ]
 })
 export class AuthorBrowserComponent implements OnInit {
@@ -377,7 +379,7 @@ export class AuthorBrowserComponent implements OnInit {
       next: (matched) => {
         this.thumbnailCacheBusters.set(matched.id, Date.now());
         this.allAuthorsState.update(current => (current ?? []).map(author => author.id === matched.id
-          ? {...author, asin: matched.asin, hasPhoto: matched.hasPhoto}
+          ? {...author, asin: matched.asin, hardcoverId: matched.hardcoverId, hasPhoto: matched.hasPhoto}
           : author
         ));
       },
@@ -396,6 +398,11 @@ export class AuthorBrowserComponent implements OnInit {
         });
       }
     });
+  }
+
+  /** Tsundoku: a bulk author-info fetch finished; reload the authors. */
+  onAuthorInfoFetched(): void {
+    this.authorService.invalidateAuthors();
   }
 
   deleteSelected(): void {
@@ -512,8 +519,8 @@ export class AuthorBrowserComponent implements OnInit {
 
   private applyFilters(authors: EnrichedAuthor[], filters: AuthorFilters): EnrichedAuthor[] {
     return authors.filter(a => {
-      if (filters.matchStatus === 'matched' && !a.asin) return false;
-      if (filters.matchStatus === 'unmatched' && a.asin) return false;
+      if (filters.matchStatus === 'matched' && !isMatched(a)) return false;
+      if (filters.matchStatus === 'unmatched' && isMatched(a)) return false;
 
       if (filters.photoStatus === 'has-photo' && !a.hasPhoto) return false;
       if (filters.photoStatus === 'no-photo' && a.hasPhoto) return false;
@@ -559,8 +566,8 @@ export class AuthorBrowserComponent implements OnInit {
         return sorted.sort((a, b) => dir * (a.bookCount - b.bookCount));
       case 'matched':
         return sorted.sort((a, b) => {
-          const aVal = a.asin ? 1 : 0;
-          const bVal = b.asin ? 1 : 0;
+          const aVal = isMatched(a) ? 1 : 0;
+          const bVal = isMatched(b) ? 1 : 0;
           if (aVal !== bVal) return dir * (aVal - bVal);
           return a.name.localeCompare(b.name);
         });
@@ -600,4 +607,9 @@ export class AuthorBrowserComponent implements OnInit {
         return sorted;
     }
   }
+}
+
+/** Tsundoku: matched to Audible (ASIN) or Hardcover. */
+function isMatched(a: AuthorSummary): boolean {
+  return !!a.asin || !!a.hardcoverId;
 }

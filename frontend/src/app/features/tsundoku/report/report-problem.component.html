@@ -1,0 +1,59 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.report'">
+  <div class="report" (paste)="onPaste($event)">
+    <header class="report-header">
+      <h2>{{ t('title') }}</h2>
+      <p class="hint">{{ t('intro') }}</p>
+    </header>
+
+    <label for="report-happened">{{ t('happened') }}</label>
+    <textarea id="report-happened" rows="4" [ngModel]="happened()" (ngModelChange)="happened.set($event)"
+              [placeholder]="t('happenedPlaceholder')"></textarea>
+
+    <label for="report-expected">{{ t('expected') }}</label>
+    <textarea id="report-expected" rows="2" [ngModel]="expected()" (ngModelChange)="expected.set($event)"></textarea>
+
+    <div class="shots">
+      <span class="label">{{ t('screenshots') }}</span>
+      <p class="hint">{{ t('screenshotsHint') }}</p>
+      <div class="shot-list">
+        @for (s of screenshots(); track s.url) {
+          <figure class="shot">
+            <img [src]="s.url" [alt]="s.name">
+            <p-button size="small" [text]="true" severity="danger" icon="pi pi-times" [ariaLabel]="t('remove')" (onClick)="remove(s)"/>
+          </figure>
+        }
+        <label class="add-shot" for="report-files">
+          <i class="pi pi-image" aria-hidden="true"></i> {{ t('addScreenshot') }}
+        </label>
+        <input id="report-files" #files class="visually-hidden" type="file" accept="image/png,image/jpeg" multiple
+               (change)="onFiles(files)">
+      </div>
+      @if (tooBig()) {
+        <p class="hint warn">{{ t('tooBig') }}</p>
+      }
+    </div>
+
+    <div class="options">
+      <span class="option">
+        <input id="report-page" type="checkbox" [ngModel]="includePage()" (ngModelChange)="includePage.set($event)">
+        <label for="report-page">{{ t('includePage') }}</label>
+      </span>
+      <span class="option">
+        <input id="report-books" type="checkbox" [ngModel]="includeBookNames()" (ngModelChange)="includeBookNames.set($event)">
+        <label for="report-books">{{ t('includeBookNames') }}</label>
+      </span>
+    </div>
+
+    <details class="attached">
+      <summary>{{ t('attached') }}</summary>
+      <p class="hint">{{ t('attachedHint') }}</p>
+      <pre>{{ attachedText() }}</pre>
+    </details>
+
+    <footer class="actions">
+      <p class="hint">{{ t('sendHint') }}</p>
+      <p-button [text]="true" [label]="t('cancel')" (onClick)="cancel()"/>
+      <p-button icon="pi pi-download" [label]="t('save')" (onClick)="save()"/>
+    </footer>
+  </div>
+</ng-container>

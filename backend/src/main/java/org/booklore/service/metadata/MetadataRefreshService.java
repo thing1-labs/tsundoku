@@ -7,11 +7,15 @@ import org.booklore.exception.ApiError;
 import org.booklore.mapper.BookMapper;
 import org.booklore.model.MetadataUpdateContext;
 import org.booklore.model.MetadataUpdateWrapper;
+import org.booklore.tsundoku.matching.OwnIsbn;
+import org.booklore.tsundoku.matching.SeriesInTitle;
 import org.booklore.model.dto.*;
 import org.booklore.model.dto.request.FetchMetadataRequest;
 import org.booklore.model.dto.request.MetadataRefreshOptions;
 import org.booklore.model.dto.request.MetadataRefreshRequest;
 import org.booklore.model.dto.settings.AppSettings;
+import org.booklore.tsundoku.matching.MatchRefresh;
+import org.booklore.tsundoku.matching.ProviderOrder;
 import org.booklore.util.BookUtils;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.LibraryEntity;
@@ -61,6 +65,7 @@ public class MetadataRefreshService {
     private final PlatformTransactionManager transactionManager;
     private final AuthenticationService authenticationService;
     private final TaskCancellationManager cancellationManager;
+    private final org.booklore.service.metadata.extractor.MetadataExtractorFactory metadataExtractorFactory; // TSUNDOKU: hl-67n.45
 
 
     public void refreshMetadata(MetadataRefreshRequest request, String jobId) {
@@ -134,6 +139,16 @@ public class MetadataRefreshService {
                             refreshOptions = resolveMetadataRefreshOptions(book.getLibrary().getId(), appSettings);
                             providers = prepareProviders(refreshOptions);
                         }
+                        // Tsundoku: Fix Match refreshes with the usual options but replaces what the match provides
+                        refreshOptions = MatchRefresh.withReplaceMode(refreshOptions, request.getReplaceModeOverride());
+                        // TSUNDOKU: ask the best source for this format first (Audible for audiobooks, Amazon otherwise)
+                        var primaryFile = book.getPrimaryBookFile();
+                        MetadataRefreshOptions ordered = ProviderOrder.forBook(refreshOptions,
+                                primaryFile == null ? null : primaryFile.getBookType(), this::isProviderEnabled);
+                        if (ordered != refreshOptions) {
+                            refreshOptions = ordered;
+                            providers = prepareProviders(refreshOptions);
+                        }
 
                         reportProgressIfNeeded(task, jobId, finalCompletedCount, totalBooks, book, isReviewMode);
                         Map<MetadataProvider, BookMetadata> metadataMap = fetchMetadataForBook(providers, book);
@@ -150,6 +165,13 @@ public class MetadataRefreshService {
                         boolean bookReviewMode = false;
                         if (refreshOptions != null) {
                             fetched = buildFetchMetadata(bookMapper.toBook(book).getMetadata(), book.getId(), refreshOptions, metadataMap);
+                            // TSUNDOKU: provider titles often end "(Series Book 2)"; move that into the series (hl-67n.33)
+                            fetched = SeriesInTitle.apply(fetched);
+                            // TSUNDOKU: and keep that ISBN over whatever edition the providers returned (hl-67n.34)
+                            var ownIsbn = OwnIsbn.of(book).orElse(null);
+                            if (ownIsbn != null && OwnIsbn.wins(bookMapper.toBook(book).getMetadata(), ownIsbn)) {
+                                fetched = fetched.toBuilder().isbn13(ownIsbn.isbn13()).build();
+                            }
                             bookReviewMode = Boolean.TRUE.equals(refreshOptions.getReviewBeforeApply());
                         }
 
@@ -218,8 +240,9 @@ public class MetadataRefreshService {
 
     public Map<MetadataProvider, BookMetadata> fetchMetadataForBook(List<MetadataProvider> providers, Book book) {
         return providers.stream()
-                .map(provider -> fetchTopMetadataFromAProvider(provider, book))
+                .map(provider -> MatchRefresh.orSkip(provider, book, () -> fetchTopMetadataFromAProvider(provider, book))) // TSUNDOKU: one failing source must not lose the others (hl-67n.33)
                 .filter(Objects::nonNull)
+                .filter(metadata -> MatchRefresh.isPlausible(book, metadata)) // Tsundoku: no match beats a wrong match
                 .collect(Collectors.toMap(
                         BookMetadata::getProvider,
                         metadata -> metadata,
@@ -229,9 +252,14 @@ public class MetadataRefreshService {
 
     public Map<MetadataProvider, BookMetadata> fetchMetadataForBook(List<MetadataProvider> providers, BookEntity bookEntity) {
         Book book = bookMapper.toBook(bookEntity);
+        // TSUNDOKU: look the book up by the ISBN it prints for itself, not the print edition's (hl-67n.34)
+        OwnIsbn.of(bookEntity).ifPresent(own -> book.setMetadata(OwnIsbn.apply(book.getMetadata(), own)));
+        // TSUNDOKU: a match must fit what the book's file says, not only a record a wrong match may have changed (hl-67n.45)
+        book.setFileIdentity(org.booklore.tsundoku.matching.FileIdentity.of(bookEntity, metadataExtractorFactory));
         return providers.stream()
-                .map(provider -> fetchTopMetadataFromAProvider(provider, book))
+                .map(provider -> MatchRefresh.orSkip(provider, book, () -> fetchTopMetadataFromAProvider(provider, book))) // TSUNDOKU: one failing source must not lose the others (hl-67n.33)
                 .filter(Objects::nonNull)
+                .filter(metadata -> MatchRefresh.isPlausible(book, metadata)) // Tsundoku: no match beats a wrong match
                 .collect(Collectors.toMap(
                         BookMetadata::getProvider,
                         metadata -> metadata,

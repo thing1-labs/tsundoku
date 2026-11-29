@@ -115,7 +115,7 @@ describe('OidcCallbackComponent', () => {
 
     configureComponent('?code=code-123&state=state-123');
 
-    expect(authService.saveInternalTokens).toHaveBeenCalledWith('access', 'refresh', undefined, true);
+    expect(authService.saveInternalTokens).toHaveBeenCalledWith('access', 'refresh', undefined, true, null); // Tsundoku hl-67n.14: media token
     expect(authService.initializeWebSocketConnection).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem('oidc_redirect_count')).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/change-password']);
@@ -135,7 +135,7 @@ describe('OidcCallbackComponent', () => {
 
     configureComponent('?code=code-123&state=state-123');
 
-    expect(authService.saveInternalTokens).toHaveBeenCalledWith('access', 'refresh', undefined, false);
+    expect(authService.saveInternalTokens).toHaveBeenCalledWith('access', 'refresh', undefined, false, null); // Tsundoku hl-67n.14: media token
     expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 

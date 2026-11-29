@@ -10,7 +10,8 @@ export class FileDownloadService {
 
   downloadFile(url: string, filename: string): void {
     this.authService.ensureAccessToken().subscribe({
-      next: token => this.triggerDownload(url, filename, token),
+      // TSUNDOKU: the link gets the media-only token, renewed together with the API token (hl-67n.14)
+      next: () => this.triggerDownload(url, filename, this.authService.getMediaToken() ?? ''),
       error: () => undefined
     });
   }

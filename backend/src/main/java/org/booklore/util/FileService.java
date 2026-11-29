@@ -286,10 +286,11 @@ public class FileService {
     public BufferedImage downloadImageFromUrl(String imageUrl) throws IOException {
         try {
             return readImage(
+                    // Tsundoku: stop reading at a size limit instead of buffering whatever the server sends
                     restClient.get()
                             .uri(imageUrl)
-                            .retrieve()
-                            .body(byte[].class)
+                            .<byte[]>exchange((request, response) -> org.booklore.tsundoku.security.LimitedDownload.read(
+                                    response, org.booklore.tsundoku.security.LimitedDownload.MAX_IMAGE_BYTES))
             );
         } catch (Exception e) {
             log.warn("Failed to download image from {}: {}", imageUrl, e.getMessage());

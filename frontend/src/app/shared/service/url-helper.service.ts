@@ -9,7 +9,7 @@ export class UrlHelperService {
   private readonly mediaBaseUrl = `${this.baseUrl}/api/v1/media`;
 
   private getToken(): string | null {
-    return this.authService.getInternalAccessToken();
+    return this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
   }
 
   private appendToken(url: string): string {

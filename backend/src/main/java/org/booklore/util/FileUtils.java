@@ -140,11 +140,14 @@ public class FileUtils {
     }
 
     public Path getBookFullPath(BookEntity bookEntity, BookFileEntity bookFile) {
-        if (bookFile == null || bookEntity.getLibraryPath() == null) {
+        // Tsundoku: a file may live in another folder of the library than its book
+        var root = bookFile == null ? null
+                : (bookFile.getLibraryPath() != null ? bookFile.getLibraryPath() : bookEntity.getLibraryPath());
+        if (bookFile == null || root == null) {
             return null;
         }
 
-        return Path.of(bookEntity.getLibraryPath().getPath(), bookFile.getFileSubPath(), bookFile.getFileName())
+        return Path.of(root.getPath(), bookFile.getFileSubPath(), bookFile.getFileName())
                 .normalize();
     }
 
@@ -395,6 +398,10 @@ public class FileUtils {
     );
 
     public boolean shouldIgnore(Path path) {
+        // TSUNDOKU: a Calibre book's data/ folder holds extra files, not formats (hl-67n.38)
+        if (org.booklore.tsundoku.library.CalibreDataFolder.contains(path)) {
+            return true;
+        }
         String fileName = path.getFileName().toString();
         if (!fileName.isEmpty() && fileName.charAt(0) == '.') {
             return true;

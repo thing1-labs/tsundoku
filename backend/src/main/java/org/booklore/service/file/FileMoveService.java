@@ -308,8 +308,17 @@ public class FileMoveService {
                 return FileMoveResult.builder().moved(false).build();
             }
 
+            // Tsundoku: files attached from another library folder stay where they are; organising
+            // applies to the files in the book's own folder only.
+            BookFileEntity primaryFile = bookWithFiles.getPrimaryBookFile();
+            if (primaryFile != null && primaryFile.getLibraryPath() != null) {
+                log.info("Primary file of book ID {} lives in another library folder; not organising", bookWithFiles.getId());
+                return FileMoveResult.builder().moved(false).build();
+            }
+
             List<BookFileEntity> bookFiles = bookWithFiles.getBookFiles().stream()
                     .filter(f -> f.getId() != null)
+                    .filter(f -> f.getLibraryPath() == null)
                     .collect(Collectors.toMap(BookFileEntity::getId, f -> f, (a, b) -> a, LinkedHashMap::new))
                     .values().stream().toList();
 

@@ -57,6 +57,7 @@ class AuthenticationServiceTest {
     @Mock private AuditService auditService;
     @Mock private AuthRateLimitService authRateLimitService;
     @Mock private AppSettingService appSettingService;
+    @Mock private org.booklore.tsundoku.security.MediaTokens mediaTokens; // Tsundoku hl-67n.14
 
     @InjectMocks
     private AuthenticationService authenticationService;

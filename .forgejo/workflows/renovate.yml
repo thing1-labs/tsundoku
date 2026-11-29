@@ -1,0 +1,45 @@
+# Renovate (hl-env.4.2): weekly dependency update pull requests for this repo. renovate.json says
+# what gets grouped. It runs as the Forgejo user renovate-bot (restricted, write access to this
+# repo only); its token sits in the runner volume ci-renovate, written from
+# secrets/forgejo/renovate-bot-token.sops by tools/ci-renovate-auth in infra.
+name: Renovate
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'   # Monday 04:00 Eastern; renovate.json's schedule allows before 06:00
+  workflow_dispatch:
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: Renovate
+    runs-on: docker
+    container:
+      # slim image: Java, pnpm and so on are installed on demand (binarySource install) for
+      # lock file updates. Pinned; Renovate updates this line itself.
+      image: renovate/renovate:44.222.2-full
+      volumes:
+        - ci-renovate:/renovate
+    env:
+      RENOVATE_PLATFORM: forgejo
+      RENOVATE_ENDPOINT: ${{ github.server_url }}/api/v1
+      RENOVATE_REPOSITORIES: homelab/tsundoku
+      RENOVATE_GIT_AUTHOR: Renovate Bot <renovate-bot@homelab.invalid>
+      # The -full image ships node, pnpm and Java. "install" looked tool versions up through
+      # GitHub's API, which needs a token we don't have (hl-env.4.4); pnpm then switches itself
+      # to the packageManager version, from npm.
+      RENOVATE_BINARY_SOURCE: global
+      # Lets Renovate run backend/gradlew to update the wrapper and gradle.lockfile with the bump.
+      RENOVATE_ALLOWED_UNSAFE_EXECUTIONS: '["gradleWrapper"]'
+      RENOVATE_CACHE_DIR: /renovate/cache
+      RENOVATE_ONBOARDING: "false"
+      RENOVATE_REQUIRE_CONFIG: required
+      LOG_LEVEL: info
+    steps:
+      - name: Run Renovate
+        run: |
+          [ -r /renovate/token ] || { echo "No token in the ci-renovate volume: run tools/ci-renovate-auth (infra)"; exit 1; }
+          RENOVATE_TOKEN=$(cat /renovate/token) renovate

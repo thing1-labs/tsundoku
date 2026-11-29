@@ -10,6 +10,9 @@ import org.booklore.model.dto.request.UserLoginRequest;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.repository.UserRepository;
 import org.booklore.service.user.UserProvisioningService;
+import org.booklore.tsundoku.security.RefreshCookie;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.core.env.Environment;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +39,8 @@ public class AuthenticationController {
     private final UserProvisioningService userProvisioningService;
     private final AuthenticationService authenticationService;
     private final UserRepository userRepository;
+    // TSUNDOKU: allowed origins for the refresh cookie (hl-67n.14)
+    private final Environment environment;
 
     @Operation(summary = "Register a new user", description = "Register a new user. Only admins can register users.")
     @ApiResponses({
@@ -62,8 +67,20 @@ public class AuthenticationController {
     @ApiResponse(responseCode = "200", description = "Token refreshed successfully")
     @PostMapping("/refresh")
     public ResponseEntity<AccessTokenDto> refreshToken(
-            @Parameter(description = "Refresh token request") @Valid @RequestBody RefreshTokenRequest request) {
-        return authenticationService.refreshToken(request.getRefreshToken());
+            @Parameter(description = "Refresh token request") @RequestBody(required = false) RefreshTokenRequest request,
+            HttpServletRequest httpRequest) {
+        // TSUNDOKU: the web app sends no body; its refresh token is the HttpOnly cookie, which only
+        // this server's own pages may use (hl-67n.14)
+        String bodyToken = request == null ? null : request.getRefreshToken();
+        if ((bodyToken == null || bodyToken.isBlank())
+                && !RefreshCookie.isTrustedOrigin(httpRequest, environment.getProperty("app.cors.allowed-origins"))) {
+            throw ApiError.FORBIDDEN.createException("Not allowed from this origin");
+        }
+        String token = RefreshCookie.from(bodyToken, httpRequest);
+        if (token == null) {
+            throw ApiError.INVALID_CREDENTIALS.createException("Invalid or expired refresh token");
+        }
+        return authenticationService.refreshToken(token);
     }
 
     @Operation(summary = "Remote login", description = "Authenticate a user using remote authentication headers.")

@@ -1,4 +1,5 @@
-import {Component, DestroyRef, ElementRef, HostListener, computed, inject, OnInit, signal, viewChild} from '@angular/core';
+import {SeriesSizeService} from '../../../tsundoku/series/series-size.service';
+import {Component, DestroyRef, effect, ElementRef, HostListener, computed, inject, OnInit, signal, viewChild} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {InputText} from '@openng/optimus-ui/inputtext';
@@ -71,10 +72,14 @@ export class SeriesBrowserComponent implements OnInit {
   private readonly scrollService = inject(RouteScrollPositionService);
   private readonly localStorageService = inject(LocalStorageService);
   private readonly layoutService = inject(LayoutService);
+  private readonly seriesSizeService = inject(SeriesSizeService); // TSUNDOKU: hl-67n.37
 
   private readonly booksQuery = injectQuery(() => this.bookService.booksQueryOptions());
   readonly isBooksLoading = computed(() => this.booksQuery.isPending());
   private readonly allSeries = computed(() => buildSeriesSummaries(this.booksQuery.data() ?? []));
+  // TSUNDOKU: series sizes for "own 5 of 8" (hl-67n.37)
+  readonly seriesSizes = this.seriesSizeService.sizes;
+  private readonly loadSizes = effect(() => this.seriesSizeService.load(this.allSeries().map(s => s.seriesName)));
   private readonly searchTerm = signal('');
   private readonly statusFilter = signal('all');
   private readonly sortBy = signal('name-asc');

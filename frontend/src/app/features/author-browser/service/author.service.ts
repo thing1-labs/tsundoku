@@ -185,7 +185,7 @@ export class AuthorService {
   }
 
   getAuthorPhotoUrl(authorId: number): string {
-    const token = this.authService.getInternalAccessToken();
+    const token = this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
     let url = `${this.mediaBaseUrl}/author/${authorId}/photo`;
     if (token) {
       url += `?token=${token}`;
@@ -194,7 +194,7 @@ export class AuthorService {
   }
 
   getAuthorThumbnailUrl(authorId: number, cacheBuster?: number): string {
-    const token = this.authService.getInternalAccessToken();
+    const token = this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
     let url = `${this.mediaBaseUrl}/author/${authorId}/thumbnail`;
     if (token) {
       url += `?token=${token}`;

@@ -6,6 +6,7 @@ import {beforeEach, describe, expect, it} from 'vitest';
 import {getTranslocoModule} from '../../../../core/testing/transloco-testing';
 import {LayoutService} from '../../../../shared/layout/layout.service';
 import {UserService} from '../../../settings/user-management/user.service';
+import {CombineEditionsLauncherService} from '../../../tsundoku/editions/combine-editions-launcher.service';
 import {LibraryShelfMenuService} from '../../service/library-shelf-menu.service';
 import {LibraryShelfMenuComponent} from './library-shelf-menu.component';
 
@@ -24,6 +25,7 @@ describe('LibraryShelfMenuComponent', () => {
         {provide: UserService, useValue: {currentUser}},
         {provide: LibraryShelfMenuService, useValue: {}},
         {provide: LayoutService, useValue: {isDesktop: signal(true)}},
+        {provide: CombineEditionsLauncherService, useValue: {}},
       ],
     });
     fixture = TestBed.createComponent(LibraryShelfMenuComponent);
@@ -36,7 +38,7 @@ describe('LibraryShelfMenuComponent', () => {
       target: {type: 'library', entity: {id: 7, name: 'Library', watch: true, paths: []}},
       labels: ['Add Physical Book', 'Import ISBNs from File', 'Re-scan Library', 'Manage Library',
         'Edit Library', 'Custom Fetch Metadata', 'Auto Fetch Metadata', 'Find Duplicates',
-        'Delete Library'],
+        'Combine Editions', 'Delete Library'],
       disabled: 0,
       available: true,
     },

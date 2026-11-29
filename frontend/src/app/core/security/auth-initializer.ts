@@ -40,6 +40,23 @@ export function initializeAuthFactory() {
           });
         });
       } else {
+        // TSUNDOKU: a session from before media tokens (hl-67n.14) renews once to get one; without it
+        // covers and files would not load, since the server no longer takes the API token in links.
+        if (authService.getInternalAccessToken() && !authService.getMediaToken() && authService.getInternalRefreshToken()) {
+          return new Promise<void>((resolve) => {
+            authService.refreshInternalSession().subscribe({
+              next: () => {
+                websocketInitializer(authService)();
+                authInitService.markAsInitialized();
+                resolve();
+              },
+              error: () => {
+                authInitService.markAsInitialized();
+                resolve();
+              }
+            });
+          });
+        }
         if (authService.getInternalAccessToken()) {
           websocketInitializer(authService)();
         }

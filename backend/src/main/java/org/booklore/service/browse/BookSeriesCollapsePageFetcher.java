@@ -14,6 +14,7 @@ import org.booklore.browse.SortRegistry;
 import org.booklore.browse.SortTerm;
 import org.booklore.model.dto.Book;
 import org.booklore.model.entity.BookEntity;
+import org.booklore.tsundoku.browse.TitleSort;
 import org.booklore.service.book.BookQueryService;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
@@ -94,7 +95,8 @@ public class BookSeriesCollapsePageFetcher implements PageFetcher<BookEntity, Bo
         List<Order> orders = new ArrayList<>();
         for (SortTerm term : sortTerms) {
             switch (term.key()) {
-                case "title" -> orders.add(groupOrder(cb, order(cb, cb.coalesce(series, metadata.<String>get("title")), term.descending())));
+                // TSUNDOKU: without leading quotes or other punctuation (hl-67n.33)
+                case "title" -> orders.add(groupOrder(cb, order(cb, TitleSort.of(cb, cb.coalesce(series, metadata.<String>get("title"))), term.descending())));
                 case "random" -> orders.add(order(cb,
                         BookSortRegistry.randomOrderExpression(cb, cb.min(root.<Long>get("id")), randomSeed),
                         term.descending()));

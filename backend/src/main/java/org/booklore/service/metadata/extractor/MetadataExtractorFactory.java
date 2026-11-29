@@ -6,6 +6,9 @@ import org.booklore.model.enums.BookFileType;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import org.booklore.tsundoku.matching.OwnIsbn;
+import org.booklore.tsundoku.matching.SeriesInTitle;
+
 import java.io.File;
 
 @Component
@@ -21,27 +24,33 @@ public class MetadataExtractorFactory {
     private final AudiobookMetadataExtractor audiobookMetadataExtractor;
 
     public BookMetadata extractMetadata(BookFileType bookFileType, File file) {
-        return switch (bookFileType) {
+        // TSUNDOKU: "Title (Series Book 2)" gives its series to the series fields (hl-67n.33)
+        return SeriesInTitle.apply(switch (bookFileType) {
             case PDF -> pdfMetadataExtractor.extractMetadata(file);
-            case EPUB -> epubMetadataExtractor.extractMetadata(file);
+            case EPUB -> // TSUNDOKU: the ISBN the book prints for itself beats its embedded one (hl-67n.34)
+                    OwnIsbn.of(file.toPath()).map(own -> OwnIsbn.apply(epubMetadataExtractor.extractMetadata(file), own))
+                            .orElseGet(() -> epubMetadataExtractor.extractMetadata(file));
             case CBX -> cbxMetadataExtractor.extractMetadata(file);
             case FB2 -> fb2MetadataExtractor.extractMetadata(file);
             case MOBI -> mobiMetadataExtractor.extractMetadata(file);
             case AZW3 -> azw3MetadataExtractor.extractMetadata(file);
             case AUDIOBOOK -> audiobookMetadataExtractor.extractMetadata(file);
-        };
+        }, file.getName());
     }
 
     public BookMetadata extractMetadata(BookFileExtension fileExt, File file) {
-        return switch (fileExt) {
+        // TSUNDOKU: "Title (Series Book 2)" gives its series to the series fields (hl-67n.33)
+        return SeriesInTitle.apply(switch (fileExt) {
             case PDF -> pdfMetadataExtractor.extractMetadata(file);
-            case EPUB -> epubMetadataExtractor.extractMetadata(file);
+            case EPUB -> // TSUNDOKU: the ISBN the book prints for itself beats its embedded one (hl-67n.34)
+                    OwnIsbn.of(file.toPath()).map(own -> OwnIsbn.apply(epubMetadataExtractor.extractMetadata(file), own))
+                            .orElseGet(() -> epubMetadataExtractor.extractMetadata(file));
             case CBZ, CBR, CB7 -> cbxMetadataExtractor.extractMetadata(file);
             case FB2 -> fb2MetadataExtractor.extractMetadata(file);
             case MOBI -> mobiMetadataExtractor.extractMetadata(file);
             case AZW3, AZW -> azw3MetadataExtractor.extractMetadata(file);
             case M4B, M4A, MP3, OPUS -> audiobookMetadataExtractor.extractMetadata(file);
-        };
+        }, file.getName());
     }
 
     public byte[] extractCover(BookFileExtension fileExt, File file) {

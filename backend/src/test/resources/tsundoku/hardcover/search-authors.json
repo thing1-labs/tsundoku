@@ -1,0 +1,285 @@
+{
+ "data": {
+  "search": {
+   "results": {
+    "found": 3,
+    "hits": [
+     {
+      "document": {
+       "alternate_names": [
+        "William Lawrence Wight III",
+        "Will L. Wight"
+       ],
+       "books": [
+        "Unsouled",
+        "Soulsmith",
+        "Blackflame",
+        "Skysworn",
+        "Ghostwater"
+       ],
+       "books_count": 36,
+       "id": "235980",
+       "image": {
+        "color": "#215759",
+        "color_name": "Purple",
+        "height": 850,
+        "id": 5558860,
+        "url": "https://assets.hardcover.app/author/235980/9840556b-c5ab-4ec6-9721-d8d200043161.jpg",
+        "width": 655
+       },
+       "name": "Will Wight",
+       "name_personal": "",
+       "series_ids": [
+        220697,
+        1469,
+        265908,
+        281908,
+        231737,
+        189931,
+        189488,
+        252370,
+        183454,
+        190796,
+        189613,
+        238131,
+        1819,
+        12713,
+        220695
+       ],
+       "series_names": [
+        "The Elder Empire: Sea",
+        "Cradle",
+        "The Elder Empire",
+        "The Traveler's Gate Trilogy",
+        "Traveler's Gate",
+        "The Traveler's Gate Trilogy #2",
+        "The Traveler's Gate Trilogy #3",
+        "Elder Empire: Sea",
+        "House of Blades: The Traveler's Gate Trilogy",
+        "The Traveler's Gate Trilogy #1",
+        "The Last Horizon #1",
+        "Elder Empire: Shadow",
+        "The Traveler's Gate Trilogy",
+        "The Traveler's Gate Chronicles",
+        "The Elder Empire: Shadow"
+       ],
+       "slug": "will-wight"
+      },
+      "highlight": {
+       "alternate_names": [
+        {
+         "matched_tokens": [
+          "Wight"
+         ],
+         "snippet": "William Lawrence <mark>Wight</mark> III"
+        },
+        {
+         "matched_tokens": [
+          "Will",
+          "Wight"
+         ],
+         "snippet": "<mark>Will</mark> L. <mark>Wight</mark>"
+        }
+       ],
+       "name": {
+        "matched_tokens": [
+         "Will",
+         "Wight"
+        ],
+        "snippet": "<mark>Will</mark> <mark>Wight</mark>"
+       }
+      },
+      "highlights": [
+       {
+        "field": "name",
+        "matched_tokens": [
+         "Will",
+         "Wight"
+        ],
+        "snippet": "<mark>Will</mark> <mark>Wight</mark>"
+       },
+       {
+        "field": "alternate_names",
+        "indices": [
+         1,
+         0
+        ],
+        "matched_tokens": [
+         [
+          "Will",
+          "Wight"
+         ],
+         [
+          "Wight"
+         ]
+        ],
+        "snippets": [
+         "<mark>Will</mark> L. <mark>Wight</mark>",
+         "William Lawrence <mark>Wight</mark> III"
+        ]
+       }
+      ],
+      "text_match": 1157451471441625114,
+      "text_match_info": {
+       "best_field_score": "2211897868544",
+       "best_field_weight": 3,
+       "fields_matched": 2,
+       "num_tokens_dropped": 0,
+       "score": "1157451471441625114",
+       "tokens_matched": 2,
+       "typo_prefix_score": 0
+      }
+     },
+     {
+      "document": {
+       "alternate_names": [],
+       "books": [
+        "Summary of Dreadgod (Cradle Book 11) by Will Wight",
+        "Summary Of The Big Dark Sky by Dean Koontz"
+       ],
+       "books_count": 2,
+       "id": "1193866",
+       "image": {},
+       "name": "James J Press",
+       "series_ids": [],
+       "series_names": [],
+       "slug": "james-j-press"
+      },
+      "highlight": {
+       "books": [
+        {
+         "matched_tokens": [
+          "Will",
+          "Wight"
+         ],
+         "snippet": "Summary of Dreadgod (Cradle Book 11) by <mark>Will</mark> <mark>Wight</mark>"
+        },
+        {
+         "matched_tokens": [],
+         "snippet": "Summary Of The Big Dark Sky by Dean Koontz"
+        }
+       ]
+      },
+      "highlights": [
+       {
+        "field": "books",
+        "indices": [
+         0
+        ],
+        "matched_tokens": [
+         [
+          "Will",
+          "Wight"
+         ]
+        ],
+        "snippets": [
+         "Summary of Dreadgod (Cradle Book 11) by <mark>Will</mark> <mark>Wight</mark>"
+        ]
+       }
+      ],
+      "text_match": 1157451471441100809,
+      "text_match_info": {
+       "best_field_score": "2211897868288",
+       "best_field_weight": 1,
+       "fields_matched": 1,
+       "num_tokens_dropped": 0,
+       "score": "1157451471441100809",
+       "tokens_matched": 2,
+       "typo_prefix_score": 0
+      }
+     },
+     {
+      "document": {
+       "alternate_names": [],
+       "books": [
+        "Against My Will",
+        "Against My Will: Groomed, Trapped and Abused. This Is My True Story of Survival.",
+        "Calvin Harris: The $100 Million DJ",
+        "Leonardo DiCaprio - The Biography"
+       ],
+       "books_count": 4,
+       "id": "137678",
+       "image": {},
+       "name": "Douglas Wight",
+       "series_ids": [],
+       "series_names": [],
+       "slug": "douglas-wight"
+      },
+      "highlight": {
+       "books": [
+        {
+         "matched_tokens": [
+          "Will"
+         ],
+         "snippet": "Against My <mark>Will</mark>"
+        },
+        {
+         "matched_tokens": [
+          "Will"
+         ],
+         "snippet": "Against My <mark>Will</mark>: Groomed, Trapped and Abused. This Is My True Story of Survival."
+        },
+        {
+         "matched_tokens": [],
+         "snippet": "Calvin Harris: The $100 Million DJ"
+        },
+        {
+         "matched_tokens": [],
+         "snippet": "Leonardo DiCaprio - The Biography"
+        }
+       ],
+       "name": {
+        "matched_tokens": [
+         "Wight"
+        ],
+        "snippet": "Douglas <mark>Wight</mark>"
+       }
+      },
+      "highlights": [
+       {
+        "field": "name",
+        "matched_tokens": [
+         "Wight"
+        ],
+        "snippet": "Douglas <mark>Wight</mark>"
+       },
+       {
+        "field": "books",
+        "indices": [
+         0,
+         1
+        ],
+        "matched_tokens": [
+         [
+          "Will"
+         ],
+         [
+          "Will"
+         ]
+        ],
+        "snippets": [
+         "Against My <mark>Will</mark>",
+         "Against My <mark>Will</mark>: Groomed, Trapped and Abused. This Is My True Story of Survival."
+        ]
+       }
+      ],
+      "text_match": 1155190875668611098,
+      "text_match_info": {
+       "best_field_score": "1108091338752",
+       "best_field_weight": 3,
+       "fields_matched": 2,
+       "num_tokens_dropped": 0,
+       "score": "1155190875668611098",
+       "tokens_matched": 2,
+       "typo_prefix_score": 0
+      }
+     }
+    ],
+    "out_of": 1375865,
+    "page": 1,
+    "search_cutoff": false,
+    "search_time_ms": 1
+   }
+  }
+ }
+}

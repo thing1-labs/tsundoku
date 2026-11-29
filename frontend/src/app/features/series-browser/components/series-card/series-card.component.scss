@@ -204,6 +204,31 @@
   }
 }
 
+// TSUNDOKU: hl-67n.37 - pale = owned, solid = read, both sized to the whole series
+.owned-bar {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 10%);
+
+  .owned,
+  .read {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 3px;
+  }
+
+  .owned {
+    background: color-mix(in srgb, var(--p-primary-400) 40%, transparent);
+  }
+
+  .read {
+    background: linear-gradient(90deg, var(--p-primary-400), var(--p-primary-600));
+  }
+}
+
 .progress-label {
   font-size: 0.7rem;
   color: var(--color-text-secondary);

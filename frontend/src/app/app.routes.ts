@@ -61,6 +61,12 @@ export const routes: Routes = [
       {path: 'authors', loadComponent: () => import('./features/author-browser/components/author-browser/author-browser.component').then(m => m.AuthorBrowserComponent)},
       {path: 'author/:authorId', loadComponent: () => import('./features/author-browser/components/author-detail/author-detail.component').then(m => m.AuthorDetailComponent)},
       {path: 'magic-shelf/:magicShelfId/books', canActivateChild: [validBookBrowseScope], children: bookBrowseRoutes()},
+      // Tsundoku F2/F3: discovery and the wishlist
+      {path: 'discover', loadComponent: () => import('./features/tsundoku/discovery/discover-page.component').then(m => m.DiscoverPageComponent)},
+      {path: 'discover/author/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-author-page.component').then(m => m.DiscoverAuthorPageComponent)},
+      {path: 'discover/series/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-series-page.component').then(m => m.DiscoverSeriesPageComponent)},
+      {path: 'discover/book/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-book-page.component').then(m => m.DiscoverBookPageComponent)},
+      {path: 'wanted', loadComponent: () => import('./features/tsundoku/wants/wanted-page.component').then(m => m.WantedPageComponent)},
       {path: 'book/:bookId', loadComponent: () => import('./features/metadata/component/book-metadata-center/book-metadata-center.component').then(m => m.BookMetadataCenterComponent)},
       {path: 'bookdrop', loadComponent: () => import('./features/bookdrop/component/bookdrop-file-review/bookdrop-file-review.component').then(m => m.BookdropFileReviewComponent), canActivate: [BookdropGuard]},
       {path: 'metadata-manager', loadComponent: () => import('./features/metadata/component/metadata-manager/metadata-manager.component').then(m => m.MetadataManagerComponent), canActivate: [EditMetadataGuard]},

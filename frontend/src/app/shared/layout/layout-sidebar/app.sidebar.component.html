@@ -457,6 +457,11 @@
           </div>
 
           <footer class="user-account-popover-footer">
+            <!-- TSUNDOKU: "Report a problem" (hl-67n.41) -->
+            <button type="button" class="menu-item" (click)="openReportProblem()">
+              <svg lucideBug aria-hidden="true"></svg>
+              <span>{{ 'tsundoku.report.menu' | transloco }}</span>
+            </button>
             <button type="button" class="menu-item user-account-popover-logout" (click)="logout()">
               <svg lucideLogOut aria-hidden="true"></svg>
               <span>{{ t('logout') }}</span>

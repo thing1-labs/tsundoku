@@ -56,6 +56,11 @@
             <i class="pi pi-sliders-h"></i>
           </button>
         </div>
+
+        <!-- Tsundoku: bulk photo/bio fetch -->
+        @if (canEditMetadata) {
+          <app-author-info-fetch (finished)="onAuthorInfoFetched()" />
+        }
       </div>
 
       <p-popover #displaySettingsPopover>

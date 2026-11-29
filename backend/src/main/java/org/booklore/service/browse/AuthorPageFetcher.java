@@ -12,6 +12,7 @@ import org.booklore.browse.SortRegistry;
 import org.booklore.browse.SortTerm;
 import org.booklore.model.dto.AuthorSummary;
 import org.booklore.model.entity.AuthorEntity;
+import org.booklore.tsundoku.authors.LinkedAuthors;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,7 @@ public class AuthorPageFetcher implements PageFetcher<AuthorEntity, AuthorSummar
     private final AuthorVisibleBooks visibleBooks;
     private final AuthorPhotoIndex photoIndex;
     private final EntityManager entityManager;
+    private final LinkedAuthors linkedAuthors; // Tsundoku: Hardcover link counts as matched
 
     @Override
     public FetchedPage<AuthorSummary> fetch(BrowseScope scope, Specification<AuthorEntity> filter,
@@ -68,6 +70,7 @@ public class AuthorPageFetcher implements PageFetcher<AuthorEntity, AuthorSummar
     private List<AuthorSummary> toSummaries(List<AuthorEntity> authors, BrowseScope scope) {
         Map<Long, Long> counts = bookCounts(authors, scope);
         Set<Long> withPhoto = photoIndex.authorIdsWithPhoto();
+        Map<Long, String> hardcoverIds = linkedAuthors.hardcoverIds(authors.stream().map(AuthorEntity::getId).toList());
         return authors.stream()
                 .map(author -> AuthorSummary.builder()
                         .id(author.getId())
@@ -75,6 +78,7 @@ public class AuthorPageFetcher implements PageFetcher<AuthorEntity, AuthorSummar
                         .asin(author.getAsin())
                         .bookCount(counts.getOrDefault(author.getId(), 0L).intValue())
                         .hasPhoto(withPhoto.contains(author.getId()))
+                        .hardcoverId(hardcoverIds.get(author.getId()))
                         .build())
                 .toList();
     }

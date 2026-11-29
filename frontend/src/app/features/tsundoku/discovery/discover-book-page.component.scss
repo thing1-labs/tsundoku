@@ -1,0 +1,82 @@
+.discover-book {
+  padding: 1rem;
+  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hero {
+  display: flex;
+  gap: 1.25rem;
+
+  .cover {
+    width: 160px;
+    height: 240px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex: 0 0 160px;
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+  }
+
+  .subtitle,
+  .facts {
+    color: var(--p-text-muted-color, var(--text-color-secondary));
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .description {
+    white-space: pre-line;
+    max-width: 75ch;
+  }
+}
+
+h3,
+h4 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.editions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.edition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  background: var(--p-content-hover-background, var(--surface-hover));
+  font-size: 0.9rem;
+
+  .label {
+    font-weight: 600;
+  }
+
+  .code {
+    font-family: monospace;
+  }
+}
+
+@media (width <= 640px) {
+  .hero {
+    flex-direction: column;
+  }
+}

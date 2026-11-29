@@ -81,7 +81,8 @@ class KoreaderUserServiceTest {
         verify(koreaderUserRepository).save(argThat(u ->
             u.getBookLoreUser() == ownerEntity &&
             u.getUsername().equals("userA") &&
-            u.getPasswordMD5().equals(Md5Util.md5Hex("passA"))
+            u.getPasswordMD5().equals(Md5Util.md5Hex("passA")) &&
+            u.getPassword() == null // Tsundoku hl-67n.14: the plain password is not stored
         ));
     }
 
@@ -97,6 +98,7 @@ class KoreaderUserServiceTest {
         verify(koreaderUserRepository).save(entity);
         assertEquals("newName", entity.getUsername());
         assertEquals(Md5Util.md5Hex("newPass"), entity.getPasswordMD5());
+        assertNull(entity.getPassword()); // Tsundoku hl-67n.14
     }
 
     @Test

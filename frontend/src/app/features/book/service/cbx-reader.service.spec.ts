@@ -9,11 +9,12 @@ import {CbxPageInfo, CbxReaderService} from './cbx-reader.service';
 describe('CbxReaderService', () => {
   let service: CbxReaderService;
   let httpTestingController: HttpTestingController;
-  let authService: Pick<AuthService, 'getInternalAccessToken'>;
+  let authService: Pick<AuthService, 'getInternalAccessToken' | 'getMediaToken'>;
 
   beforeEach(() => {
     authService = {
       getInternalAccessToken: vi.fn(() => 'token-123'),
+      getMediaToken: vi.fn((): string | null => authService.getInternalAccessToken()), // Tsundoku hl-67n.14: links use the media token
     };
 
     TestBed.configureTestingModule({

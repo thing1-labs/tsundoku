@@ -239,6 +239,7 @@ tasks.named<JacocoReport>("jacocoTestReport") {
     reports {
         xml.required.set(true)
         html.required.set(true)
+        csv.required.set(true) // Tsundoku: ci/backend.sh prints the fork's coverage from it
     }
 }
 

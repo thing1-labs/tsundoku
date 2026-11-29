@@ -83,6 +83,7 @@
                   [style.transform]="virtualGrid.itemTransform(virtualItem)">
                   <app-series-card
                     [series]="series"
+                    [seriesSize]="seriesSizes()[series.seriesName] ?? null"
                     [style.--card-scale]="currentCardScale()"
                     (cardClick)="navigateToSeries($event)" />
                 </div>

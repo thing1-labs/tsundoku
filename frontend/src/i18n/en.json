@@ -1747,6 +1747,8 @@
       "unshelved": "Unshelved",
       "series": "Series",
       "authors": "Authors",
+      "discover": "Discover",
+      "wanted": "Wanted",
       "notebook": "Notebook",
       "update": "(Update)",
       "updateAvailable": "Update Available",
@@ -2293,7 +2295,8 @@
       "duration": "Duration",
       "totalDuration": "Total Duration",
       "noChapters": "No chapter information available.",
-      "fileName": "File"
+      "fileName": "File",
+      "fileDetailsTooltip": "File details"
     },
     "viewer": {
       "metadataLocked": "This book metadata is locked.",
@@ -4895,6 +4898,300 @@
     },
     "filterPage": {
       "show": "Show {{count}} Books"
+    }
+  },
+  "tsundoku": {
+    "editions": {
+      "menuLabel": "Combine Editions",
+      "title": "Combine Editions",
+      "description": "Find audiobooks and ebooks of the same book and show them as one",
+      "refresh": "Refresh",
+      "combineSure": "Combine Sure Matches ({{ count }})",
+      "combine": "Combine",
+      "notSame": "Not the Same",
+      "loading": "Looking for matching editions...",
+      "loadError": "Could not load suggestions.",
+      "none": "No audiobooks without a matching ebook found. Everything is combined.",
+      "helpText": "Each row pairs an audiobook with an ebook that looks like the same book. Combine keeps one book with both editions; your shelves, read status, rating and bookmarks come along. Files stay where they are. \"Not the Same\" hides the pair for good.",
+      "ambiguous": "Matches more than one book",
+      "unknownTitle": "Unknown title",
+      "narratedBy": "Narrated by {{ narrator }}",
+      "confidence": {
+        "HIGH": "Sure match",
+        "MEDIUM": "Likely match"
+      },
+      "role": {
+        "ebook": "Ebook",
+        "audiobook": "Audiobook"
+      },
+      "confirm": {
+        "header": "Combine Sure Matches",
+        "message": "Combine {{ count }} pair(s) marked as sure matches? Files stay where they are.",
+        "accept": "Combine"
+      },
+      "toast": {
+        "combinedSummary": "Combined",
+        "combinedDetail": "{{ title }} now has both editions",
+        "combinedManySummary": "Combined",
+        "combinedManyDetail": "Combined {{ count }} book(s)",
+        "combineFailedSummary": "Combine failed",
+        "combineFailedDetail": "Could not combine these books",
+        "combineFailedManySummary": "Combine failed",
+        "combineFailedManyDetail": "{{ count }} pair(s) could not be combined",
+        "dismissFailedSummary": "Not saved",
+        "dismissFailedDetail": "Could not save that",
+        "loadFailedSummary": "Load failed",
+        "loadFailedDetail": "Could not load suggestions"
+      }
+    },
+    "bookPage": {
+      "listen": "Listen",
+      "continueListening": "Continue Listening",
+      "downloadAudiobook": "Download audiobook · {{ size }}"
+    },
+    "discover": {
+      "title": "Discover",
+      "intro": "Find authors, series and books, including ones you don't have yet.",
+      "placeholder": "Author, series or book title",
+      "search": "Search",
+      "searching": "Searching...",
+      "noResults": "Nothing found for \"{{ q }}\".",
+      "authors": "Authors",
+      "seriesHeading": "Series",
+      "books": "Books",
+      "bookCount": "{{ count }} books",
+      "inYourLibrary": "In your library",
+      "upcoming": "Upcoming",
+      "hasAudiobook": "Has an audiobook edition",
+      "provider": {
+        "credit": "Book data from",
+        "stale": "Showing saved data from {{ date }}.",
+        "retryAfter": "Try again after {{ time }}.",
+        "problem": {
+          "NOT_CONFIGURED": "Hardcover isn't set up. An admin can add a key in Settings → Metadata → Hardcover.",
+          "KEY_REJECTED": "Hardcover rejected the key. An admin can check it in Settings → Metadata → Hardcover.",
+          "QUOTA_EXHAUSTED": "Hardcover's daily request limit is used up.",
+          "RATE_LIMITED": "Hardcover is busy. Try again in a minute.",
+          "USER_LIMIT": "You've reached today's limit for new lookups. Pages you've already opened still work.",
+          "UNAVAILABLE": "Couldn't reach Hardcover."
+        }
+      },
+      "author": {
+        "tab": "All Books",
+        "loading": "Looking up every book by this author...",
+        "notFound": "This author wasn't found on Hardcover.",
+        "chooseAuthor": "Choose the Author",
+        "inYourLibrary": "Your books by this author",
+        "youHave": "You have {{ owned }} of {{ total }} books",
+        "hideOwned": "Hide books I have",
+        "onHardcover": "On Hardcover",
+        "wrongAuthor": "Not the right author?",
+        "candidatesTitle": "Which one is it?",
+        "candidateBooks": "{{ count }} books",
+        "thisOne": "This One",
+        "noCandidates": "No author with this name on Hardcover.",
+        "cancel": "Cancel",
+        "standalone": "Other books",
+        "groupCount": "you have {{ owned }} of {{ total }}",
+        "collections": "Collections and box sets ({{ count }})",
+        "rarelyRead": "Rarely read on Hardcover: translations and stray records ({{ count }})",
+        "loadingLibrary": "Loading your books by this author...",
+        "moreInLibrary": "More in your library"
+      },
+      "series": {
+        "tab": "Complete Series",
+        "loading": "Looking up every book in this series...",
+        "notFound": "This series wasn't found on Hardcover.",
+        "youHave": "You have {{ owned }} of {{ total }}",
+        "missing": "Missing: {{ numbers }}",
+        "hideOwned": "Hide books I have",
+        "onHardcover": "On Hardcover"
+      },
+      "book": {
+        "onHardcover": "On Hardcover",
+        "openInLibrary": "Open in your library",
+        "editions": "Editions ({{ count }})",
+        "narratedBy": "Narrated by {{ names }}",
+        "pages": "{{ count }} pages",
+        "format": {
+          "EBOOK": "Ebook",
+          "AUDIOBOOK": "Audiobook",
+          "PRINT": "Print",
+          "UNKNOWN": "Other"
+        }
+      },
+      "toast": {
+        "loadFailedSummary": "Load failed",
+        "loadFailedDetail": "Could not load this page",
+        "linkFailedSummary": "Not saved",
+        "linkFailedDetail": "Could not change the author"
+      },
+      "notInLibrary": "Not in library"
+    },
+    "wants": {
+      "want": "Want",
+      "get": "Get",
+      "askAgain": "Ask Again",
+      "request": "Request",
+      "requestTooltip": "Ask an admin to get this book",
+      "listedTooltip": "On your list only. Press Request if you want an admin to get it.",
+      "wantTooltip": "Ask for this book. An admin decides whether to get it.",
+      "wantTooltipAdmin": "Put this book on your list",
+      "getTooltip": "Queue this book for download",
+      "removeTooltip": "Remove from your list",
+      "queuedTooltip": "Queued for download. Downloading arrives with acquisition (F4).",
+      "declinedTooltip": "An admin declined this request",
+      "requests": "{{ count }} request(s)",
+      "wantFormat": {
+        "EBOOK": "Want Ebook",
+        "AUDIOBOOK": "Want Audiobook"
+      },
+      "formats": {
+        "ANY": "Any format",
+        "EBOOK": "Ebook only",
+        "AUDIOBOOK": "Audiobook only"
+      },
+      "state": {
+        "inLibrary": "In Library",
+        "listed": "On List",
+        "wanted": "Wanted",
+        "requested": "Requested",
+        "queued": "Queued",
+        "declined": "Declined"
+      },
+      "page": {
+        "title": "Wanted",
+        "intro": "Books you asked for. An admin decides whether to get them.",
+        "introAdmin": "Your list, and the books other people asked for.",
+        "myList": "My List",
+        "requests": "Requests",
+        "importHardcover": "Import from Hardcover",
+        "importTooltip": "Adds your Hardcover \"Want to Read\" books. Uses the Hardcover key in Settings → Devices → Hardcover. They go on your list without being requested.",
+        "fromHardcover": "From Hardcover",
+        "note": "Note: {{ note }}",
+        "remove": "Remove",
+        "empty": "Nothing on your list yet.",
+        "goDiscover": "Find books to add",
+        "noRequests": "No requests.",
+        "decline": "Decline",
+        "declineConfirm": "Decline",
+        "declineNotePlaceholder": "Optional note for the requester",
+        "cancel": "Cancel"
+      },
+      "toast": {
+        "wantedSummary": "Added",
+        "wantedDetail": "{{ title }} is on your list",
+        "requestedSummary": "Requested",
+        "requestedDetail": "{{ title }} is on your list. An admin will decide whether to get it.",
+        "queuedSummary": "Queued",
+        "queuedDetail": "{{ title }} is queued for download",
+        "declinedSummary": "Declined",
+        "declinedDetail": "Declined {{ title }}",
+        "importedSummary": "Imported from Hardcover",
+        "importedDetail": "{{ added }} added to your list (not requested), {{ inLibrary }} already in the library, {{ listed }} already on your list",
+        "importProblemSummary": "Import failed",
+        "importProblemDetail": "{{ reason }}",
+        "importFailedSummary": "Import failed",
+        "importFailedDetail": "Could not import your Hardcover list",
+        "failedSummary": "Failed",
+        "failedDetail": "That didn't work",
+        "loadFailedSummary": "Load failed",
+        "loadFailedDetail": "Could not load the list"
+      }
+    },
+    "authors": {
+      "fromHardcover": "From Hardcover",
+      "fetch": {
+        "button": "Fetch Missing Info",
+        "tooltip": "Look up photos and bios for the {{count}} authors that are missing one (Hardcover first, then Audible)",
+        "nothingMissing": "Every author already has a photo and a bio",
+        "running": "Fetching author info: {{done}} of {{total}} ({{updated}} updated)",
+        "confirmHeader": "Fetch Missing Author Info",
+        "confirmMessage": "Look up photos and bios for {{count}} authors? Only empty fields are filled; anything you've written or locked is left alone. It runs in the background (a second or two per author), so you can leave this page.",
+        "confirmAccept": "Fetch",
+        "toast": {
+          "doneSummary": "Author info fetched",
+          "doneDetail": "{{updated}} of {{total}} authors updated; nothing new found for {{notFound}}.",
+          "stoppedSummary": "Author info fetch paused",
+          "stoppedDetail": "Hardcover stopped answering (daily limit or key) after {{done}} of {{total}} authors; {{updated}} updated. The other {{left}} are left for a later run, not filled from Audible.",
+          "failedSummary": "Couldn't start",
+          "failedDetail": "The author info fetch didn't start."
+        }
+      }
+    },
+    "seriesPage": {
+      "restOfSeries": "Rest of the series",
+      "haveAll": "You have every book in this series.",
+      "lookingUp": "Looking up the rest of the series...",
+      "notOnHardcover": "Hardcover doesn't know this series, so only your books are shown.",
+      "onHardcover": "On Hardcover"
+    },
+    "fixMatch": {
+      "menu": "Fix Match…",
+      "title": "Fix Match",
+      "currentMatch": "Matched to Hardcover:",
+      "notMatched": "Not matched to a Hardcover book yet.",
+      "locked": "Locked: fetches always use this book",
+      "searchLabel": "Search Hardcover",
+      "placeholder": "Title and author, or a Hardcover book id",
+      "search": "Search",
+      "hint": "Pick the right book. Its title, cover and other details replace what's here now (locked fields stay), the Hardcover ids are locked, and identifiers from another book are cleared.",
+      "useId": "Hardcover book #{{id}}",
+      "noResults": "No books found. Try fewer words, or paste the Hardcover book id.",
+      "current": "Current",
+      "thisOne": "This one",
+      "readers": "{{count}} readers",
+      "toast": {
+        "matchedSummary": "Match fixed",
+        "matchedDetail": "Matched to \"{{title}}\". Updating its details now.",
+        "matchFailedSummary": "Couldn't fix the match",
+        "matchFailedDetail": "The match wasn't changed.",
+        "searchFailedSummary": "Search failed",
+        "searchFailedDetail": "Couldn't search Hardcover."
+      }
+    },
+    "files": {
+      "path": "Full path",
+      "fileName": "File name",
+      "folder": "Folder",
+      "library": "Library",
+      "size": "Size",
+      "type": "Type",
+      "folderBased": "folder",
+      "added": "Added",
+      "ids": "IDs",
+      "idsValue": "file {{file}} · book {{book}}",
+      "copy": "Copy path",
+      "copied": "Path copied"
+    },
+    "koreader": {
+      "passwordHidden": "Saved, not shown. Type a new one to change it.",
+      "passwordAdvice": "KOReader's sync protects this password only weakly, so use one you don't use anywhere else."
+    },
+    "report": {
+      "menu": "Report a problem",
+      "title": "Report a problem",
+      "intro": "Tell us what went wrong. You will save one file to send us; nothing is sent from here.",
+      "happened": "What happened?",
+      "happenedPlaceholder": "For example: I opened Believe Me and the series said Shatter Me.",
+      "expected": "What did you expect?",
+      "screenshots": "Screenshots",
+      "screenshotsHint": "Paste one (Ctrl+V) or add image files. Up to 5, 8 MB each.",
+      "addScreenshot": "Add screenshot",
+      "remove": "Remove screenshot",
+      "tooBig": "Some images were left out: at most 5, and 8 MB each.",
+      "includePage": "Include the page address",
+      "includeBookNames": "Include book titles and file names",
+      "attached": "What is attached automatically",
+      "attachedHint": "Your recent errors and requests, with passwords, tokens, keys, email and network addresses removed. Book titles and file names are removed too unless you include them above.",
+      "sendHint": "Save the report, then send the file to whoever gave you Tsundoku.",
+      "cancel": "Cancel",
+      "save": "Save report"
+    },
+    "seriesCard": {
+      "ownOfRead": "You own {{owned}} of {{total}} · read {{read}}",
+      "complete": "Complete",
+      "own": "Own {{owned}}"
     }
   }
 }

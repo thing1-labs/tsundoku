@@ -12,6 +12,7 @@ describe('EpubStreamingService', () => {
   let httpTestingController: HttpTestingController;
   const authService = {
     getInternalAccessToken: vi.fn(() => 'internal-token'),
+    getMediaToken: vi.fn((): string | null => authService.getInternalAccessToken()), // Tsundoku hl-67n.14: links use the media token
   };
 
   beforeEach(() => {

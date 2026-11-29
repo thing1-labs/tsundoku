@@ -1,0 +1,371 @@
+{
+ "data": {
+  "search": {
+   "results": {
+    "found": 71,
+    "hits": [
+     {
+      "document": {
+       "author": {
+        "id": 242194,
+        "image": {},
+        "name": "Will Wight",
+        "slug": "will-wight-0e8d423f-4841-4045-9538-57e94a24361e"
+       },
+       "author_name": "Will Wight",
+       "books": [
+        "Unsouled",
+        "Soulsmith",
+        "Blackflame",
+        "Skysworn",
+        "Ghostwater"
+       ],
+       "books_count": 16,
+       "id": "4968",
+       "name": "Cradle",
+       "primary_books_count": 12,
+       "readers_count": 10412,
+       "slug": "cradle-will-wight"
+      },
+      "highlight": {
+       "name": {
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "<mark>Cradle</mark>"
+       }
+      },
+      "highlights": [
+       {
+        "field": "name",
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "<mark>Cradle</mark>"
+       }
+      ],
+      "text_match": 578730123365711889,
+      "text_match_info": {
+       "best_field_score": "1108091339008",
+       "best_field_weight": 2,
+       "fields_matched": 1,
+       "num_tokens_dropped": 0,
+       "score": "578730123365711889",
+       "tokens_matched": 1,
+       "typo_prefix_score": 0
+      }
+     },
+     {
+      "document": {
+       "author": {
+        "id": 832436,
+        "image": {},
+        "name": "James  Jackson",
+        "slug": "james-jackson"
+       },
+       "author_name": "James  Jackson",
+       "books": [
+        "Blood Rock",
+        "Cradle",
+        "Treason"
+       ],
+       "books_count": 3,
+       "id": "125154",
+       "name": "Christian Hardy",
+       "primary_books_count": 4,
+       "readers_count": 3,
+       "slug": "christian-hardy"
+      },
+      "highlight": {
+       "books": [
+        {
+         "matched_tokens": [],
+         "snippet": "Blood Rock"
+        },
+        {
+         "matched_tokens": [
+          "Cradle"
+         ],
+         "snippet": "<mark>Cradle</mark>"
+        },
+        {
+         "matched_tokens": [],
+         "snippet": "Treason"
+        }
+       ]
+      },
+      "highlights": [
+       {
+        "field": "books",
+        "indices": [
+         1
+        ],
+        "matched_tokens": [
+         [
+          "Cradle"
+         ]
+        ],
+        "snippets": [
+         "<mark>Cradle</mark>"
+        ]
+       }
+      ],
+      "text_match": 578730123365711881,
+      "text_match_info": {
+       "best_field_score": "1108091339008",
+       "best_field_weight": 1,
+       "fields_matched": 1,
+       "num_tokens_dropped": 0,
+       "score": "578730123365711881",
+       "tokens_matched": 1,
+       "typo_prefix_score": 0
+      }
+     },
+     {
+      "document": {
+       "author": {
+        "id": 257494,
+        "image": {},
+        "name": "Jo Rioux",
+        "slug": "jo-rioux"
+       },
+       "author_name": "Jo Rioux",
+       "books": [
+        "Cat's Cradle: The Golden Twine",
+        "The Mole King's Lair",
+        "Suri's Dragon"
+       ],
+       "books_count": 3,
+       "id": "41872",
+       "name": "Cat's Cradle",
+       "primary_books_count": 3,
+       "readers_count": 14,
+       "slug": "cats-cradle"
+      },
+      "highlight": {
+       "books": [
+        {
+         "matched_tokens": [
+          "Cradle"
+         ],
+         "snippet": "Cat's <mark>Cradle</mark>: The Golden Twine"
+        },
+        {
+         "matched_tokens": [],
+         "snippet": "The Mole King's Lair"
+        },
+        {
+         "matched_tokens": [],
+         "snippet": "Suri's Dragon"
+        }
+       ],
+       "name": {
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "Cat's <mark>Cradle</mark>"
+       }
+      },
+      "highlights": [
+       {
+        "field": "name",
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "Cat's <mark>Cradle</mark>"
+       },
+       {
+        "field": "books",
+        "indices": [
+         0
+        ],
+        "matched_tokens": [
+         [
+          "Cradle"
+         ]
+        ],
+        "snippets": [
+         "Cat's <mark>Cradle</mark>: The Golden Twine"
+        ]
+       }
+      ],
+      "text_match": 578730123365187602,
+      "text_match_info": {
+       "best_field_score": "1108091338752",
+       "best_field_weight": 2,
+       "fields_matched": 2,
+       "num_tokens_dropped": 0,
+       "score": "578730123365187602",
+       "tokens_matched": 1,
+       "typo_prefix_score": 0
+      }
+     },
+     {
+      "document": {
+       "books": [
+        "Cat’s Cradle: Time’s Crucible",
+        "Cat’s Cradle: Witch Mark",
+        "Cat’s Cradle: Warhead"
+       ],
+       "books_count": 3,
+       "id": "176193",
+       "name": "Doctor Who: Cat’s Cradle",
+       "primary_books_count": 3,
+       "readers_count": 11,
+       "slug": "doctor-who-cat-s-cradle"
+      },
+      "highlight": {
+       "books": [
+        {
+         "matched_tokens": [
+          "Cradle"
+         ],
+         "snippet": "Cat’s <mark>Cradle</mark>: Time’s Crucible"
+        },
+        {
+         "matched_tokens": [
+          "Cradle"
+         ],
+         "snippet": "Cat’s <mark>Cradle</mark>: Witch Mark"
+        },
+        {
+         "matched_tokens": [
+          "Cradle"
+         ],
+         "snippet": "Cat’s <mark>Cradle</mark>: Warhead"
+        }
+       ],
+       "name": {
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "Doctor Who: Cat’s <mark>Cradle</mark>"
+       }
+      },
+      "highlights": [
+       {
+        "field": "name",
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "Doctor Who: Cat’s <mark>Cradle</mark>"
+       },
+       {
+        "field": "books",
+        "indices": [
+         0,
+         1,
+         2
+        ],
+        "matched_tokens": [
+         [
+          "Cradle"
+         ],
+         [
+          "Cradle"
+         ],
+         [
+          "Cradle"
+         ]
+        ],
+        "snippets": [
+         "Cat’s <mark>Cradle</mark>: Time’s Crucible",
+         "Cat’s <mark>Cradle</mark>: Witch Mark",
+         "Cat’s <mark>Cradle</mark>: Warhead"
+        ]
+       }
+      ],
+      "text_match": 578730123365187602,
+      "text_match_info": {
+       "best_field_score": "1108091338752",
+       "best_field_weight": 2,
+       "fields_matched": 2,
+       "num_tokens_dropped": 0,
+       "score": "578730123365187602",
+       "tokens_matched": 1,
+       "typo_prefix_score": 0
+      }
+     },
+     {
+      "document": {
+       "author": {
+        "id": 226726,
+        "image": {},
+        "name": "James P. Hogan",
+        "slug": "james-p-hogan"
+       },
+       "author_name": "James P. Hogan",
+       "books": [
+        "Cradle of Saturn",
+        "The Anguished Dawn"
+       ],
+       "books_count": 2,
+       "id": "69582",
+       "name": "Cradle of Saturn",
+       "primary_books_count": 2,
+       "readers_count": 5,
+       "slug": "cradle-of-saturn"
+      },
+      "highlight": {
+       "books": [
+        {
+         "matched_tokens": [
+          "Cradle"
+         ],
+         "snippet": "<mark>Cradle</mark> of Saturn"
+        },
+        {
+         "matched_tokens": [],
+         "snippet": "The Anguished Dawn"
+        }
+       ],
+       "name": {
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "<mark>Cradle</mark> of Saturn"
+       }
+      },
+      "highlights": [
+       {
+        "field": "name",
+        "matched_tokens": [
+         "Cradle"
+        ],
+        "snippet": "<mark>Cradle</mark> of Saturn"
+       },
+       {
+        "field": "books",
+        "indices": [
+         0
+        ],
+        "matched_tokens": [
+         [
+          "Cradle"
+         ]
+        ],
+        "snippets": [
+         "<mark>Cradle</mark> of Saturn"
+        ]
+       }
+      ],
+      "text_match": 578730123365187602,
+      "text_match_info": {
+       "best_field_score": "1108091338752",
+       "best_field_weight": 2,
+       "fields_matched": 2,
+       "num_tokens_dropped": 0,
+       "score": "578730123365187602",
+       "tokens_matched": 1,
+       "typo_prefix_score": 0
+      }
+     }
+    ],
+    "out_of": 291430,
+    "page": 1,
+    "search_cutoff": false,
+    "search_time_ms": 1
+   }
+  }
+ }
+}

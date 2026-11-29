@@ -382,9 +382,9 @@ class HardcoverParserTest {
         @Test
         @DisplayName("Should handle edition with null optional fields gracefully")
         void fetchMetadata_editionWithNullOptionalFields_handlesGracefully() {
-            Book book = Book.builder().title("Any Title").build();
+            Book book = Book.builder().title("Test Book").build();
             FetchMetadataRequest request = FetchMetadataRequest.builder()
-                    .title("Any Title")
+                    .title("Test Book")
                     .isbn("9780316769488")
                     .build();
 
@@ -520,9 +520,9 @@ class HardcoverParserTest {
         @Test
         @DisplayName("Should not filter by author for ISBN searches")
         void fetchMetadata_isbnSearch_noAuthorFilter() {
-            Book book = Book.builder().title("Any Book").build();
+            Book book = Book.builder().title("Test Book").build();
             FetchMetadataRequest request = FetchMetadataRequest.builder()
-                    .title("Any Book")
+                    .title("Test Book")
                     .isbn("123456789X")
                     .author("Wrong Author")  // Should be ignored
                     .build();
@@ -599,9 +599,9 @@ class HardcoverParserTest {
         @Test
         @DisplayName("Should map all basic metadata fields correctly when searching with ISBN")
         void fetchMetadata_fullDocument_mapsAllFields_fromISBN() {
-            Book book = Book.builder().title("Test").build();
+            Book book = Book.builder().title("Test Book").build();
             FetchMetadataRequest request = FetchMetadataRequest.builder()
-                    .title("Test")
+                    .title("Test Book")
                     .isbn("9781234567897")
                     .build();
 
@@ -642,9 +642,9 @@ class HardcoverParserTest {
         @Test
         @DisplayName("Should map correct ISBN-13 from ISBN-10")
         void fetchMetadata_fullDocument_isbn10() {
-            Book book = Book.builder().title("Test").build();
+            Book book = Book.builder().title("Test Book").build();
             FetchMetadataRequest request = FetchMetadataRequest.builder()
-                    .title("Test")
+                    .title("Test Book")
                     .isbn("123456789X")
                     .build();
 
@@ -664,9 +664,9 @@ class HardcoverParserTest {
         @Test
         @DisplayName("ISBN-13 not starting with 978 should not have an ISBN-10")
         void fetchMetadata_fullDocument_noIsbn10() {
-            Book book = Book.builder().title("Test").build();
+            Book book = Book.builder().title("Test Book").build();
             FetchMetadataRequest request = FetchMetadataRequest.builder()
-                    .title("Test")
+                    .title("Test Book")
                     .isbn("9791111111112")
                     .build();
 

@@ -1,0 +1,337 @@
+package org.booklore.tsundoku.wants;
+
+import lombok.extern.slf4j.Slf4j;
+import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.exception.ApiError;
+import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.entity.BookLoreUserEntity;
+import org.booklore.repository.UserRepository;
+import org.booklore.service.hardcover.HardcoverSyncSettingsService;
+import org.booklore.tsundoku.catalog.Catalog;
+import org.booklore.tsundoku.catalog.CatalogService;
+import org.booklore.tsundoku.discovery.LocalLibrary;
+import org.booklore.tsundoku.discovery.OwnershipIndex;
+import org.booklore.tsundoku.wants.WantDtos.*;
+import org.booklore.tsundoku.wants.WantEntity.Formats;
+import org.booklore.tsundoku.wants.WantEntity.Origin;
+import org.booklore.tsundoku.wants.WantEntity.Status;
+import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
+import java.util.function.Supplier;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Instant;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Tsundoku F3: the wishlist.
+ *
+ * <ul>
+ *   <li><b>Want</b> (everyone): puts a book on your list. For a user who isn't an admin, this is
+ *       also their request: it shows up in the admins' request list.</li>
+ *   <li><b>Import</b> (everyone): adds your Hardcover "Want to Read" shelf as list-only entries,
+ *       not requests; Want on one of them makes it a request.</li>
+ *   <li><b>Get</b> (admins only): queues the book for acquisition (F4) and marks everyone's
+ *       request for it as queued.</li>
+ *   <li><b>Decline</b> (admins only): says no to the open requests for a book.</li>
+ * </ul>
+ * "In library" is never stored: it is worked out from the library each time a list is shown.
+ */
+@Slf4j
+@Service
+public class WantService {
+
+    private final WantRepository wants;
+    private final CatalogService catalog;
+    private final AuthenticationService authenticationService;
+    private final LocalLibrary localLibrary;
+    private final UserRepository users;
+    private final HardcoverSyncSettingsService hardcoverSyncSettings;
+    private final TransactionTemplate tx;
+
+    public WantService(WantRepository wants, CatalogService catalog, AuthenticationService authenticationService,
+                       LocalLibrary localLibrary, UserRepository users, HardcoverSyncSettingsService hardcoverSyncSettings,
+                       TransactionTemplate tx) {
+        this.wants = wants;
+        this.catalog = catalog;
+        this.authenticationService = authenticationService;
+        this.localLibrary = localLibrary;
+        this.users = users;
+        this.hardcoverSyncSettings = hardcoverSyncSettings;
+        this.tx = tx;
+    }
+
+    /** The current user's want per catalogue id, plus (admins) how many others want each book. */
+    public record Annotations(Map<String, WantEntity> mine, Map<String, Integer> openRequests) {
+        public static final Annotations NONE = new Annotations(Map.of(), Map.of());
+    }
+
+    @Transactional(readOnly = true)
+    public Annotations annotationsFor(BookLoreUser user, Collection<String> catalogIds) {
+        if (user == null || catalogIds.isEmpty()) {
+            return Annotations.NONE;
+        }
+        Map<String, WantEntity> mine = new HashMap<>();
+        Map<String, Integer> open = new HashMap<>();
+        boolean admin = isAdmin(user);
+        for (WantEntity w : wants.findByCatalogIdIn(new HashSet<>(catalogIds))) {
+            if (w.getUserId().equals(user.getId())) {
+                mine.put(w.getCatalogId(), w);
+            } else if (admin && w.getStatus() == Status.WANTED) {
+                open.merge(w.getCatalogId(), 1, Integer::sum);
+            }
+        }
+        return new Annotations(mine, open);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WantView> mine() {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        List<WantEntity> list = wants.findByUserIdOrderByCreatedAtDesc(user.getId());
+        Map<String, OwnershipIndex.Owned> owned = owned(list);
+        return list.stream().map(w -> view(w, owned.get(w.getCatalogId()))).toList();
+    }
+
+    /** Every user's wants, one row per book, open requests first. Admins only. */
+    @Transactional(readOnly = true)
+    public List<RequestView> requests() {
+        requireAdmin();
+        // List-only entries are nobody's request, so they don't reach the admins.
+        List<WantEntity> all = wants.findAllByOrderByCreatedAtDesc().stream()
+                .filter(w -> w.getStatus() != Status.LISTED).toList();
+        Map<String, OwnershipIndex.Owned> owned = owned(all);
+        Map<Long, BookLoreUserEntity> people = users.findAllById(all.stream().map(WantEntity::getUserId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(BookLoreUserEntity::getId, Function.identity()));
+        Map<String, List<WantEntity>> byBook = all.stream()
+                .collect(Collectors.groupingBy(WantEntity::getCatalogId, LinkedHashMap::new, Collectors.toList()));
+        List<RequestView> out = new ArrayList<>();
+        byBook.forEach((catalogId, ws) -> {
+            WantEntity first = ws.getFirst();
+            List<Requester> requesters = ws.stream().map(w -> {
+                BookLoreUserEntity u = people.get(w.getUserId());
+                String name = u == null ? "?" : (u.getName() != null && !u.getName().isBlank() ? u.getName() : u.getUsername());
+                return new Requester(w.getId(), w.getUserId(), name, w.getFormats().name(), w.getStatus().name(), w.getNote(), w.getCreatedAt());
+            }).toList();
+            out.add(new RequestView(catalogId, first.getTitle(), splitAuthors(first.getAuthors()), first.getSeriesName(),
+                    first.getSeriesPosition(), first.getImageUrl(), first.getReleaseYear(), overall(ws).name(), requesters,
+                    ownedView(owned.get(catalogId))));
+        });
+        out.sort(Comparator.comparing((RequestView r) -> !r.status().equals(Status.WANTED.name())));
+        return out;
+    }
+
+    // Not @Transactional: a new entry needs the book from the catalogue, which can wait on
+    // Hardcover for many seconds; that lookup runs first and only the writes share a transaction.
+    public WantView want(String catalogId, Formats formats) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        Catalog.Book book = lookupUnlessListed(user.getId(), catalogId);
+        return onceMoreIfDuplicate(() -> tx.execute(status -> {
+            WantEntity w = wants.findByUserIdAndCatalogId(user.getId(), catalogId).orElseGet(() -> fromLookup(user.getId(), book));
+            return saveWant(w, catalogId, formats);
+        }));
+    }
+
+    private WantView saveWant(WantEntity w, String catalogId, Formats formats) {
+        w.setFormats(formats == null ? Formats.ANY : formats);
+        if (w.getStatus() == Status.LISTED) {
+            w.setStatus(Status.WANTED); // Want on a list-only entry makes it a request
+        } else if (w.getStatus() == Status.DECLINED) {
+            // Asking again re-opens a declined request.
+            w.setStatus(Status.WANTED);
+            w.setDecidedAt(null);
+            w.setDecidedBy(null);
+            w.setNote(null);
+        }
+        w = wants.save(w);
+        return view(w, owned(List.of(w)).get(catalogId));
+    }
+
+    @Transactional
+    public void remove(long wantId) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        WantEntity w = wants.findById(wantId).orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Wishlist entry not found"));
+        if (!w.getUserId().equals(user.getId()) && !isAdmin(user)) {
+            throw ApiError.FORBIDDEN.createException("That's someone else's wishlist entry");
+        }
+        wants.delete(w);
+    }
+
+    /** Admins: queue a book for acquisition. Adds it to the admin's own list and queues everyone's request. */
+    // Not @Transactional, for the same reason as want().
+    public WantView get(String catalogId, Formats formats) {
+        BookLoreUser admin = requireAdmin();
+        Catalog.Book book = lookupUnlessListed(admin.getId(), catalogId);
+        return onceMoreIfDuplicate(() -> tx.execute(status -> queue(admin, catalogId, formats, book)));
+    }
+
+    private WantView queue(BookLoreUser admin, String catalogId, Formats formats, Catalog.Book book) {
+        Instant now = Instant.now();
+        WantEntity mine = wants.findByUserIdAndCatalogId(admin.getId(), catalogId).orElseGet(() -> fromLookup(admin.getId(), book));
+        mine.setFormats(formats == null ? Formats.ANY : formats);
+        mine.setStatus(Status.QUEUED);
+        mine.setDecidedBy(admin.getId());
+        mine.setDecidedAt(now);
+        mine.setNote(null);
+        mine = wants.save(mine);
+        for (WantEntity w : wants.findByCatalogId(catalogId)) {
+            if (!w.getId().equals(mine.getId()) && w.getStatus() != Status.QUEUED) {
+                w.setStatus(Status.QUEUED);
+                w.setDecidedBy(admin.getId());
+                w.setDecidedAt(now);
+                w.setNote(null);
+            }
+        }
+        return view(mine, owned(List.of(mine)).get(catalogId));
+    }
+
+    /** Admins: decline the open requests for a book, with an optional note the requesters see. */
+    @Transactional
+    public int decline(String catalogId, String note) {
+        BookLoreUser admin = requireAdmin();
+        int n = 0;
+        for (WantEntity w : wants.findByCatalogId(catalogId)) {
+            if (w.getStatus() == Status.WANTED && !w.getUserId().equals(admin.getId())) {
+                w.setStatus(Status.DECLINED);
+                w.setDecidedBy(admin.getId());
+                w.setDecidedAt(Instant.now());
+                w.setNote(note == null || note.isBlank() ? null : note.trim().substring(0, Math.min(500, note.trim().length())));
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * Adds the user's Hardcover "Want to Read" shelf to their list (their own Hardcover key), as
+     * list-only entries. The shelf is read before the transaction: it is up to 500 books.
+     */
+    public ImportResult importHardcover() {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        String key = hardcoverSyncSettings.getSettingsForUserId(user.getId()).getHardcoverApiKey();
+        List<Catalog.Book> shelf = catalog.wantToRead(key);
+        return tx.execute(status -> addShelf(user, shelf));
+    }
+
+    private ImportResult addShelf(BookLoreUser user, List<Catalog.Book> shelf) {
+        Map<String, OwnershipIndex.Owned> owned = localLibrary.indexForCurrentUser().match(shelf);
+        Set<String> already = wants.findByUserIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(WantEntity::getCatalogId).collect(Collectors.toSet());
+        int added = 0;
+        int inLibrary = 0;
+        int onList = 0;
+        for (Catalog.Book b : shelf) {
+            if (already.contains(b.id())) {
+                onList++;
+            } else if (owned.containsKey(b.id())) {
+                inLibrary++;
+            } else {
+                WantEntity w = fromBook(user.getId(), b);
+                w.setOrigin(Origin.HARDCOVER);
+                w.setStatus(Status.LISTED);
+                wants.save(w);
+                already.add(b.id());
+                added++;
+            }
+        }
+        log.info("Hardcover Want to Read import for user {}: {} on shelf, {} added, {} in library, {} already listed",
+                user.getId(), shelf.size(), added, inLibrary, onList);
+        return new ImportResult(shelf.size(), added, inLibrary, onList);
+    }
+
+    // ---- helpers -------------------------------------------------------------------------------
+
+    /**
+     * Two clicks at the same instant both find no entry and both insert one; the unique key on
+     * (user, book) lets one through and fails the other (hl-67n.24). The failed one runs again in
+     * a fresh transaction, finds the entry the first made and updates it, so both clicks succeed.
+     */
+    private static <T> T onceMoreIfDuplicate(Supplier<T> attempt) {
+        try {
+            return attempt.get();
+        } catch (DataIntegrityViolationException e) {
+            return attempt.get();
+        }
+    }
+
+    /** The catalogue book, only when this user has no entry for it yet. Call outside a transaction. */
+    private Catalog.Book lookupUnlessListed(long userId, String catalogId) {
+        if (wants.findByUserIdAndCatalogId(userId, catalogId).isPresent()) {
+            return null;
+        }
+        return catalog.book(catalogId)
+                .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Book not found in the catalogue"))
+                .value().book();
+    }
+
+    /** A new entry from the looked-up book; null means the entry existed before and was removed since. */
+    private static WantEntity fromLookup(long userId, Catalog.Book book) {
+        if (book == null) {
+            throw ApiError.GENERIC_BAD_REQUEST.createException("The wishlist changed while saving; please try again");
+        }
+        return fromBook(userId, book);
+    }
+
+    private static WantEntity fromBook(long userId, Catalog.Book b) {
+        Catalog.SeriesRef s = b.series().stream().filter(r -> r.position() != null).findFirst()
+                .orElse(b.series().isEmpty() ? null : b.series().getFirst());
+        String authors = b.authors().stream().map(Catalog.AuthorRef::name).collect(Collectors.joining("; "));
+        return WantEntity.builder().userId(userId).catalogId(b.id())
+                .title(cut(b.title() == null ? "(untitled)" : b.title(), 500))
+                .authors(authors.isEmpty() ? null : cut(authors, 500))
+                .seriesName(s == null ? null : cut(s.name(), 255)).seriesPosition(s == null ? null : s.position())
+                .imageUrl(b.imageUrl() == null || b.imageUrl().length() > 1000 ? null : b.imageUrl())
+                .releaseYear(b.releaseYear()).build();
+    }
+
+    private Map<String, OwnershipIndex.Owned> owned(List<WantEntity> list) {
+        if (list.isEmpty()) {
+            return Map.of();
+        }
+        List<Catalog.Book> books = list.stream().map(w -> new Catalog.Book(w.getCatalogId(), w.getTitle(), null, null, null,
+                w.getReleaseYear(), null, null, splitAuthors(w.getAuthors()).stream().map(a -> new Catalog.AuthorRef(null, a)).toList(),
+                w.getSeriesName() == null ? List.of() : List.of(new Catalog.SeriesRef(null, w.getSeriesName(), w.getSeriesPosition())),
+                false, null, null, List.of(), null)).distinct().toList();
+        return localLibrary.indexForCurrentUser().match(books);
+    }
+
+    private static WantView view(WantEntity w, OwnershipIndex.Owned owned) {
+        return new WantView(w.getId(), w.getCatalogId(), w.getTitle(), splitAuthors(w.getAuthors()), w.getSeriesName(),
+                w.getSeriesPosition(), w.getImageUrl(), w.getReleaseYear(), w.getFormats().name(), w.getStatus().name(),
+                w.getOrigin().name(), w.getNote(), w.getCreatedAt(), w.getDecidedAt(), ownedView(owned));
+    }
+
+    static OwnedView ownedView(OwnershipIndex.Owned owned) {
+        return owned == null ? null : new OwnedView(owned.bookIds(), owned.formats());
+    }
+
+    /** WANTED while anyone still waits for an answer, else QUEUED if queued, else DECLINED. */
+    private static Status overall(List<WantEntity> ws) {
+        if (ws.stream().anyMatch(w -> w.getStatus() == Status.WANTED)) {
+            return Status.WANTED;
+        }
+        return ws.stream().anyMatch(w -> w.getStatus() == Status.QUEUED) ? Status.QUEUED : Status.DECLINED;
+    }
+
+    private static List<String> splitAuthors(String authors) {
+        return authors == null || authors.isBlank() ? List.of() : Arrays.stream(authors.split("; ")).toList();
+    }
+
+    private static String cut(String s, int max) {
+        return s == null || s.length() <= max ? s : s.substring(0, max);
+    }
+
+    private BookLoreUser requireAdmin() {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        if (!isAdmin(user)) {
+            throw ApiError.FORBIDDEN.createException("Only admins can do that");
+        }
+        return user;
+    }
+
+    static boolean isAdmin(BookLoreUser user) {
+        return user != null && user.getPermissions() != null && user.getPermissions().isAdmin();
+    }
+}

@@ -1,0 +1,196 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.discover.author'">
+  <div class="author-catalog">
+    <app-provider-notice [source]="page()?.source ?? null" [problem]="problem()" />
+
+    @if (loading() && !page()) {
+      <div class="loading"><p-progressSpinner strokeWidth="4" styleClass="spinner" /><span>{{ t('loading') }}</span></div>
+    }
+
+    @if (page(); as page) {
+      @if (!page.link?.found && !page.author) {
+        <div class="not-found">
+          <p>{{ t('notFound') }}</p>
+          @if (canManage() && localAuthorId() !== null) {
+            <p-button size="small" [outlined]="true" [label]="t('chooseAuthor')" (onClick)="showCandidates()" />
+          }
+        </div>
+      }
+
+      @if (page.author; as author) {
+        @if (showHeader()) {
+          <div class="author-header">
+            @if (author.imageUrl) {
+              <img class="photo" [src]="author.imageUrl" [alt]="author.name" referrerpolicy="no-referrer" />
+            }
+            <div>
+              <h2>{{ author.name }}</h2>
+              @if (page.localAuthorId !== null) {
+                <a [routerLink]="['/author', page.localAuthorId]">{{ t('inYourLibrary') }}</a>
+              }
+              @if (author.bio) {
+                <p class="bio">{{ author.bio }}</p>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="summary">
+          <span class="count">{{ t('youHave', {owned: page.ownedCount, total: page.bookCount}) }}</span>
+          <div class="hide-owned">
+            <p-checkbox [binary]="true" [ngModel]="hideOwned()" (ngModelChange)="hideOwned.set($event)" inputId="authorHideOwned" />
+            <label for="authorHideOwned">{{ t('hideOwned') }}</label>
+          </div>
+          @if (author.url) {
+            <a [href]="author.url" target="_blank" rel="noopener noreferrer" class="external">{{ t('onHardcover') }} <i class="pi pi-external-link"></i></a>
+          }
+          @if (canManage() && localAuthorId() !== null) {
+            <p-button size="small" text [label]="t('wrongAuthor')" (onClick)="showCandidates()" />
+          }
+        </div>
+      }
+
+      @if (candidates(); as list) {
+        <div class="candidates">
+          <h4>{{ t('candidatesTitle') }}</h4>
+          @for (c of list; track c.id) {
+            <div class="candidate">
+              @if (c.imageUrl) {
+                <img [src]="c.imageUrl" [alt]="c.name" referrerpolicy="no-referrer" />
+              }
+              <div class="candidate-info">
+                <strong>{{ c.name }}</strong>
+                <span>{{ t('candidateBooks', {count: c.booksCount ?? 0}) }}@if (c.knownFor.length) { · {{ c.knownFor.join(', ') }}}</span>
+              </div>
+              <p-button size="small" [label]="t('thisOne')" [disabled]="page.link?.catalogId === c.id" (onClick)="choose(c)" />
+            </div>
+          } @empty {
+            <p>{{ t('noCandidates') }}</p>
+          }
+          <p-button size="small" text [label]="t('cancel')" (onClick)="candidates.set(null)" />
+        </div>
+      }
+
+      @if (merged(); as m) {
+        @if (libraryLoading()) {
+          <div class="loading"><p-progressSpinner strokeWidth="4" styleClass="spinner" /><span>{{ t('loadingLibrary') }}</span></div>
+        } @else {
+          @for (group of m.groups; track group.series?.id ?? 'standalone') {
+            <section class="group">
+              <h3>
+                @if (group.series; as s) {
+                  <a [routerLink]="['/discover/series', s.id]">{{ s.name }}</a>
+                  <span class="group-count">{{ t('groupCount', {owned: group.owned, total: group.total}) }}</span>
+                } @else {
+                  {{ t('standalone') }}
+                }
+              </h3>
+              <div class="cover-grid">
+                @for (item of group.items; track trackItem(item)) {
+                  @if (item.kind === 'library') {
+                    <div class="library-cell"><ng-container *ngTemplateOutlet="libraryCard(); context: {$implicit: item.book}" /></div>
+                  } @else {
+                    <app-catalog-cover-card class="fluid" [view]="item.view" [position]="item.position" (changed)="onChanged($event)" />
+                  }
+                }
+              </div>
+            </section>
+          }
+          @if (m.rest.length) {
+            <section class="group">
+              <h3>{{ t('moreInLibrary') }}</h3>
+              <div class="cover-grid">
+                @for (item of m.rest; track trackItem(item)) {
+                  @if (item.kind === 'library') {
+                    <div class="library-cell"><ng-container *ngTemplateOutlet="libraryCard(); context: {$implicit: item.book}" /></div>
+                  }
+                }
+              </div>
+            </section>
+          }
+          @if (m.rarelyRead.length) {
+            <section class="group">
+              <p-button text [icon]="showRarelyRead() ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                        [label]="t('rarelyRead', {count: m.rarelyRead.length})" (onClick)="showRarelyRead.set(!showRarelyRead())" />
+              @if (showRarelyRead()) {
+                <div class="cover-grid">
+                  @for (item of m.rarelyRead; track trackItem(item)) {
+                    @if (item.kind === 'library') {
+                      <div class="library-cell"><ng-container *ngTemplateOutlet="libraryCard(); context: {$implicit: item.book}" /></div>
+                    } @else {
+                      <app-catalog-cover-card class="fluid" [view]="item.view" (changed)="onChanged($event)" />
+                    }
+                  }
+                </div>
+              }
+            </section>
+          }
+          @if (m.collections.length) {
+            <section class="group">
+              <p-button text [icon]="showCollections() ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                        [label]="t('collections', {count: m.collections.length})" (onClick)="showCollections.set(!showCollections())" />
+              @if (showCollections()) {
+                <div class="cover-grid">
+                  @for (item of m.collections; track trackItem(item)) {
+                    @if (item.kind === 'library') {
+                      <div class="library-cell"><ng-container *ngTemplateOutlet="libraryCard(); context: {$implicit: item.book}" /></div>
+                    } @else {
+                      <app-catalog-cover-card class="fluid" [view]="item.view" (changed)="onChanged($event)" />
+                    }
+                  }
+                </div>
+              }
+            </section>
+          }
+        }
+      } @else {
+      @for (group of groups(); track group.series?.id ?? 'standalone') {
+        <section class="group">
+          <h3>
+            @if (group.series; as s) {
+              <a [routerLink]="['/discover/series', s.id]">{{ s.name }}</a>
+              <span class="group-count">{{ t('groupCount', {owned: group.owned, total: group.total}) }}</span>
+            } @else {
+              {{ t('standalone') }}
+            }
+          </h3>
+          <div class="books">
+            @for (b of group.books; track b.book.id) {
+              <app-catalog-book-card [view]="b" [showSeries]="!group.series"
+                                     [position]="positionIn(b, group.series?.id ?? null)"
+                                     (changed)="onChanged($event)" />
+            }
+          </div>
+        </section>
+      }
+
+      @if (page.rarelyRead.length) {
+        <section class="group">
+          <p-button text [icon]="showRarelyRead() ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                    [label]="t('rarelyRead', {count: page.rarelyRead.length})" (onClick)="showRarelyRead.set(!showRarelyRead())" />
+          @if (showRarelyRead()) {
+            <div class="books">
+              @for (b of page.rarelyRead; track b.book.id) {
+                <app-catalog-book-card [view]="b" [showSeries]="true" (changed)="onChanged($event)" />
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (page.collections.length) {
+        <section class="group">
+          <p-button text [icon]="showCollections() ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                    [label]="t('collections', {count: page.collections.length})" (onClick)="showCollections.set(!showCollections())" />
+          @if (showCollections()) {
+            <div class="books">
+              @for (b of page.collections; track b.book.id) {
+                <app-catalog-book-card [view]="b" (changed)="onChanged($event)" />
+              }
+            </div>
+          }
+        </section>
+      }
+      }
+    }
+  </div>
+</ng-container>

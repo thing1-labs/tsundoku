@@ -46,6 +46,7 @@ import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, 
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {AuthorService} from '../../../../author-browser/service/author.service';
 import {Dialog} from '@openng/optimus-ui/dialog';
+import {FixMatchDialogComponent} from '../../../../tsundoku/matching/fix-match-dialog.component';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
@@ -74,7 +75,7 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, Rating, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent]
+  imports: [Button, Rating, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, FixMatchDialogComponent]
 })
 export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly bookService = inject(BookService);
@@ -182,8 +183,9 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       });
     }
 
+    // Tsundoku: the audiobook has its own Listen button, so the Read menu lists text editions only
     const readableAlternatives = book.alternativeFormats?.filter(f =>
-      f.bookType && ['PDF', 'EPUB', 'FB2', 'MOBI', 'AZW3', 'CBX', 'AUDIOBOOK'].includes(f.bookType)
+      f.bookType && ['PDF', 'EPUB', 'FB2', 'MOBI', 'AZW3', 'CBX'].includes(f.bookType)
     ) ?? [];
     const uniqueAltTypes = [...new Set(readableAlternatives.map(f => f.bookType))];
 
@@ -229,8 +231,10 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
 
     const items: MenuItem[] = [];
 
-    if (book.alternativeFormats?.length) {
-      book.alternativeFormats.forEach(format => {
+    // Tsundoku: when the book also has a text edition, the audiobook's download lives on the Listen button
+    const formats = (book.alternativeFormats ?? []).filter(f => !(f.bookType === 'AUDIOBOOK' && this.hasTextEdition(book)));
+    if (formats.length) {
+      formats.forEach(format => {
         items.push({
           label: `${format.bookType ?? 'File'} · ${this.formatFileSize(format)}`,
           icon: this.getFileIcon(format.bookType ?? null),
@@ -239,7 +243,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       });
     }
 
-    if (book.alternativeFormats?.length && book.supplementaryFiles?.length) {
+    if (formats.length && book.supplementaryFiles?.length) {
       items.push({separator: true});
     }
 
@@ -256,6 +260,20 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     }
 
     return items;
+  });
+  /** Tsundoku: the Listen button's dropdown (download the audiobook). */
+  readonly listenMenuItems = computed<MenuItem[]>(() => {
+    const book = this.currentBook();
+    const user = this.userState();
+    const audio = book ? this.audiobookFile(book) : null;
+    if (!book || !audio || !user || !(user.permissions.canDownload || user.permissions.admin)) {
+      return [];
+    }
+    return [{
+      label: this.t.translate('tsundoku.bookPage.downloadAudiobook', {size: this.formatFileSize(audio)}),
+      icon: 'pi pi-download',
+      command: () => audio.id === book.primaryFile?.id ? this.download(book) : this.downloadAdditionalFile(book, audio.id)
+    }];
   });
   readonly otherItems = computed<MenuItem[]>(() => {
     const book = this.currentBook();
@@ -286,6 +304,15 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
         command: () => {
           this.bookService.togglePhysicalFlag(book.id, !isPhysical).subscribe();
         }
+      });
+    }
+
+    // Tsundoku: Fix Match, like Plex
+    if (permissions.canEditMetadata || permissions.admin) {
+      items.push({
+        label: this.t.translate('tsundoku.fixMatch.menu'),
+        icon: 'pi pi-arrow-right-arrow-left',
+        command: () => this.showFixMatch.set(true),
       });
     }
 
@@ -467,6 +494,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   isEditingDateFinished = false;
   editDateFinished: Date | null = null;
   showDetachDialog = false;
+  protected readonly showFixMatch = signal(false);
   detachCopyMetadata = true;
   private detachBookId = 0;
   private detachFileId = 0;
@@ -516,8 +544,46 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     return [ReadStatus.READING, ReadStatus.PAUSED, ReadStatus.RE_READING].includes(this.selectedReadStatus);
   }
 
+  // ---- Tsundoku: separate Read and Listen buttons for books with both editions ----
+
+  private static readonly TEXT_TYPES = ['PDF', 'EPUB', 'FB2', 'MOBI', 'AZW3', 'CBX'];
+
+  /** The book's audiobook file, primary or alternative. */
+  audiobookFile(book: Book): BookFile | null {
+    if (book.primaryFile?.bookType === 'AUDIOBOOK') {
+      return book.primaryFile;
+    }
+    return book.alternativeFormats?.find(f => f.bookType === 'AUDIOBOOK') ?? null;
+  }
+
+  hasTextEdition(book: Book): boolean {
+    const isText = (type?: string | null) => !!type && MetadataViewerComponent.TEXT_TYPES.includes(type);
+    return isText(book.primaryFile?.bookType) || (book.alternativeFormats ?? []).some(f => isText(f.bookType));
+  }
+
+  /** Read opens the primary file, or the first text edition when the primary file is the audiobook. */
+  readTextEdition(book: Book): void {
+    if (book.primaryFile?.bookType !== 'AUDIOBOOK') {
+      this.readBook(book);
+      return;
+    }
+    const text = book.alternativeFormats?.find(f => f.bookType && MetadataViewerComponent.TEXT_TYPES.includes(f.bookType));
+    this.readBook(book, text ? {bookType: text.bookType} : undefined);
+  }
+
+  listen(book: Book): void {
+    this.readBook(book, {bookType: 'AUDIOBOOK'});
+  }
+
+  getListenButtonLabel(book: Book): string {
+    const pct = book.audiobookProgress?.percentage ?? 0;
+    return pct > 0 && pct < 100
+      ? this.t.translate('tsundoku.bookPage.continueListening')
+      : this.t.translate('tsundoku.bookPage.listen');
+  }
+
   getReadButtonLabel(book: Book): string {
-    const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK';
+    const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK' && !this.hasTextEdition(book);
     if (this.isInProgressStatus()) {
       return isAudiobook ? this.t.translate('metadata.viewer.continueBtn') : this.t.translate('metadata.viewer.continueReadingBtn');
     }
@@ -525,7 +591,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   getReadButtonIcon(book: Book): string {
-    const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK';
+    const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK' && !this.hasTextEdition(book);
     return (isAudiobook || this.isInProgressStatus()) ? 'pi pi-play' : 'pi pi-book';
   }
 

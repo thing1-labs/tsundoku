@@ -3,6 +3,7 @@ package org.booklore.service.watcher;
 import org.booklore.exception.ApiError;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.LibraryEntity;
+import org.booklore.tsundoku.library.IgnoredPaths;
 import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.dto.settings.LibraryFile;
 import org.booklore.model.enums.BookFileExtension;
@@ -168,6 +169,16 @@ public class LibraryFileEventProcessor implements SmartLifecycle {
 
         if (library.getLibraryPaths().stream().noneMatch(lp -> path.startsWith(lp.getPath()))) {
             log.warn("[SKIP] Path outside of library: '{}'", path);
+            return;
+        }
+
+        // Tsundoku: new files under hidden folders (Calibre's .caltrash) or under a .ignore folder
+        // are skipped, as a full scan does. Deletes still go through.
+        if (event.eventKind() == StandardWatchEventKinds.ENTRY_CREATE
+                && library.getLibraryPaths().stream()
+                        .filter(lp -> path.startsWith(lp.getPath()))
+                        .anyMatch(lp -> IgnoredPaths.isIgnored(Path.of(lp.getPath()), path))) {
+            log.debug("[SKIP] Hidden or ignored location: '{}'", path);
             return;
         }
 

@@ -16,7 +16,8 @@ test.describe('login and book browser smoke', () => {
     await page.getByRole('button', {name: /sign in/i}).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole('button', {name: /create library/i})).toBeVisible();
+    // TSUNDOKU: the button reads "Create Your Library" now
+    await expect(page.getByRole('button', {name: /create (your )?library/i})).toBeVisible();
   });
 
   test('authenticated users can open the all books browser', async ({page}) => {
@@ -27,8 +28,9 @@ test.describe('login and book browser smoke', () => {
     await page.goto('/all-books');
 
     await expect(page).toHaveURL(/\/all-books$/);
-    await expect(page.getByText('The Mock EPUB')).toBeVisible();
-    await expect(page.getByText('The Mock Comic')).toBeVisible();
+    // TSUNDOKU: the title shows on the placeholder cover too; the card's title attribute is unique
+    await expect(page.getByTitle('The Mock EPUB')).toBeVisible();
+    await expect(page.getByTitle('The Mock Comic')).toBeVisible();
     await expect(page.locator('input[placeholder]')).toBeVisible();
   });
 });

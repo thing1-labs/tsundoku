@@ -7,6 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.booklore.model.dto.AudiobookMetadata;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.service.reader.FfprobeService;
+import org.booklore.tsundoku.matching.AudiobookSeries;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
 import org.jaudiotagger.audio.AudioHeader;
@@ -157,7 +158,9 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 }
             }
 
-            return builder.build();
+            // TSUNDOKU: series, title and Audible id from SERIES/PART/AUDIBLE_ASIN tags, the title or the
+            // folders; the track number above is not a series number (hl-67n.33)
+            return AudiobookSeries.apply(builder.build(), tag, audioFile, ffprobeService.getFfprobeBinary());
 
         } catch (Exception e) {
             log.error("Failed to read metadata from audio file {}: {}", audioFile.getName(), e.getMessage(), e);

@@ -61,7 +61,7 @@ public class BookDownloadService {
             if (primaryFile == null) {
                 throw ApiError.FAILED_TO_DOWNLOAD_FILE.createException(bookId);
             }
-            Path libraryRoot = Path.of(bookEntity.getLibraryPath().getPath());
+            Path libraryRoot = Path.of(primaryFile.getEffectiveLibraryPath().getPath());
             Path file = FileUtils.requirePathWithinBase(primaryFile.getFullFilePath(), libraryRoot);
 
             if (!Files.exists(file)) {
@@ -90,7 +90,7 @@ public class BookDownloadService {
                 throw ApiError.FILE_NOT_FOUND.createException(fileId);
             }
 
-            Path libraryRoot = Path.of(bookFileEntity.getBook().getLibraryPath().getPath());
+            Path libraryRoot = Path.of(bookFileEntity.getEffectiveLibraryPath().getPath());
             Path file = FileUtils.requirePathWithinBase(bookFileEntity.getFullFilePath(), libraryRoot);
 
             if (!Files.exists(file)) {
@@ -160,12 +160,11 @@ public class BookDownloadService {
             throw ApiError.FILE_NOT_FOUND.createException(bookId);
         }
 
-        Path libraryRoot = Path.of(bookEntity.getLibraryPath().getPath());
-
         // If only one file and it's not folder-based, download it directly
         if (allFiles.size() == 1) {
             BookFileEntity singleFile = allFiles.getFirst();
-            Path filePath = FileUtils.requirePathWithinBase(singleFile.getFullFilePath(), libraryRoot);
+            // Tsundoku: check each file against its own library folder
+            Path filePath = FileUtils.requirePathWithinBase(singleFile.getFullFilePath(), Path.of(singleFile.getEffectiveLibraryPath().getPath()));
 
             if (!Files.exists(filePath)) {
                 throw ApiError.FAILED_TO_DOWNLOAD_FILE.createException(bookId);
@@ -181,7 +180,7 @@ public class BookDownloadService {
         List<ZipSource> sources = allFiles.stream()
                 .sorted(Comparator.comparing(BookFileEntity::getFileName))
                 .map(f -> new ZipSource(
-                        FileUtils.requirePathWithinBase(f.getFullFilePath(), libraryRoot),
+                        FileUtils.requirePathWithinBase(f.getFullFilePath(), Path.of(f.getEffectiveLibraryPath().getPath())),
                         f.getFileName(),
                         f.isFolderBased()))
                 .toList();
@@ -265,7 +264,7 @@ public class BookDownloadService {
         int compressionPercentage = koboSettings.getConversionImageCompressionPercentage();
         Path tempDir = null;
         try {
-            Path libraryRoot = Path.of(bookEntity.getLibraryPath().getPath());
+            Path libraryRoot = Path.of(primaryFile.getEffectiveLibraryPath().getPath());
             Path normalizedInputPath = FileUtils.requirePathWithinBase(primaryFile.getFullFilePath(), libraryRoot);
             File inputFile = normalizedInputPath.toFile();
             File fileToSend = inputFile;

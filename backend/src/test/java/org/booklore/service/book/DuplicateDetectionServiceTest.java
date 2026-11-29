@@ -501,6 +501,46 @@ class DuplicateDetectionServiceTest {
             assertThat(result).isEmpty();
         }
 
+        // TSUNDOKU (hl-67n.24): a combined book's primary file can live in another folder of the library
+        @Test
+        void aPrimaryFileInAnotherLibraryFolderIsComparedWithinThatFolder() {
+            LibraryPathEntity ebooks = LibraryPathEntity.builder().id(10L).build();
+            LibraryPathEntity audiobooks = LibraryPathEntity.builder().id(20L).build();
+
+            BookEntity combined = createBook(BookFileType.AUDIOBOOK, "Book", "Author");
+            combined.setLibraryPath(ebooks);
+            BookFileEntity audio = combined.getBookFiles().stream().toList().getFirst();
+            audio.setLibraryPath(audiobooks);
+            audio.setFileSubPath("Author/Book");
+
+            BookEntity otherEbook = createBook(BookFileType.EPUB, "Other", "Someone");
+            otherEbook.setLibraryPath(ebooks);
+            otherEbook.getBookFiles().stream().toList().getFirst().setFileSubPath("Author/Book");
+            stubBooks(combined, otherEbook);
+
+            assertThat(service.findDuplicates(onlyDirectory())).isEmpty();
+        }
+
+        @Test
+        void aPrimaryFileInAnotherLibraryFolderStillMatchesBooksInThatFolder() {
+            LibraryPathEntity ebooks = LibraryPathEntity.builder().id(10L).build();
+            LibraryPathEntity audiobooks = LibraryPathEntity.builder().id(20L).build();
+
+            BookEntity combined = createBook(BookFileType.AUDIOBOOK, "Book", "Author");
+            combined.setLibraryPath(ebooks);
+            BookFileEntity audio = combined.getBookFiles().stream().toList().getFirst();
+            audio.setLibraryPath(audiobooks);
+            audio.setFileSubPath("Author/Book");
+
+            BookEntity audioCopy = createBook(BookFileType.AUDIOBOOK, "Book", "Author");
+            audioCopy.setLibraryPath(audiobooks);
+            audioCopy.getBookFiles().stream().toList().getFirst().setFileSubPath("Author/Book");
+            stubBooks(combined, audioCopy);
+
+            assertThat(service.findDuplicates(onlyDirectory())).singleElement()
+                    .satisfies(g -> assertThat(g.matchReason()).isEqualTo("DIRECTORY"));
+        }
+
         @Test
         void doesNotGroupBooksFromDifferentLibraryPaths() {
             LibraryPathEntity path1 = LibraryPathEntity.builder().id(10L).build();

@@ -1,5 +1,6 @@
-import {ChangeDetectionStrategy, computed, Component, DestroyRef, effect, inject, input, linkedSignal, output, untracked} from '@angular/core';
+import {ChangeDetectionStrategy, computed, Component, DestroyRef, effect, inject, input, linkedSignal, output, signal, untracked} from '@angular/core';
 import {UpperCasePipe} from '@angular/common';
+import {FileDetailsComponent} from '../../../../../tsundoku/files/file-details.component';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {injectInfiniteQuery, injectQuery} from '@tanstack/angular-query';
 import {Book, FileInfo} from '../../../../../book/model/book.model';
@@ -88,7 +89,8 @@ const ROW_SIZE = 24;
     Tooltip,
     UpperCasePipe,
     TranslocoDirective,
-    CoverComponent
+    CoverComponent,
+    FileDetailsComponent
   ],
   templateUrl: './metadata-tabs.component.html',
   styleUrl: './metadata-tabs.component.scss'
@@ -125,6 +127,16 @@ export class MetadataTabsComponent {
   private readonly similarEnabled = computed(() => this.appSettingsService.appSettings()?.similarBookRecommendation ?? false);
 
   readonly supportsDualCovers = computed(() => this.bookMetadataManageService.supportsDualCovers(this.book()));
+  // Tsundoku: files whose details (full path, size, ...) are open
+  protected readonly expandedFiles = signal<ReadonlySet<number>>(new Set());
+
+  protected toggleFileDetails(fileId: number | undefined): void {
+    if (fileId === undefined) return;
+    const next = new Set(this.expandedFiles());
+    if (!next.delete(fileId)) next.add(fileId);
+    this.expandedFiles.set(next);
+  }
+
   readonly fileState = computed(() => {
     const book = this.book();
     const contentFileCount = (book.primaryFile ? 1 : 0) + (book.alternativeFormats?.length ?? 0);

@@ -22,6 +22,8 @@ import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.audit.AuditService;
 import org.booklore.service.metadata.DuckDuckGoCoverService;
 import org.booklore.service.metadata.parser.AuthorParser;
+import org.booklore.tsundoku.authors.HardcoverAuthorParser;
+import org.booklore.tsundoku.authors.LinkedAuthors;
 import org.booklore.util.FileService;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -56,6 +58,9 @@ public class AuthorMetadataService {
 
     private final AuthorRepository authorRepository;
     private final Map<AuthorMetadataSource, AuthorParser> authorParserMap;
+    // Tsundoku: Hardcover as an author source, and the Hardcover link shown as "matched"
+    private final HardcoverAuthorParser hardcoverAuthorParser;
+    private final LinkedAuthors linkedAuthors;
     private final AuditService auditService;
     private final FileService fileService;
     private final DuckDuckGoCoverService duckDuckGoCoverService;
@@ -74,6 +79,7 @@ public class AuthorMetadataService {
             results = authorRepository.findAllWithBookCountByLibraryIds(libraryIds);
         }
         List<AuthorSummary> summaries = new ArrayList<>();
+        Map<Long, String> hardcoverIds = linkedAuthors.hardcoverIds(results.stream().map(r -> ((AuthorEntity) r[0]).getId()).toList());
         for (Object[] row : results) {
             AuthorEntity author = (AuthorEntity) row[0];
             long bookCount = (Long) row[1];
@@ -83,6 +89,7 @@ public class AuthorMetadataService {
                     .asin(author.getAsin())
                     .bookCount((int) bookCount)
                     .hasPhoto(Files.exists(Paths.get(fileService.getAuthorThumbnailFile(author.getId()))))
+                    .hardcoverId(hardcoverIds.get(author.getId()))
                     .build());
         }
         return summaries;
@@ -121,6 +128,9 @@ public class AuthorMetadataService {
 
         applyMetadataResult(author, result);
         authorRepository.save(author);
+        if (result.getSource() == AuthorMetadataSource.HARDCOVER) {
+            hardcoverAuthorParser.remember(authorId, result);
+        }
 
         if (!author.isPhotoLocked() && result.getImageUrl() != null && !result.getImageUrl().isBlank()) {
             fileService.createAuthorThumbnailFromUrl(author.getId(), result.getImageUrl());
@@ -137,8 +147,10 @@ public class AuthorMetadataService {
         AuthorEntity author = authorRepository.findById(authorId)
                 .orElseThrow(() -> ApiError.AUTHOR_NOT_FOUND.createException(authorId));
 
+        // Tsundoku: Hardcover by the author's library link (as the "All Books" tab), then name searches.
+        AuthorSearchResult fromHardcover = hardcoverAuthorParser.matchLibraryAuthor(authorId).orElse(null);
         for (AuthorParser provider : authorParserMap.values()) {
-            AuthorSearchResult result = provider.quickSearch(author.getName(), region);
+            AuthorSearchResult result = provider == hardcoverAuthorParser ? fromHardcover : provider.quickSearch(author.getName(), region);
             if (result != null) {
                 applyMetadataResult(author, result);
                 authorRepository.save(author);
@@ -168,6 +180,7 @@ public class AuthorMetadataService {
                                     .id(details.getId())
                                     .name(details.getName())
                                     .asin(details.getAsin())
+                                    .hardcoverId(details.getHardcoverId())
                                     .hasPhoto(Files.exists(Paths.get(fileService.getAuthorThumbnailFile(authorId))))
                                     .build();
                         })
@@ -367,7 +380,7 @@ public class AuthorMetadataService {
         if (!author.isDescriptionLocked()) {
             author.setDescription(result.getDescription());
         }
-        if (!author.isAsinLocked()) {
+        if (!author.isAsinLocked() && result.getSource() != AuthorMetadataSource.HARDCOVER) {
             author.setAsin(result.getAsin());
         }
     }
@@ -382,6 +395,7 @@ public class AuthorMetadataService {
                 .descriptionLocked(author.isDescriptionLocked())
                 .asinLocked(author.isAsinLocked())
                 .photoLocked(author.isPhotoLocked())
+                .hardcoverId(linkedAuthors.hardcoverId(author.getId()))
                 .build();
     }
 }

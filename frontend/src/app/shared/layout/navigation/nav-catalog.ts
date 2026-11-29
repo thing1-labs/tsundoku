@@ -88,6 +88,19 @@ const HOME_PAGE_DEFINITIONS: readonly PageDefinition[] = [
     routerLink: ['/authors'],
     type: 'authors',
   },
+  // Tsundoku F2/F3
+  {
+    id: 'discover',
+    labelKey: 'layout.menu.discover',
+    icon: 'compass',
+    routerLink: ['/discover'],
+  },
+  {
+    id: 'wanted',
+    labelKey: 'layout.menu.wanted',
+    icon: 'bookmark-plus',
+    routerLink: ['/wanted'],
+  },
   {
     id: 'notebook',
     labelKey: 'layout.menu.notebook',

@@ -134,7 +134,11 @@ public class BookMetadataUpdater {
             log.warn("Failed to calculate metadata match score for book ID {}: {}", bookId, e.getMessage());
         }
 
-        if (appProperties.isLocalStorage() && primaryFile != null && bookType != null && ((writeToFile.isAnyFormatEnabled() && hasValueChangesForFileWrite) || hasUpdatedThumbnail)) {
+        // TSUNDOKU: a read-only library gets no file write at all, instead of a rewrite prepared
+        // and then refused (hl-67n.32)
+        boolean libraryWritable = primaryFile == null || !appProperties.isLocalStorage()
+                || org.booklore.tsundoku.library.WritableFiles.canWrite(bookEntity.getFullFilePath());
+        if (appProperties.isLocalStorage() && primaryFile != null && libraryWritable && bookType != null && ((writeToFile.isAnyFormatEnabled() && hasValueChangesForFileWrite) || hasUpdatedThumbnail)) {
             metadataWriterFactory.getWriter(bookType).ifPresent(writer -> {
                 try {
                     File file = bookEntity.getFullFilePath().toFile();
@@ -164,7 +168,7 @@ public class BookMetadataUpdater {
             });
         }
 
-        if (sidecarMetadataWriter.isWriteOnUpdateEnabled()) {
+        if (sidecarMetadataWriter.isWriteOnUpdateEnabled() && libraryWritable) { // TSUNDOKU: sidecar sits next to the file (hl-67n.32)
             try {
                 sidecarMetadataWriter.writeSidecarMetadata(bookEntity);
             } catch (Exception e) {

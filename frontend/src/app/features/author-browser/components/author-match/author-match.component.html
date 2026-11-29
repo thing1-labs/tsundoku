@@ -77,7 +77,11 @@
             </div>
             <div class="result-info">
               <h4 class="result-name">{{ result.name }}</h4>
-              <span class="result-asin">ASIN: {{ result.asin }}</span>
+              @if (result.source === 'HARDCOVER') {
+                <span class="result-asin">{{ 'tsundoku.authors.fromHardcover' | transloco }}</span>
+              } @else {
+                <span class="result-asin">ASIN: {{ result.asin }}</span>
+              }
               @if (result.description) {
                 <p class="result-description">{{ result.description }}</p>
               }

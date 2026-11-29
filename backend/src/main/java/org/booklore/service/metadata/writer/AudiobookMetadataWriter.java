@@ -8,6 +8,7 @@ import org.booklore.model.dto.settings.MetadataPersistenceSettings;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.tsundoku.library.ImagePixels;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
 import org.jaudiotagger.tag.FieldKey;
@@ -20,6 +21,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -146,22 +148,40 @@ public class AudiobookMetadataWriter implements MetadataWriter {
             String filename = "cover" + extension;
             Path coverPath = folderPath.resolve(filename);
 
-            deleteExistingCovers(folderPath);
+            // TSUNDOKU: upstream deleted every cover.* and folder.* here before writing, so the
+            // user's own folder art was lost, even when it was better than ours (hl-67n.42).
+            // folder.* is never touched; an existing image with at least as many pixels is kept.
+            long newPixels = ImagePixels.of(coverData);
+            for (String name : COVER_NAMES) {
+                Path existing = folderPath.resolve(name);
+                if (Files.isRegularFile(existing) && ImagePixels.of(existing) >= newPixels) {
+                    log.info("Kept the existing {} in {}: at least as sharp as the new cover", name, folderPath);
+                    return;
+                }
+            }
 
-            Files.write(coverPath, coverData);
+            Path temp = Files.createTempFile(folderPath, ".cover-", extension);
+            try {
+                Files.write(temp, coverData);
+                Files.move(temp, coverPath, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+            // the other cover.* names would show players an older, smaller cover
+            for (String name : REPLACED_COVER_NAMES) {
+                if (!name.equals(filename)) {
+                    Files.deleteIfExists(folderPath.resolve(name));
+                }
+            }
             log.info("Cover image saved to folder: {}", coverPath);
         } catch (IOException e) {
             log.warn("Failed to save cover to folder {}: {}", folderPath, e.getMessage());
         }
     }
 
-    private void deleteExistingCovers(Path folderPath) throws IOException {
-        String[] coverNames = {"cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png"};
-        for (String name : coverNames) {
-            Path existing = folderPath.resolve(name);
-            Files.deleteIfExists(existing);
-        }
-    }
+    // TSUNDOKU (hl-67n.42): what saveCoverToFolder compares against, and the names it may replace
+    private static final List<String> COVER_NAMES = List.of("cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png");
+    private static final List<String> REPLACED_COVER_NAMES = List.of("cover.jpg", "cover.jpeg", "cover.png");
 
     private String detectImageExtension(byte[] data) {
         if (data.length > 3 && data[0] == (byte) 0x89 && data[1] == (byte) 0x50 && data[2] == (byte) 0x4E && data[3] == (byte) 0x47) {

@@ -70,7 +70,11 @@ describe('AuthService', () => {
     request.flush({ accessToken: 'access', refreshToken: 'refresh', isDefaultPassword: false });
 
     expect(service.getInternalAccessToken()).toBe('access');
-    expect(service.getInternalRefreshToken()).toBe('refresh');
+    // Tsundoku hl-67n.14: the refresh token is an HttpOnly cookie; only a session marker is kept
+    expect(service.getInternalRefreshToken()).toBeTruthy();
+    expect(localStorage.getItem('refreshToken_Internal')).toBeNull();
+    expect(request.request.headers.get('X-Tsundoku-Session')).toBe('cookie');
+    expect(request.request.withCredentials).toBe(true);
     expect(service.token()).toBe('access');
     expect(rxStompService.updateConfig).toHaveBeenCalledOnce();
     expect(rxStompService.activate).toHaveBeenCalledOnce();
@@ -87,7 +91,52 @@ describe('AuthService', () => {
     request.flush({ accessToken: 'new-access', refreshToken: 'new-refresh' });
 
     expect(service.getInternalAccessToken()).toBe('new-access');
-    expect(service.getInternalRefreshToken()).toBe('new-refresh');
+    expect(service.getInternalRefreshToken()).toBeTruthy(); // Tsundoku hl-67n.14: cookie session marker
+    expect(localStorage.getItem('refreshToken_Internal')).toBeNull();
+  });
+
+  // Tsundoku hl-67n.14: links carry a media-only token, renewed together with the API token
+  it('keeps the media token from a refresh and drops it when a response has none', () => {
+    localStorage.setItem('refreshToken_Internal', 'refresh-token');
+
+    service.refreshInternalSession().subscribe();
+    httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/auth/refresh`)
+      .flush({ accessToken: 'new-access', refreshToken: 'new-refresh', mediaToken: 'media-1' });
+
+    expect(service.getMediaToken()).toBe('media-1');
+    expect(service.getMediaToken()).not.toBe(service.getInternalAccessToken());
+
+    service.saveInternalTokens('a', 'r');
+    expect(service.getMediaToken()).toBeNull();
+  });
+
+  // Tsundoku hl-67n.14: a cookie session sends no token from the page
+  it('refreshes a cookie session with an empty body and credentials', () => {
+    localStorage.setItem('session_Internal', 'marker-1');
+
+    service.refreshInternalSession().subscribe();
+    const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/auth/refresh`);
+    expect(request.request.body).toEqual({});
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.headers.get('X-Tsundoku-Session')).toBe('cookie');
+    request.flush({ accessToken: 'new-access', mediaToken: 'media-2' });
+
+    expect(service.getInternalAccessToken()).toBe('new-access');
+    expect(service.getInternalRefreshToken()).toBe('marker-1');
+    expect(Object.values(localStorage).join(' ')).not.toContain('refresh-');
+  });
+
+  it('logs a cookie session out with an empty body so the server clears the cookie', () => {
+    localStorage.setItem('session_Internal', 'marker-1');
+    localStorage.setItem('accessToken_Internal', 'access');
+
+    service.logout();
+    const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/auth/logout`);
+    expect(request.request.body).toEqual({});
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ logoutUrl: null });
+
+    expect(service.getInternalRefreshToken()).toBeNull();
   });
 
   it('fails refresh when the backend does not return a complete token pair', async () => {
@@ -96,7 +145,7 @@ describe('AuthService', () => {
     const refresh = firstValueFrom(service.refreshInternalSession());
 
     const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/auth/refresh`);
-    request.flush({ accessToken: 'new-access', refreshToken: '' });
+    request.flush({ accessToken: '', refreshToken: 'new-refresh' }); // Tsundoku hl-67n.14: only the access token must be in the body
 
     await expect(refresh).rejects.toThrow('Authentication response did not include a complete token pair');
     expect(service.getInternalAccessToken()).toBeNull();
@@ -133,7 +182,8 @@ describe('AuthService', () => {
 
     await expect(accessToken).resolves.toBe('new-access');
     expect(service.getInternalAccessToken()).toBe('new-access');
-    expect(service.getInternalRefreshToken()).toBe('new-refresh');
+    expect(service.getInternalRefreshToken()).toBeTruthy(); // Tsundoku hl-67n.14: cookie session marker
+    expect(localStorage.getItem('refreshToken_Internal')).toBeNull();
   });
 
   it('refreshes an expired session before reporting authentication', async () => {
@@ -149,7 +199,8 @@ describe('AuthService', () => {
 
     await expect(authenticated).resolves.toBe(true);
     expect(service.getInternalAccessToken()).toBe('new-access');
-    expect(service.getInternalRefreshToken()).toBe('new-refresh');
+    expect(service.getInternalRefreshToken()).toBeTruthy(); // Tsundoku hl-67n.14: cookie session marker
+    expect(localStorage.getItem('refreshToken_Internal')).toBeNull();
     expect(rxStompService.updateConfig).toHaveBeenCalledOnce();
     expect(rxStompService.activate).toHaveBeenCalledOnce();
   });
@@ -168,7 +219,8 @@ describe('AuthService', () => {
       { accessToken: 'new-access', refreshToken: 'new-refresh' },
     ]);
     expect(service.getInternalAccessToken()).toBe('new-access');
-    expect(service.getInternalRefreshToken()).toBe('new-refresh');
+    expect(service.getInternalRefreshToken()).toBeTruthy(); // Tsundoku hl-67n.14: cookie session marker
+    expect(localStorage.getItem('refreshToken_Internal')).toBeNull();
   });
 
   it('does not restore tokens or websocket state when a refresh resolves after logout', async () => {
@@ -212,7 +264,7 @@ describe('AuthService', () => {
 
     await expect(accessToken).resolves.toBe('current-access');
     expect(service.getInternalAccessToken()).toBe('current-access');
-    expect(service.getInternalRefreshToken()).toBe('current-refresh');
+    expect(service.getInternalRefreshToken()).not.toBe('old-refresh'); // Tsundoku hl-67n.14: the new login's session
     expect(rxStompService.deactivate).not.toHaveBeenCalled();
   });
 
@@ -240,7 +292,7 @@ describe('AuthService', () => {
     const authenticated = firstValueFrom(service.ensureAuthenticated());
 
     const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/auth/refresh`);
-    request.flush({ accessToken: 'new-access', refreshToken: '' });
+    request.flush({ accessToken: '', refreshToken: 'new-refresh' }); // Tsundoku hl-67n.14: only the access token must be in the body
 
     await expect(authenticated).resolves.toBe(false);
     expect(service.getInternalAccessToken()).toBeNull();

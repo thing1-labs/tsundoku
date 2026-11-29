@@ -10,15 +10,17 @@ describe('FileDownloadService', () => {
   const apiUrl = `${API_CONFIG.BASE_URL}/api/v1/books/1/download`;
   let service: FileDownloadService;
   let ensureAccessToken: ReturnType<typeof vi.fn>;
+  let getMediaToken: ReturnType<typeof vi.fn>; // Tsundoku hl-67n.14: the link carries the media token
 
   beforeEach(() => {
-    ensureAccessToken = vi.fn().mockReturnValue(of('tok'));
+    ensureAccessToken = vi.fn().mockReturnValue(of('api-token'));
+    getMediaToken = vi.fn().mockReturnValue('tok');
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         FileDownloadService,
-        {provide: AuthService, useValue: {ensureAccessToken}},
+        {provide: AuthService, useValue: {ensureAccessToken, getMediaToken}},
       ]
     });
 
@@ -57,7 +59,7 @@ describe('FileDownloadService', () => {
   });
 
   it('url-encodes the token', () => {
-    ensureAccessToken.mockReturnValue(of('a b/c+d'));
+    getMediaToken.mockReturnValue('a b/c+d');
     const {anchor} = stubAnchor();
 
     service.downloadFile(apiUrl, 'book.epub');

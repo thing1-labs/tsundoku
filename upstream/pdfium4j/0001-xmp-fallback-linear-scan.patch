@@ -1,0 +1,138 @@
+diff --git a/src/main/java/org/grimmory/pdfium4j/internal/PdfDocumentXmp.java b/src/main/java/org/grimmory/pdfium4j/internal/PdfDocumentXmp.java
+index e1f7360..ab952b6 100644
+--- a/src/main/java/org/grimmory/pdfium4j/internal/PdfDocumentXmp.java
++++ b/src/main/java/org/grimmory/pdfium4j/internal/PdfDocumentXmp.java
+@@ -68,23 +68,24 @@ public final class PdfDocumentXmp {
+   public static byte[] extractXmpFromSegment(MemorySegment pdf) {
+     long searchFrom = 0;
+     byte[] bestFound = EMPTY_BYTE_ARRAY;
++    Searches searches = new Searches();
+ 
+     try {
+       while (searchFrom < pdf.byteSize()) {
+-        long next = findEarliestBlockStart(pdf, searchFrom);
++        long next = findEarliestBlockStart(pdf, searchFrom, searches);
+         if (next < 0) break;
+ 
+         byte[] currentBlock;
+         long jump;
+ 
+         if (matches(pdf, next, XMP_START)) {
+-          currentBlock = extractXpacketAt(pdf, next);
++          currentBlock = extractXpacketAt(pdf, next, searches);
+           jump = XMP_START.length;
+         } else if (matches(pdf, next, XMPMETA_START)) {
+-          currentBlock = extractBlock(pdf, XMPMETA_START, XMPMETA_END, next);
++          currentBlock = extractBlock(pdf, XMPMETA_START, XMPMETA_END, next, searches);
+           jump = XMPMETA_START.length;
+         } else {
+-          currentBlock = extractBlock(pdf, RDF_START, RDF_END, next);
++          currentBlock = extractBlock(pdf, RDF_START, RDF_END, next, searches);
+           jump = RDF_START.length;
+         }
+ 
+@@ -99,10 +100,10 @@ public final class PdfDocumentXmp {
+     return bestFound;
+   }
+ 
+-  private static long findEarliestBlockStart(MemorySegment pdf, long searchFrom) {
+-    long nextXpacket = indexOf(pdf, XMP_START, searchFrom);
+-    long nextXmpmeta = indexOf(pdf, XMPMETA_START, searchFrom);
+-    long nextRdf = indexOf(pdf, RDF_START, searchFrom);
++  private static long findEarliestBlockStart(MemorySegment pdf, long searchFrom, Searches searches) {
++    long nextXpacket = searches.indexOf(pdf, XMP_START, searchFrom);
++    long nextXmpmeta = searches.indexOf(pdf, XMPMETA_START, searchFrom);
++    long nextRdf = searches.indexOf(pdf, RDF_START, searchFrom);
+ 
+     long next = -1;
+     if (nextXpacket >= 0) next = nextXpacket;
+@@ -119,12 +120,12 @@ public final class PdfDocumentXmp {
+     return s.contains("<rdf:Description") || s.contains(":Description");
+   }
+ 
+-  private static byte[] extractXpacketAt(MemorySegment pdf, long start) {
++  private static byte[] extractXpacketAt(MemorySegment pdf, long start, Searches searches) {
+     long afterStart = start + XMP_START.length;
+-    long end = indexOf(pdf, XMP_END, afterStart);
++    long end = searches.indexOf(pdf, XMP_END, afterStart);
+ 
+     if (end >= 0) {
+-      long term = indexOf(pdf, XMP_TERM, end + XMP_END.length);
++      long term = searches.indexOf(pdf, XMP_TERM, end + XMP_END.length);
+       if (term >= 0) {
+         return pdf.asSlice(start, term + XMP_TERM.length - start).toArray(JAVA_BYTE);
+       }
+@@ -133,9 +134,9 @@ public final class PdfDocumentXmp {
+   }
+ 
+   private static byte[] extractBlock(
+-      MemorySegment segment, byte[] startPattern, byte[] endPattern, long start) {
++      MemorySegment segment, byte[] startPattern, byte[] endPattern, long start, Searches searches) {
+     long afterStart = start + startPattern.length;
+-    long end = indexOf(segment, endPattern, afterStart);
++    long end = searches.indexOf(segment, endPattern, afterStart);
+ 
+     // Skip unclosed blocks: if another start appears before an end, it's likely
+     // a corrupted or partially rewritten stream.
+@@ -148,15 +149,58 @@ public final class PdfDocumentXmp {
+     return segment.asSlice(start, sliceLength).toArray(JAVA_BYTE);
+   }
+ 
++  /**
++   * Copies the segment into a heap array block by block (starting small, growing to
++   * 1 MiB) and searches the array. Reading one byte at a time through {@code MemorySegment.get} is
++   * cheap in isolation but very slow inside the app, where many segment kinds share the call site.
++   */
+   private static long indexOf(MemorySegment segment, byte[] pattern, long start) {
+     if (start < 0) return -1;
+-    long limit = segment.byteSize() - pattern.length;
+-    for (long i = start; i <= limit; i++) {
+-      if (matches(segment, i, pattern)) return i;
++    long size = segment.byteSize();
++    int plen = pattern.length;
++    long limit = size - plen; // last possible match position
++    if (start > limit) return -1;
++    byte first = pattern[0];
++    int block = 4096;
++    byte[] buf = new byte[0];
++    for (long base = start; base <= limit; ) {
++      int len = (int) Math.min((long) block + plen - 1, size - base);
++      if (buf.length < len) buf = new byte[len];
++      MemorySegment.copy(segment, JAVA_BYTE, base, buf, 0, len);
++      int last = (int) Math.min(block - 1L, limit - base);
++      for (int i = 0; i <= last; i++) {
++        if (buf[i] != first) continue;
++        int k = 1;
++        while (k < plen && buf[i + k] == pattern[k]) k++;
++        if (k == plen) return base + i;
++      }
++      base += block;
++      if (block < (1 << 20)) block <<= 1;
+     }
+     return -1;
+   }
+ 
++  /**
++   * Remembers, per pattern, the last search start and what it found. The first match at
++   * or after {@code from} is also the first match at or after any later start up to that match, and
++   * "not found from {@code from}" stays true for any later start. Searches move forward through the
++   * file, so each pattern is scanned about once in total.
++   */
++  private static final class Searches {
++    private final java.util.IdentityHashMap<byte[], long[]> last = new java.util.IdentityHashMap<>();
++
++    long indexOf(MemorySegment segment, byte[] pattern, long start) {
++      if (start < 0) return -1;
++      long[] memo = last.get(pattern); // {from, found}
++      if (memo != null && memo[0] <= start && (memo[1] < 0 || memo[1] >= start)) {
++        return memo[1];
++      }
++      long found = PdfDocumentXmp.indexOf(segment, pattern, start);
++      last.put(pattern, new long[] {start, found});
++      return found;
++    }
++  }
++
+   private static boolean startsWith(byte[] data, byte[] prefix) {
+     if (data.length < prefix.length) return false;
+     for (int i = 0; i < prefix.length; i++) {

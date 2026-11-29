@@ -22,6 +22,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
+import org.booklore.tsundoku.authors.HardcoverAuthorParser;
+import org.booklore.tsundoku.authors.LinkedAuthors;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,6 +46,8 @@ class AuthorMetadataServiceTest {
     @Mock private DuckDuckGoCoverService duckDuckGoCoverService;
     @Mock private AuthenticationService authenticationService;
     @Mock private AppSettingService appSettingService;
+    @Mock private HardcoverAuthorParser hardcoverAuthorParser;
+    @Mock private LinkedAuthors linkedAuthors;
 
     private AuthorMetadataService service;
 
@@ -55,6 +60,8 @@ class AuthorMetadataServiceTest {
         service = new AuthorMetadataService(
                 authorRepository,
                 authorParserMap,
+                hardcoverAuthorParser,
+                linkedAuthors,
                 auditService,
                 fileService,
                 duckDuckGoCoverService,

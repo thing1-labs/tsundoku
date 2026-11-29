@@ -58,6 +58,12 @@
                       <p-tag value="Audible" severity="warn" />
                     </a>
                   }
+                  <!-- Tsundoku: the linked Hardcover author (opens its catalogue page) -->
+                  @if (author.hardcoverId) {
+                    <a [routerLink]="['/discover/author', author.hardcoverId]" class="asin-link">
+                      <p-tag value="Hardcover" severity="secondary" />
+                    </a>
+                  }
                   @if (canEditMetadata) {
                     <p-button
                       [icon]="quickMatching ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"
@@ -92,6 +98,28 @@
               </div>
             </div>
 
+            <!-- Tsundoku: every book by this author, owned or not, grouped by series. Books you have are
+                 your library cards; the rest are dimmed. Without a Hardcover answer, the plain grid below. -->
+            <app-author-catalog
+              class="author-books-merged"
+              [localAuthorId]="author.id"
+              [merge]="true"
+              [libraryBooks]="results.items()"
+              [libraryLoading]="!allBooksLoaded()"
+              [libraryCard]="libraryCard"
+              [style.--tsundoku-card-width.px]="cardWidth()"
+              (available)="catalogAvailable.set($event)" />
+            <ng-template #libraryCard let-book>
+              <app-book-card
+                [book]="book"
+                [showFormatPill]="true"
+                [detailMode]="'link'"
+                (action)="bookNavigation.readBook(book)"
+                [menuOpen]="menuOpenBookId() === book.id"
+                (menuRequested)="bookMenu()?.openFor(book, $event)"
+              />
+            </ng-template>
+
             @if (results.status() === 'success') {
               <div class="books-section">
                 <app-book-menu
@@ -99,6 +127,7 @@
                   [books]="results.items()"
                 />
 
+                @if (catalogAvailable() === false) {
                 <h3 class="section-title">{{ t('booksBy', {name: author.name}) }} ({{ results.total() }})</h3>
                 @if (results.items().length === 0) {
                   <div class="empty-books">
@@ -126,6 +155,7 @@
                       }
                     }
                   </div>
+                }
                 }
               </div>
             }

@@ -18,6 +18,8 @@ public class MetadataRefreshRequest {
     private Long libraryId;
     private Set<Long> bookIds;
     private MetadataRefreshOptions refreshOptions;
+    /** Tsundoku: use the usual (library/default) options but with this replace mode; set by Fix Match. */
+    private org.booklore.model.enums.MetadataReplaceMode replaceModeOverride;
 
     public enum RefreshType {
         BOOKS, LIBRARY

@@ -1,0 +1,53 @@
+# Tsundoku with its database. Managed by tsundoku.sh in this folder (install, upgrade, backup,
+# uninstall); the values come from .env, which the installer writes (mode 600).
+# Your library folders are added by compose.libraries.yml, also written by the installer.
+services:
+  tsundoku:
+    image: ${TSUNDOKU_IMAGE}
+    container_name: ${TSUNDOKU_NAME:-tsundoku}
+    environment:
+      - USER_ID=${TSUNDOKU_UID}
+      - GROUP_ID=${TSUNDOKU_GID}
+      - TZ=${TZ:-Etc/UTC}
+      - DATABASE_URL=jdbc:mariadb://mariadb:3306/tsundoku
+      - DATABASE_USERNAME=tsundoku
+      - DATABASE_PASSWORD=${DB_PASSWORD}
+      - SWAGGER_ENABLED=false
+      # The addresses people use to open Tsundoku. Logged-in requests from any other web page are
+      # refused (upstream's default allows every site).
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    ports:
+      - "${TSUNDOKU_PORT:-6060}:6060"
+    volumes:
+      - ./data:/app/data
+      - ./bookdrop:/bookdrop
+    healthcheck:
+      test: wget -q -O - http://localhost:6060/api/v1/healthcheck
+      interval: 30s
+      retries: 5
+      start_period: 120s
+      timeout: 10s
+    restart: unless-stopped
+
+  mariadb:
+    image: lscr.io/linuxserver/mariadb:11.4.8
+    container_name: ${TSUNDOKU_NAME:-tsundoku}-db
+    environment:
+      - PUID=${TSUNDOKU_UID}
+      - PGID=${TSUNDOKU_GID}
+      - TZ=${TZ:-Etc/UTC}
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - MYSQL_DATABASE=tsundoku
+      - MYSQL_USER=tsundoku
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - ./database:/config
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped

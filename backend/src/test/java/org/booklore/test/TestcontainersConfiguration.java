@@ -15,7 +15,13 @@ public class TestcontainersConfiguration {
     private static final String DEFAULT_DATABASE = "mariadb";
     private static final String DEFAULT_MARIADB_VERSION = "11.4";
 
-    private static final JdbcDatabaseContainer<?> DATABASE = newDatabase();
+    /**
+     * Tsundoku: with TSUNDOKU_DATABASE_TEST_URL set (CI, which has a MariaDB service but no Docker),
+     * use that database instead of starting a container. Credentials: TSUNDOKU_TEST_DB_USER / _PASSWORD.
+     */
+    private static final String EXTERNAL_URL = System.getenv("TSUNDOKU_DATABASE_TEST_URL");
+
+    private static final JdbcDatabaseContainer<?> DATABASE = EXTERNAL_URL == null || EXTERNAL_URL.isBlank() ? newDatabase() : null;
 
     private static JdbcDatabaseContainer<?> newDatabase() {
         String database = envOrDefault("TEST_DATABASE", DEFAULT_DATABASE).toLowerCase(Locale.ROOT);
@@ -38,7 +44,9 @@ public class TestcontainersConfiguration {
     }
 
     static {
-        DATABASE.start();
+        if (DATABASE != null) {
+            DATABASE.start();
+        }
     }
 
     @Bean
@@ -46,17 +54,17 @@ public class TestcontainersConfiguration {
         return new JdbcConnectionDetails() {
             @Override
             public String getUsername() {
-                return DATABASE.getUsername();
+                return DATABASE != null ? DATABASE.getUsername() : envOrDefault("TSUNDOKU_TEST_DB_USER", "root");
             }
 
             @Override
             public String getPassword() {
-                return DATABASE.getPassword();
+                return DATABASE != null ? DATABASE.getPassword() : envOrDefault("TSUNDOKU_TEST_DB_PASSWORD", "");
             }
 
             @Override
             public String getJdbcUrl() {
-                return DATABASE.getJdbcUrl();
+                return DATABASE != null ? DATABASE.getJdbcUrl() : EXTERNAL_URL.trim();
             }
         };
     }

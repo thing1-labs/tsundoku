@@ -22,7 +22,7 @@ export class CbxPageDimensionService {
   private readonly dimensionCache = new Map<string, CbxPageDimension[]>();
 
   private getToken(): string | null {
-    return this.authService.getInternalAccessToken();
+    return this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
   }
 
   private appendToken(url: string): string {
