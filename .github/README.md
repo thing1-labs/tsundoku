@@ -5,24 +5,30 @@
 Tsundoku is a self-hosted ebook and audiobook library. It is a fork of
 [Grimmory](https://github.com/grimmory-tools/grimmory), which is itself a fork of
 [BookLore](https://github.com/booklore-app/booklore). Grimmory provides the library, the readers
-and players, the device sync (KOReader, Kobo, OPDS) and the metadata handling. Tsundoku adds the
-half that finds the books you don't have yet and keeps track of the ones you want.
+and players, the device sync (KOReader, Kobo, OPDS) and the metadata handling. Tsundoku adds
+the other side: it shows the books you don't have yet, by the authors and in the series you
+read, and keeps a list of the ones you want. Getting those books is planned, not built.
 
-**Status:** early development, tested by a few people. Expect rough edges.
+**Status:** early development. Used every day by its author; not yet tested by anyone else.
+Expect rough edges.
 
 ## What Tsundoku adds
 - **Discovery:** search for any author, series or book, including ones you don't own. Author
   and series pages show every book in reading order, with the ones you own marked.
 - **Series progress:** each series card shows how many of its books you own and have read.
 - **Wants and requests:** a "want" list per user, import of your Hardcover "Want to Read" shelf,
-  and an approval queue for other users' requests.
+  and a queue where an admin approves or declines other users' requests. Approving marks a book
+  as queued; nothing downloads it yet (see Planned below).
 - **One book, every edition:** the ebook and audiobook of the same book shown as one.
+- **Authors and series:** link the authors and series in your library to their catalogue
+  entries, and fetch missing author bios and photos in bulk.
 - **Fix Match:** correct a book matched to the wrong title or author; your choice stays put.
 - **Report a problem:** a single file with the description, screenshots and recent logs, with
   passwords, keys and addresses removed. Nothing is sent anywhere.
 
-Planned: searching for and downloading books (Prowlarr, SABnzbd, Deluge), app passwords per
-device, and an Audiobookshelf-compatible API for apps such as Listen and Lissen.
+Planned: searching for and downloading books (Prowlarr, SABnzbd, Deluge), so that approved
+requests are fetched; app passwords per device; and an Audiobookshelf-compatible API for apps
+such as Listen and Lissen.
 
 Most discovery features use [Hardcover](https://hardcover.app); a free API key is enough.
 
