@@ -1,4 +1,4 @@
-# Grimmory UI Development
+# Tsundoku UI Development
 
 This document is the canonical development guide for `frontend`. It covers the local command surface,
 setup, build and test workflows, and frontend-specific conventions.
@@ -9,7 +9,7 @@ see [../DEVELOPMENT.md](../DEVELOPMENT.md).
 
 ## Project Scope
 
-The `frontend` project is the Angular browser application for Grimmory. It owns client-side routing,
+The `frontend` project is the Angular browser application for Tsundoku. It owns client-side routing,
 stateful UI interactions, component styling, localization, and the compiled bundle packaged into the
 production image.
 
@@ -94,7 +94,7 @@ flow from a clean install.
 - Follow the Angular style guide.
 - All components are standalone. Do not add NgModules.
 - Use `inject()` for dependency injection instead of constructor injection.
-- New Grimmory UI uses Angular Aria, native elements, Tailwind, Lucide icons and Signal Forms, with its shared
+- New UI code uses Angular Aria, native elements, Tailwind, Lucide icons and Signal Forms, with its shared
   components in `src/app/shared/ui/`. The older Booklore UI uses Optimus UI, SCSS and its existing forms. Use
   both as appropriate.
 - Bind writable signals directly to Optimus form components: `[(ngModel)]="selection"`.
@@ -104,7 +104,7 @@ flow from a clean install.
   signal with `debouncedSignal()` from `shared/util/`.
 - Derive state with `computed()`, or `linkedSignal()` when it can also be set locally. Effects sync signal
   state to non-signal APIs such as the DOM, storage or third-party libraries.
-- Use Grimmory naming in UI-visible labels.
+- Use the product name in UI-visible labels. Many strings still say Grimmory; renaming them is planned.
 - Use Transloco for user-facing strings. New strings belong under `src/i18n/`.
 - Keep UI changes responsive for desktop and mobile layouts.
 - Make UI keyboard accessible, with accessible names, visible focus, appropriate focus movement and

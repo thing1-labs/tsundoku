@@ -89,13 +89,16 @@ jobs:
           SHA: ${{ github.sha }}
           VERSION: ${{ github.ref_name }}
           CHANNEL_TAG: latest
-        # Maven Central rate-limits GitHub's shared runner addresses (429 Too Many Requests on
-        # 11-29). BuildKit keeps the layers that finished, so a retry repeats only what failed.
+          # Google's public mirror of Maven Central; Central itself rate-limits these runners.
+          MAVEN_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+        # Retries for passing network trouble. BuildKit keeps the layers that finished, so a
+        # retry repeats only what failed.
         run: |
           IMAGE=$(printf 'ghcr.io/%s' "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           export IMAGE
           for attempt in 1 2 3; do
             sh ci/image.sh && exit 0
+            [ "$attempt" = 3 ] && break
             echo "::warning::image build attempt $attempt failed; retrying in $((attempt * 90)) s"
             sleep $((attempt * 90))
           done

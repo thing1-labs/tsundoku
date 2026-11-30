@@ -1,0 +1,24 @@
+// TSUNDOKU: used by the image build when MAVEN_MIRROR is set (GitHub's image job). Maven Central
+// answers 429 Too Many Requests to GitHub's shared runners when the build resolves every
+// dependency at once (hl-67n.49, 11-29). This points Central's repository entries at a mirror
+// of Central instead; same artifacts, same checksums, and the dependency lockfile still applies.
+// It replaces rather than adds: a Central error (429, refused) is fatal to Gradle, so a build
+// that only falls back to Central for artifacts the mirror lacks (JitPack's, say) still fails.
+def mirror = System.getenv('MAVEN_MIRROR')
+if (mirror) {
+    def isCentral = { r -> r.url.toString() ==~ /https?:\/\/repo1?\.maven(\.apache)?\.org\/maven2\/?/ }
+    def useMirror = { handler ->
+        handler.withType(MavenArtifactRepository).configureEach { r -> if (isCentral(r)) r.url = mirror }
+    }
+    settingsEvaluated { settings ->
+        // The plugin portal redirects most artifacts to Central, so plugins look in the mirror first.
+        settings.pluginManagement.repositories {
+            maven { name = 'mavenCentralMirror'; url = mirror }
+            gradlePluginPortal()
+        }
+    }
+    beforeProject { project ->
+        useMirror(project.repositories)
+        useMirror(project.buildscript.repositories)
+    }
+}

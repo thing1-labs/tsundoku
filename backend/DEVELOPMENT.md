@@ -1,6 +1,6 @@
-# Grimmory API Development
+# Tsundoku API Development
 
-This document is the canonical development guide for the Grimmory `backend`. It covers the local command
+This document is the canonical development guide for the Tsundoku `backend`. It covers the local command
 surface, setup expectations, build and test workflows, and backend-specific conventions.
 
 For repository-wide contribution policy, branch strategy, PR requirements, and release semantics, start
@@ -9,7 +9,7 @@ see [../DEVELOPMENT.md](../DEVELOPMENT.md).
 
 ## Project Scope
 
-The `backend` project is the Spring Boot backend for Grimmory. It owns the HTTP API, database
+The `backend` project is the Spring Boot backend for Tsundoku. It owns the HTTP API, database
 migrations, background processing, authentication, and the packaged runtime jar used by the production
 container.
 

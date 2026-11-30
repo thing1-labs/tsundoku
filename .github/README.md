@@ -1,3 +1,5 @@
+<p align="center"><img src="../assets/logo-with-text-light.svg" alt="Tsundoku" height="72"></p>
+
 # Tsundoku
 
 *Tsundoku* (積ん読): Japanese for buying books and letting them pile up, unread.
@@ -43,8 +45,10 @@ Tsundoku.
   lives in its own packages and folders where possible, to keep that easy; each change to an
   upstream file is marked with a `TSUNDOKU:` comment.
 - Generic fixes (bugs and security fixes) are offered upstream where that makes sense, following
-  Grimmory's [contribution](../CONTRIBUTING.md) and [AI usage](../AI_POLICY.md) policies.
-- Please report problems with Tsundoku here, not to Grimmory.
+  Grimmory's [contribution](https://github.com/grimmory-tools/grimmory/blob/develop/CONTRIBUTING.md)
+  and [AI usage](https://github.com/grimmory-tools/grimmory/blob/develop/AI_POLICY.md) policies.
+- Please report problems with Tsundoku here, not to Grimmory. How to contribute:
+  [CONTRIBUTING.md](../CONTRIBUTING.md); security reports: [SECURITY.md](../SECURITY.md).
 
 ## Licence
 AGPL-3.0, the same as Grimmory (see [LICENSE](../LICENSE) and [NOTICE](../NOTICE)). Anyone who

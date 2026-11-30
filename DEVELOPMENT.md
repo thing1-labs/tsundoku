@@ -1,6 +1,6 @@
-# Developing Grimmory
+# Developing Tsundoku
 
-This document covers the technical side of working in the Grimmory codebase: environment setup, build
+This document covers the technical side of working in the Tsundoku codebase: environment setup, build
 commands, testing, and conventions. If you haven't already, read [CONTRIBUTING.md](CONTRIBUTING.md)
 first — it covers the process side: how issues become PRs, what gets a PR closed, and how to submit
 work.
@@ -8,7 +8,7 @@ work.
 ## Project Structure
 
 ```
-grimmory/
+tsundoku/
 ├── frontend/                # Angular frontend (TypeScript, Optimus UI)
 ├── backend/                 # Spring Boot backend (Java 25, Gradle)
 ├── deploy/                  # Compose, Helm, and Podman deployment examples

@@ -59,8 +59,9 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement via email to
-[maintainers at grimmory.org](mailto:maintainers@grimmory.org).
+reported to the maintainer privately, through the repository's
+[private reporting form](https://github.com/thing1-labs/tsundoku/security/advisories/new)
+(the form is meant for security reports, but the maintainer reads every one).
 
 All complaints will be reviewed and investigated promptly and fairly.
 

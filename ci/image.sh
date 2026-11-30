@@ -31,7 +31,15 @@ IMAGE=${IMAGE:-${TSUNDOKU_IMAGE:?set IMAGE, or TSUNDOKU_IMAGE in the CI runner c
 # The Dockerfile's labels point at upstream Grimmory; ours replace them with the repository the
 # build came from, as Actions reports it (hl-67n.42).
 SOURCE_URL=${SOURCE_URL:-${GITHUB_SERVER_URL%/}/${GITHUB_REPOSITORY}}
-echo "Building $IMAGE:$version (sha-$short)"
+# File links differ: Forgejo uses /src/branch/<b>/<path>, GitHub /blob/<b>/<path>.
+case "$SOURCE_URL" in
+  https://github.com/*) docs_url="$SOURCE_URL/blob/main/deploy/tsundoku/README.md" ;;
+  *) docs_url="$SOURCE_URL/src/branch/main/deploy/tsundoku/README.md" ;;
+esac
+# MAVEN_MIRROR (optional): a mirror of Maven Central for builders that Central rate-limits; see
+# ci/maven-mirror.init.gradle. Unset, the build uses Central as before.
+mirror_arg=${MAVEN_MIRROR:+build-arg:MAVEN_MIRROR=$MAVEN_MIRROR}
+echo "Building $IMAGE:$version (sha-$short)${MAVEN_MIRROR:+ via mirror $MAVEN_MIRROR}"
 buildctl build --progress=plain \
   --frontend dockerfile.v0 --local context=. --local dockerfile=. \
   --opt build-arg:APP_VERSION="$version" --opt build-arg:APP_REVISION="$SHA" \
@@ -39,7 +47,8 @@ buildctl build --progress=plain \
   --opt label:org.opencontainers.image.description="Tsundoku: a self-hosted ebook and audiobook library (a fork of Grimmory)" \
   --opt label:org.opencontainers.image.source="$SOURCE_URL" \
   --opt label:org.opencontainers.image.url="$SOURCE_URL" \
-  --opt label:org.opencontainers.image.documentation="$SOURCE_URL/src/branch/main/deploy/tsundoku/README.md" \
+  --opt label:org.opencontainers.image.documentation="$docs_url" \
+  ${mirror_arg:+--opt "$mirror_arg"} \
   --output "type=image,\"name=$IMAGE:$version,$IMAGE:sha-$short,$IMAGE:$channel\",push=$push"
 if [ "$push" = true ]; then echo "Pushed $IMAGE:$version"; else echo "Built $IMAGE:$version (not pushed)"; fi
 # for the release job (the changelog)

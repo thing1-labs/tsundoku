@@ -33,15 +33,20 @@ COPY backend/gradlew backend/gradlew.bat backend/build.gradle.kts backend/settin
 COPY backend/gradle ./gradle
 RUN chmod +x ./gradlew
 
+# TSUNDOKU: optional mirror of Maven Central for builds where Central rate-limits the builder
+# (GitHub's runners). Empty by default, which changes nothing. See ci/maven-mirror.init.gradle.
+ARG MAVEN_MIRROR=
+COPY ci/maven-mirror.init.gradle /opt/maven-mirror.init.gradle
+
 RUN --mount=type=cache,target=/home/gradle/.gradle \
-    ./gradlew --no-daemon dependencies
+    ./gradlew --no-daemon --init-script /opt/maven-mirror.init.gradle dependencies
 
 COPY LICENSE NOTICE /workspace/
 COPY backend/ ./
 COPY --from=frontend-build /workspace/frontend/dist/grimmory/browser /tmp/frontend-dist
 
 RUN --mount=type=cache,target=/home/gradle/.gradle \
-    TARGETARCH=${TARGETARCH} ./gradlew --no-daemon -PfrontendDistDir=/tmp/frontend-dist bootJar
+    TARGETARCH=${TARGETARCH} ./gradlew --no-daemon --init-script /opt/maven-mirror.init.gradle -PfrontendDistDir=/tmp/frontend-dist bootJar
 
 RUN set -eux; \
     jar_path="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*plain.jar' | head -n 1)"; \

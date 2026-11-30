@@ -70,4 +70,11 @@ own infrastructure notes, not here.
 - Upstream merges: `.github/dependabot.yml` and upstream's `.github/workflows/*` and `.github/actions/` were deleted here
   on purpose (their release and notification jobs must not run in our repository), as were
   their issue and discussion templates, `FUNDING.yml` and `cliff.toml` (they point at
-  upstream's Discord, sponsors and changelog); resolve with `git rm`. Our GitHub workflow is `.github/workflows/tsundoku.yml`.
+  upstream's Discord, sponsors and changelog); resolve with `git rm`. The same goes for
+  upstream's root `README.md`, `GOVERNANCE.md`, `crowdin.yml`, `.coderabbit.yaml`, `unraid.xml`,
+  `scripts/release/`, `docs/MAKING-A-RELEASE.md` and `deploy/{compose,helm,podman}/` (their
+  branding, contacts and release channels). Keep ours on conflict in `CONTRIBUTING.md`,
+  `SECURITY.md`, `AI_POLICY.md`, the Code of Conduct contact, the guides in `docs/` and the
+  `DEVELOPMENT.md` files (renamed to Tsundoku), and the logo files: `assets/`, the icons in
+  `frontend/public/` and `frontend/src/assets/`, and the inline logos marked `TSUNDOKU: temporary`
+  (hl-67n.46). Our GitHub workflow is `.github/workflows/tsundoku.yml`.

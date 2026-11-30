@@ -16,7 +16,7 @@ describe('FaviconService', () => {
     const svg = await (createObjectUrlSpy.mock.calls[0][0] as Blob).text();
     expect(svg).toContain('stop-color="#abcdef"');
     expect(svg).toContain('stop-color="#123456"');
-    expect(svg).toContain('fill="#FF2126"');
+    expect(svg).toContain('fill="#D98C3F"');
     expect(favicon.type).toBe('image/svg+xml');
     expect(favicon.href).toBe('blob:favicon');
   });
