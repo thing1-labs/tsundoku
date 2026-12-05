@@ -32,10 +32,35 @@ Expect rough edges.
 - **Report a problem:** a single file with the description, screenshots and recent logs, with
   passwords, keys and addresses removed. Nothing is sent anywhere.
 
-Planned: app passwords per device, and an Audiobookshelf-compatible API for apps such as Listen
-and Lissen.
 
 Most discovery features use [Hardcover](https://hardcover.app); a free API key is enough.
+
+## Roadmap
+The larger pieces planned next, roughly in order:
+- **Audiobook apps:** an Audiobookshelf-compatible API, so apps such as Listen and Lissen can
+  play your audiobooks and keep your place in sync.
+- **App passwords:** a separate password for each device and app, which you can revoke on its own.
+- **Sharing with friends and family:** profiles with their own libraries and reading progress,
+  and later, sharing a library between two Tsundoku servers.
+- **Where to get a book:** for a book you want, links to stores and public libraries that have it.
+- **More catalogues:** series and editions from more sources than Hardcover.
+
+Under consideration: checking a book's barcode with your phone to see whether you already own
+it, and exporting your highlights and notes.
+
+## Feedback
+Tsundoku is young, and reports from real libraries are what make it better. Tell us what breaks,
+what's confusing, and what you'd like it to do.
+
+The easiest way to report a problem is from inside Tsundoku: open the menu under your name and
+choose **Report a problem**. Describe what happened, paste a screenshot if it helps, and save
+the report. The file holds your description, the screenshots and Tsundoku's recent errors, with
+passwords, keys, email and network addresses removed (book titles too, unless you choose to
+include them). Nothing is sent from the app: attach the file to a
+[GitHub issue](https://github.com/thing1-labs/tsundoku/issues).
+
+For ideas, questions and anything that isn't a bug, start a thread in
+[Discussions](https://github.com/thing1-labs/tsundoku/discussions).
 
 ## Installing
 See [`deploy/tsundoku/README.md`](../deploy/tsundoku/README.md) for the install kit and

@@ -1,7 +1,8 @@
 # Tsundoku's pipeline on GitHub (hl-67n.49). The main pipeline is .forgejo/workflows/ci.yml on the
 # maintainers' own server; this one runs where the public repository lives.
 #   - pull requests and pushes to main: the backend and frontend test suites
-#   - a release tag (yyyy.mm.dd.n, pushed by the maintainers' export): the image, to GHCR
+#   - a release tag (yyyy.mm.dd.n, pushed by the maintainers' export): the image, to GHCR, then a
+#     GitHub release whose notes are the tag commit's message
 # Both call the same ci/*.sh scripts as the main pipeline.
 name: Tsundoku
 
@@ -106,3 +107,33 @@ jobs:
       - name: Forget the login
         if: always()
         run: rm -rf "$RUNNER_TEMP/docker"
+
+  release:
+    name: GitHub release
+    needs: image
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The export writes the release notes into the tag commit's message; the release shows them,
+      # with the image to pull. Re-runs and moved tags leave an existing release alone.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG exists; leaving it as it is."
+            exit 0
+          fi
+          image=$(printf 'ghcr.io/%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          {
+            git log -1 --format=%b "$GITHUB_SHA"
+            printf '\nDocker image: `%s:%s` (also `:latest`)\n' "$image" "$TAG"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Tsundoku $TAG" --notes-file "$RUNNER_TEMP/notes.md"

@@ -5265,7 +5265,7 @@
       "includeBookNames": "Include book titles and file names",
       "attached": "What is attached automatically",
       "attachedHint": "Your recent errors and requests, with passwords, tokens, keys, email and network addresses removed. Book titles and file names are removed too unless you include them above.",
-      "sendHint": "Save the report, then send the file to whoever gave you Tsundoku.",
+      "sendHint": "Save the report, then attach the file to an issue at github.com/thing1-labs/tsundoku/issues, or send it to whoever runs your Tsundoku server.",
       "cancel": "Cancel",
       "save": "Save report"
     },
