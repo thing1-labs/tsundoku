@@ -488,6 +488,12 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   isOverflowing = false;
   isComicSectionExpanded = true;
   showFilePath = false;
+
+  // Tsundoku: only those who manage the library see where a file lies (hl-67n.75)
+  canSeeFilePath(): boolean {
+    const permissions = this.userService.currentUser()?.permissions;
+    return !!(permissions?.admin || permissions?.canManageLibrary);
+  }
   isAutoFetching = false;
   private metadataCenterViewMode: 'route' | 'dialog' = 'route';
   selectedReadStatus: ReadStatus = ReadStatus.UNREAD;

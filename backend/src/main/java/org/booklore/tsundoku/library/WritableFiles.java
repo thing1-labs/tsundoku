@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Whether Tsundoku may write into a book file at all (hl-67n.32). Libraries are mounted
- * read-only by default (install kit, and both homelab instances), and upstream's metadata
+ * read-only by default (the install kit and the maintainers' own instances), and upstream's metadata
  * writers only find out after preparing the change: a refresh of 1,279 files spent ten minutes
  * building EPUB and PDF rewrites it could not save. Asked once per file, before any of that.
  *

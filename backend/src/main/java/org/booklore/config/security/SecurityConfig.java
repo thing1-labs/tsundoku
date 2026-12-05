@@ -1,5 +1,8 @@
 package org.booklore.config.security;
 
+import org.booklore.tsundoku.integration.IntegrationApiController;
+import org.booklore.tsundoku.integration.IntegrationAuthFilter;
+import org.booklore.tsundoku.integration.IntegrationPrincipal;
 import org.booklore.tsundoku.security.CredentialThrottle;
 import org.booklore.tsundoku.security.DeviceLoginThrottleFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
@@ -153,6 +156,20 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .addFilterBefore(koboAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+
+    // TSUNDOKU: the integration API for acquisition tools (hl-67n.44) has its own chain: only an
+    // integration token opens it, and that token opens nothing else. A user's JWT is not looked at.
+    @Bean
+    @Order(3)
+    public SecurityFilterChain tsundokuIntegrationSecurityChain(HttpSecurity http, IntegrationAuthFilter integrationAuthFilter) throws Exception {
+        http
+                .securityMatcher(IntegrationApiController.BASE + "/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasAuthority(IntegrationPrincipal.ROLE))
+                .addFilterBefore(integrationAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

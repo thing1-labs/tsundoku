@@ -1,7 +1,8 @@
 /** Tsundoku F2/F3: shapes of /api/v1/tsundoku/discover and /wants (see DiscoveryDtos.java, WantDtos.java). */
 
 export type EditionFormat = 'EBOOK' | 'AUDIOBOOK' | 'PRINT' | 'UNKNOWN';
-export type WantFormats = 'ANY' | 'EBOOK' | 'AUDIOBOOK';
+/** ANY is whichever is found; BOTH is the ebook and the audiobook. */
+export type WantFormats = 'ANY' | 'EBOOK' | 'AUDIOBOOK' | 'BOTH';
 /** LISTED: on the list only, not a request (Hardcover imports); Want makes it WANTED. */
 export type WantStatus = 'LISTED' | 'WANTED' | 'QUEUED' | 'DECLINED';
 export type ProviderProblem = 'NOT_CONFIGURED' | 'KEY_REJECTED' | 'QUOTA_EXHAUSTED' | 'RATE_LIMITED' | 'USER_LIMIT' | 'UNAVAILABLE';
@@ -33,6 +34,8 @@ export interface CatalogBook {
   hasAudiobook: boolean | null;
   isbns: string[];
   url: string | null;
+  /** Languages its editions come in (ISO 639 codes); empty when unknown (hl-67n.25). */
+  languages?: string[];
 }
 
 export interface CatalogAuthor {
@@ -119,6 +122,22 @@ export interface AuthorPage {
   bookCount: number;
   link: LinkView | null;
   source: Source | null;
+  languages?: PageLanguages;
+}
+
+/** The language a page shows, books in other languages it hid, and the languages on offer (hl-67n.25). */
+export interface PageLanguages {
+  language: string;
+  international: boolean;
+  hidden: number;
+  /** Language code → how many books come in it, most first. */
+  available: Record<string, number>;
+}
+
+/** Overrides the user's saved choice for one request. */
+export interface LanguageParams {
+  language?: string;
+  international?: boolean;
 }
 
 export interface SeriesEntry {
@@ -133,6 +152,7 @@ export interface SeriesPage {
   numbered: number;
   link: LinkView | null;
   source: Source | null;
+  languages?: PageLanguages;
 }
 
 export interface BookPage {
@@ -213,4 +233,13 @@ export interface ImportResult {
   added: number;
   alreadyInLibrary: number;
   alreadyListed: number;
+}
+
+export type LocalCopy = 'COPY' | 'HARDLINK';
+
+/** Admins' settings for user requests (hl-67n.44): late joiners, and how a book from another library reaches a requester. */
+export interface RequestSettings {
+  approveLateJoiners: boolean;
+  ebookCopy: LocalCopy;
+  audiobookCopy: LocalCopy;
 }

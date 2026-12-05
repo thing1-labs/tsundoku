@@ -8,6 +8,7 @@ import org.booklore.repository.AuthorRepository;
 import org.booklore.tsundoku.catalog.Catalog;
 import org.booklore.tsundoku.catalog.CatalogCache.Cached;
 import org.booklore.tsundoku.catalog.CatalogService;
+import org.booklore.tsundoku.catalog.CatalogUnavailableException;
 import org.booklore.tsundoku.discovery.CatalogLinkEntity.Kind;
 import org.booklore.tsundoku.discovery.CatalogLinkService.Resolution;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * Which Hardcover author or series a library one is: a hand-picked link, then the Hardcover ids on
- * our books, then a name search; "nothing found" is remembered for a week (hl-67n.24 coverage).
+ * our books, then a name search; "nothing found" is remembered for three days (hl-67n.24 coverage).
  * The two JPQL queries are mocked here; their SQL runs against MariaDB in TsundokuMariaDbTest.
  */
 @ExtendWith(MockitoExtension.class)
@@ -302,6 +303,40 @@ class CatalogLinkServiceTest {
     }
 
     @Test
+    void aNarratorCreditedFirstDoesNotHideTheSeries() {
+        when(links.findById(any())).thenReturn(Optional.empty());
+        ourBooks(new Object[]{"He Who Fights with Monsters 2", null});
+        seriesAuthors("Heath Miller", "Shirtaloon");
+        var none = cached(new CatalogService.SeriesHits(List.of()));
+        when(catalog.searchSeries("He Who Fights with Monsters")).thenReturn(none);
+        when(catalog.searchSeries("He Who Fights with Monsters Heath Miller")).thenReturn(none);
+        when(catalog.searchSeries("He Who Fights with Monsters Shirtaloon")).thenReturn(cached(new CatalogService.SeriesHits(List.of(
+                hcSeries("hardcover:70", "He Who Fights with Monsters", "Shirtaloon", 13)))));
+
+        assertThat(service.series("He Who Fights with Monsters", ALL).catalogId()).isEqualTo("hardcover:70");
+    }
+
+    @Test
+    void anExactNameFromALaterSearchBeatsALooseOneFromTheFirst() {
+        when(links.findById(any())).thenReturn(Optional.empty());
+        ourBooks(new Object[]{"Dawn", null});
+        seriesAuthors("Octavia E. Butler");
+        when(catalog.searchSeries("Xenogenesis Trilogy")).thenReturn(cached(new CatalogService.SeriesHits(List.of(
+                hcSeries("hardcover:1", "Xenogenesis", "Octavia E. Butler", 3)))));
+        when(catalog.searchSeries("Xenogenesis Trilogy Octavia E. Butler")).thenReturn(cached(new CatalogService.SeriesHits(List.of(
+                hcSeries("hardcover:2", "Xenogenesis Trilogy", "Octavia E. Butler", 3)))));
+
+        assertThat(service.series("Xenogenesis Trilogy", ALL).catalogId()).isEqualTo("hardcover:2");
+    }
+
+    @Test
+    void candidatesAreOfferedOnlyForASeriesTheCallerCanSee() {
+        ourBooks();
+        assertThatThrownBy(() -> service.seriesCandidates("Cradle", Optional.of(Set.of(2L)))).isInstanceOf(APIException.class);
+        verifyNoInteractions(catalog);
+    }
+
+    @Test
     void aSeriesWithNoKnownAuthorIsNotSearchedTwice() {
         when(links.findById(any())).thenReturn(Optional.empty());
         ourBooks(new Object[]{"Unsouled", null});
@@ -354,5 +389,58 @@ class CatalogLinkServiceTest {
 
         assertThat(service.chooseSeries("Cradle", "hardcover:50", "Cradle").chosenByUser()).isTrue();
         assertThat(savedLink().getLocalKey()).isEqualTo("cradle");
+    }
+
+    // ---- ComicVine, for comics Hardcover doesn't list (hl-67n.60) ----
+
+    private static Catalog.Series cvVolume(String id, String name, int issues) {
+        return new Catalog.Series(id, name, "BOOM! Studios, 2012", issues, issues, null);
+    }
+
+    @Test
+    void whenHardcoverHasNothingTheOneFittingComicVineVolumeIsLinked() {
+        when(links.findById(any())).thenReturn(Optional.empty());
+        ourBooks(new Object[]{"Adventure Time #18", null, 18f}, new Object[]{"Adventure Time #42", null, 42f});
+        seriesAuthors();
+        when(catalog.searchSeries(anyString())).thenReturn(cached(new CatalogService.SeriesHits(List.of())));
+        when(catalog.comicsConfigured()).thenReturn(true);
+        when(catalog.searchComicSeries("Adventure Time")).thenReturn(List.of(
+                cvVolume("comicvine:4050-1", "Adventure Time", 75), cvVolume("comicvine:4050-2", "Adventure Time", 5)));
+
+        assertThat(service.series("Adventure Time", Optional.empty()).catalogId()).isEqualTo("comicvine:4050-1");
+        assertThat(savedLink().getCatalogId()).isEqualTo("comicvine:4050-1");
+    }
+
+    @Test
+    void aComicVineFailureIsNotRememberedAsNoMatch() {
+        when(links.findById(any())).thenReturn(Optional.empty());
+        ourBooks(new Object[]{"Lobster Johnson", null, 1f});
+        seriesAuthors();
+        when(catalog.searchSeries(anyString())).thenReturn(cached(new CatalogService.SeriesHits(List.of())));
+        when(catalog.comicsConfigured()).thenReturn(true);
+        when(catalog.searchComicSeries(anyString())).thenThrow(new CatalogUnavailableException(
+                CatalogUnavailableException.Reason.RATE_LIMITED, "slow down"));
+
+        assertThat(service.series("Lobster Johnson", Optional.empty()).found()).isFalse();
+        verify(links, never()).save(any());
+    }
+
+    @Test
+    void withoutAComicVineKeyComicVineIsNeverAsked() {
+        when(links.findById(any())).thenReturn(Optional.empty());
+        ourBooks(new Object[]{"Lobster Johnson", null, 1f});
+        seriesAuthors();
+        when(catalog.searchSeries(anyString())).thenReturn(cached(new CatalogService.SeriesHits(List.of())));
+
+        service.series("Lobster Johnson", Optional.empty());
+        verify(catalog, never()).searchComicSeries(anyString());
+    }
+
+    @Test
+    void aComicVineVolumeMayBeChosenByHand() {
+        assertThat(service.chooseSeries("Lobster Johnson", "comicvine:4050-77", "Lobster Johnson").catalogId())
+                .isEqualTo("comicvine:4050-77");
+        assertThatThrownBy(() -> service.chooseSeries("Lobster Johnson", "comicvine:4000-77", "an issue"))
+                .isInstanceOf(APIException.class);
     }
 }

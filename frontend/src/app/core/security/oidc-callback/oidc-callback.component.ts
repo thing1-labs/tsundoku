@@ -3,6 +3,7 @@ import {Router} from '@angular/router';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {OidcService} from '../oidc.service';
 import {AuthService} from '../../../shared/service/auth.service';
+import {takeDeepLink} from '../../../features/tsundoku/auth/deep-link';
 
 @Component({
   selector: 'app-oidc-callback',
@@ -57,7 +58,13 @@ export class OidcCallbackComponent implements OnInit {
         if (response.isDefaultPassword) {
           this.router.navigate(['/change-password']);
         } else {
-          this.router.navigate(['/dashboard']);
+          // TSUNDOKU: the page asked for before signing in (hl-67n.74)
+          const deepLink = takeDeepLink();
+          if (deepLink) {
+            void this.router.navigateByUrl(deepLink);
+          } else {
+            this.router.navigate(['/dashboard']);
+          }
         }
       },
       error: (err) => {

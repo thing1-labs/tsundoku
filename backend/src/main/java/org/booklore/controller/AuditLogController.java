@@ -15,7 +15,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @AllArgsConstructor
@@ -36,16 +38,21 @@ public class AuditLogController {
             @Parameter(description = "Filter by action") @RequestParam(required = false) AuditAction action,
             @Parameter(description = "Filter by user ID") @RequestParam(required = false) Long userId,
             @Parameter(description = "Filter by username") @RequestParam(required = false) String username,
-            @Parameter(description = "Filter from date") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
-            @Parameter(description = "Filter to date") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to) {
+            @Parameter(description = "Filter from date") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @Parameter(description = "Filter to date") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
 
         Page<AuditLogDto> logs;
         if (action == null && userId == null && username == null && from == null && to == null) {
             logs = auditService.getAuditLogs(PageRequest.of(page, size));
         } else {
-            logs = auditService.getAuditLogs(action, userId, username, from, to, PageRequest.of(page, size));
+            logs = auditService.getAuditLogs(action, userId, username, local(from), local(to), PageRequest.of(page, size));
         }
         return ResponseEntity.ok(logs);
+    }
+
+    // TSUNDOKU: the log is kept in the server's time (hl-67n.73)
+    private static LocalDateTime local(Instant time) {
+        return time == null ? null : LocalDateTime.ofInstant(time, ZoneId.systemDefault());
     }
 
     @Operation(summary = "Get distinct usernames", description = "Retrieve distinct usernames from audit logs for filtering.")

@@ -30,7 +30,7 @@
         }
         @case ('QUEUED') {
           <p-tag severity="info" icon="pi pi-download" [value]="t('state.queued')"
-                 [pTooltip]="t('queuedTooltip')" tooltipPosition="top" />
+                 [pTooltip]="isAdmin() ? t('queuedTooltip') : t('approvedTooltip')" tooltipPosition="top" />
         }
         @case ('DECLINED') {
           <p-tag severity="danger" [value]="t('state.declined')"
@@ -39,13 +39,17 @@
         }
         @default never;
       }
+      @if (canAskBoth()) {
+        <p-button size="small" text icon="pi pi-plus" [label]="compact() ? undefined : t('wantBoth')" [disabled]="busy()"
+                  [pTooltip]="t('wantBoth')" tooltipPosition="top" (onClick)="askBoth()" />
+      }
     } @else if (!owned()) {
       <p-splitbutton size="small" [outlined]="true" severity="secondary" icon="pi pi-heart"
                      [label]="compact() ? undefined : t('want')" [model]="wantMenu()" [disabled]="busy()" (onClick)="doWant('ANY')"
                      [pTooltip]="isAdmin() ? t('wantTooltipAdmin') : t('wantTooltip')" tooltipPosition="top" appendTo="body" />
     }
 
-    @if (isAdmin() && !owned() && want()?.status !== 'QUEUED') {
+    @if (isAdmin() && canGet()) {
       <p-splitbutton size="small" icon="pi pi-download" [label]="compact() ? undefined : t('get')" [model]="getMenu()"
                      [disabled]="busy()" (onClick)="doGet(want()?.formats ?? 'ANY')"
                      [pTooltip]="t('getTooltip')" tooltipPosition="top" appendTo="body" />

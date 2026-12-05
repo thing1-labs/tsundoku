@@ -242,6 +242,9 @@ export interface UserSettings {
   dashboardConfig?: DashboardConfig;
   koReaderEnabled: boolean;
   autoSaveMetadata: boolean;
+  // TSUNDOKU: the language filter on author and series pages (hl-67n.25)
+  tsundokuLanguage?: string;
+  tsundokuInternational?: boolean;
 }
 
 export interface User {

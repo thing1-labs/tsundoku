@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.model.dto.AudiobookMetadata;
+import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.response.AudiobookChapter;
 import org.booklore.model.dto.response.AudiobookInfo;
 import org.booklore.model.dto.response.AudiobookTrack;
@@ -233,7 +234,17 @@ public class AudioMetadataService {
 
   private AudiobookInfo extractSingleFileMetadata(
       AudiobookInfo.AudiobookInfoBuilder builder, Path audioPath) throws Exception {
-    AudioFile audioFile = AudioFileIO.read(audioPath.toFile());
+    AudioFile audioFile;
+    try {
+      audioFile = AudioFileIO.read(audioPath.toFile());
+    } catch (Exception e) {
+      // Tsundoku hl-67n.69: the extractor falls back to ffprobe for files jaudiotagger fails on
+      AudiobookInfo probed = probedInfo(builder, audioPath);
+      if (probed == null) {
+        throw e;
+      }
+      return probed;
+    }
     AudioHeader header = audioFile.getAudioHeader();
     Tag tag = audioFile.getTag();
 
@@ -256,6 +267,26 @@ public class AudioMetadataService {
     builder.chapters(chapters);
 
     return builder.build();
+  }
+
+  private AudiobookInfo probedInfo(AudiobookInfo.AudiobookInfoBuilder builder, Path audioPath) {
+    BookMetadata read = audiobookMetadataExtractor.extractMetadata(audioPath.toFile());
+    AudiobookMetadata audio = read == null ? null : read.getAudiobookMetadata();
+    if (audio == null || audio.getDurationSeconds() == null) {
+      return null;
+    }
+    long durationMs = audio.getDurationSeconds() * 1000;
+    return builder
+        .durationMs(durationMs)
+        .bitrate(audio.getBitrate())
+        .codec(audio.getCodec())
+        .sampleRate(audio.getSampleRate())
+        .channels(audio.getChannels())
+        .title(read.getTitle())
+        .author(read.getAuthors() == null || read.getAuthors().isEmpty() ? null : read.getAuthors().getFirst())
+        .narrator(read.getNarrator())
+        .chapters(extractChaptersFromFile(audioPath.toFile(), durationMs))
+        .build();
   }
 
   private void backfillChapters(

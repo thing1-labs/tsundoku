@@ -238,7 +238,9 @@ public class UserService {
     }
 
     private boolean meetsMinimumPasswordRequirements(String password) {
-        return password != null && password.length() >= 8;
+        // Tsundoku hl-67n.68: sign-in refuses blank passwords, and BCrypt takes at most 72 bytes
+        return password != null && !password.isBlank() && password.length() >= 8
+                && password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
     }
 
     private void validateLocale(String locale) {

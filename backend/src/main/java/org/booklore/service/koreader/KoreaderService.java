@@ -216,6 +216,11 @@ public class KoreaderService {
             return;
         }
         double progressPercent = progressFraction * 100.0;
+        // TSUNDOKU: a finished book stays Read (hl-67n.79)
+        if (userProgress.getReadStatus() == ReadStatus.READ
+                || (userProgress.getReadStatus() == ReadStatus.RE_READING && progressPercent < 99.5)) {
+            return;
+        }
         if (progressPercent >= 99.5) {
             userProgress.setReadStatus(ReadStatus.READ);
             userProgress.setDateFinished(Instant.now());

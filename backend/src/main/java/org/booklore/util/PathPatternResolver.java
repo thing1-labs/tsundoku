@@ -51,8 +51,11 @@ public class PathPatternResolver {
     }
 
     public String resolvePattern(BookMetadata metadata, String pattern, String filename) {
-        MetadataProvider metadataProvider = MetadataProvider.from(metadata);
-        return resolvePattern(metadataProvider, pattern, filename, false);
+        return resolvePattern(metadata, pattern, filename, false);
+    }
+
+    public String resolvePattern(BookMetadata metadata, String pattern, String filename, boolean folderBased) {
+        return resolvePattern(MetadataProvider.from(metadata), pattern, filename, folderBased);
     }
 
     public String resolvePattern(BookMetadataEntity metadata, String pattern, String filename) {

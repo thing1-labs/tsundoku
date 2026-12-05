@@ -4,6 +4,7 @@ import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.ApiError;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.tsundoku.catalog.Catalog;
+import org.booklore.tsundoku.catalog.ComicVineMapper;
 import org.booklore.tsundoku.catalog.CatalogCache.Cached;
 import org.booklore.tsundoku.catalog.CatalogService;
 import org.booklore.tsundoku.discovery.DiscoveryDtos.*;
@@ -55,30 +56,55 @@ public class DiscoveryService {
     }
 
     public AuthorPage catalogAuthor(String catalogId) {
-        return authorPage(catalogId, null, null);
+        return catalogAuthor(catalogId, null, null);
+    }
+
+    /** {@code language} and {@code international} override the user's saved choice for this request (hl-67n.25). */
+    public AuthorPage catalogAuthor(String catalogId, String language, Boolean international) {
+        return authorPage(catalogId, null, null, languageFilter(language, international));
     }
 
     public AuthorPage localAuthor(long localAuthorId) {
+        return localAuthor(localAuthorId, null, null);
+    }
+
+    public AuthorPage localAuthor(long localAuthorId, String language, Boolean international) {
         CatalogLinkService.Resolution res = links.author(localAuthorId);
         LinkView link = new LinkView(res.catalogId(), res.catalogName(), res.chosenByUser(), res.found());
         if (!res.found()) {
-            return new AuthorPage(null, localAuthorId, List.of(), List.of(), List.of(), 0, 0, link, null);
+            return new AuthorPage(null, localAuthorId, List.of(), List.of(), List.of(), 0, 0, link, null, Languages.NONE);
         }
-        return authorPage(res.catalogId(), localAuthorId, link);
+        return authorPage(res.catalogId(), localAuthorId, link, languageFilter(language, international));
     }
 
     public SeriesPage catalogSeries(String catalogId) {
-        return seriesPage(catalogId, null);
+        return catalogSeries(catalogId, null, null);
+    }
+
+    public SeriesPage catalogSeries(String catalogId, String language, Boolean international) {
+        return seriesPage(catalogId, null, languageFilter(language, international));
     }
 
     public SeriesPage localSeries(String seriesName) {
+        return localSeries(seriesName, null, null);
+    }
+
+    public SeriesPage localSeries(String seriesName, String language, Boolean international) {
         CatalogLinkService.Resolution res = links.series(seriesName,
                 LocalLibrary.visibleLibraries(authenticationService.getAuthenticatedUser()));
         LinkView link = new LinkView(res.catalogId(), res.catalogName(), res.chosenByUser(), res.found());
         if (!res.found()) {
-            return new SeriesPage(null, List.of(), 0, 0, link, null);
+            return new SeriesPage(null, List.of(), 0, 0, link, null, Languages.NONE);
         }
-        return seriesPage(res.catalogId(), link);
+        return seriesPage(res.catalogId(), link, languageFilter(language, international));
+    }
+
+    private LanguageFilter languageFilter(String language, Boolean international) {
+        return LanguageFilter.of(language, international, authenticationService.getAuthenticatedUser());
+    }
+
+    public List<Catalog.Series> seriesCandidates(String seriesName) {
+        return links.seriesCandidates(seriesName, LocalLibrary.visibleLibraries(authenticationService.getAuthenticatedUser()));
     }
 
     public BookPage book(String catalogId) {
@@ -89,13 +115,14 @@ public class DiscoveryService {
 
     // ---- pages ---------------------------------------------------------------------------------
 
-    private AuthorPage authorPage(String catalogId, Long localAuthorId, LinkView link) {
+    private AuthorPage authorPage(String catalogId, Long localAuthorId, LinkView link, LanguageFilter filter) {
         Cached<Catalog.AuthorDetail> d = catalog.author(catalogId)
                 .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Author not found in the catalogue"));
         if (localAuthorId == null) {
             localAuthorId = links.localAuthorsFor(List.of(catalogId)).get(catalogId);
         }
-        List<BookView> views = annotate(d.value().works());
+        List<BookView> all = annotate(d.value().works());
+        List<BookView> views = filter.apply(all);
         List<BookView> collections = views.stream().filter(v -> v.book().compilation()).toList();
         int thisYear = Year.now(ZoneOffset.UTC).getValue();
         List<BookView> books = views.stream().filter(v -> !v.book().compilation()).toList();
@@ -104,18 +131,24 @@ public class DiscoveryService {
         int owned = (int) groups.stream().flatMap(g -> g.books().stream()).filter(v -> v.owned() != null).count();
         int total = groups.stream().mapToInt(g -> g.books().size()).sum();
         return new AuthorPage(d.value().author(), localAuthorId, groups, collections, rarelyRead, owned, total, link,
-                source(d));
+                source(d), languages(filter, all, views));
     }
 
-    private SeriesPage seriesPage(String catalogId, LinkView link) {
+    private SeriesPage seriesPage(String catalogId, LinkView link, LanguageFilter filter) {
         Cached<Catalog.SeriesDetail> d = catalog.series(catalogId)
                 .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Series not found in the catalogue"));
         List<Catalog.SeriesEntry> entries = d.value().entries();
         List<BookView> views = annotate(entries.stream().map(Catalog.SeriesEntry::book).toList());
         List<Entry> out = new ArrayList<>();
+        int shown = 0;
         for (int i = 0; i < entries.size(); i++) {
-            out.add(new Entry(entries.get(i).position(), views.get(i)));
+            if (filter.shows(views.get(i))) {
+                out.add(new Entry(entries.get(i).position(), views.get(i)));
+                shown++;
+            }
         }
+        Languages languages = new Languages(filter.language(), filter.international(), views.size() - shown,
+                LanguageFilter.counts(views));
         // one card per book: fold the catalogue's duplicate records and translations at the same number
         out = SamePosition.collapse(out, Entry::position, Entry::book, (e, v) -> new Entry(e.position(), v));
         // and translations split into volumes at made-up decimals next to the book they translate
@@ -128,7 +161,8 @@ public class DiscoveryService {
             }
         }
         int ownedMain = (int) mainOwned.values().stream().filter(Boolean::booleanValue).count();
-        return new SeriesPage(d.value().series(), out, ownedMain, mainOwned.size(), link, source(d));
+        return new SeriesPage(d.value().series(), out, ownedMain, mainOwned.size(), link,
+                ComicVineMapper.isComicVine(catalogId) ? source("comicvine", d) : source(d), languages);
     }
 
     /**
@@ -220,7 +254,15 @@ public class DiscoveryService {
         }).toList();
     }
 
+    private static Languages languages(LanguageFilter filter, List<BookView> all, List<BookView> shown) {
+        return new Languages(filter.language(), filter.international(), all.size() - shown.size(), LanguageFilter.counts(all));
+    }
+
     private static Source source(Cached<?> c) {
-        return new Source("hardcover", c.fetchedAt(), c.stale(), c.problem() == null ? null : c.problem().name());
+        return source("hardcover", c);
+    }
+
+    private static Source source(String provider, Cached<?> c) {
+        return new Source(provider, c.fetchedAt(), c.stale(), c.problem() == null ? null : c.problem().name());
     }
 }

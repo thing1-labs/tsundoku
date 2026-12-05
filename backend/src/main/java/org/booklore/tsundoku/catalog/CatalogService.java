@@ -15,6 +15,8 @@ import java.util.*;
 @Service
 public class CatalogService {
 
+    /** v2: works carry their languages (hl-67n.25); older entries would show every translation. */
+    static final String AUTHOR_KEY = "hc:author:v2:";
     static final Duration SEARCH_TTL = Duration.ofDays(1);
     static final Duration AUTHOR_TTL = Duration.ofDays(7);
     static final Duration SERIES_TTL = Duration.ofDays(7);
@@ -32,11 +34,28 @@ public class CatalogService {
     }
 
     private final HardcoverCatalogClient hardcover;
+    private final ComicVineCatalogClient comicVine;
     private final CatalogCache cache;
 
-    public CatalogService(HardcoverCatalogClient hardcover, CatalogCache cache) {
+    public CatalogService(HardcoverCatalogClient hardcover, ComicVineCatalogClient comicVine, CatalogCache cache) {
         this.hardcover = hardcover;
+        this.comicVine = comicVine;
         this.cache = cache;
+    }
+
+    /** ComicVine has a key, so comics Hardcover doesn't list can be looked up there (hl-67n.60). */
+    public boolean comicsConfigured() {
+        return comicVine.isConfigured();
+    }
+
+    /** ComicVine volumes of that name; empty when ComicVine isn't set up (hl-67n.60). */
+    public List<Series> searchComicSeries(String name) {
+        if (!comicVine.isConfigured()) {
+            return List.of();
+        }
+        String q = normalizeQuery(name);
+        return cache.get("cv:series-search:" + q, SERIES_TTL, SeriesHits.class,
+                () -> Optional.of(new SeriesHits(comicVine.searchVolumes(q, 10)))).orElseThrow().value().series();
     }
 
     public Status status() {
@@ -68,7 +87,7 @@ public class CatalogService {
         if (id.isEmpty()) {
             return Optional.empty();
         }
-        return cache.get("hc:author:" + id.getAsLong(), AUTHOR_TTL, AuthorDetail.class, () -> hardcover.author(id.getAsLong()));
+        return cache.get(AUTHOR_KEY + id.getAsLong(), AUTHOR_TTL, AuthorDetail.class, () -> hardcover.author(id.getAsLong()));
     }
 
     /** One author's profile (bio, photo) without their works. */
@@ -93,6 +112,11 @@ public class CatalogService {
     }
 
     public Optional<Cached<SeriesDetail>> series(String catalogId) {
+        OptionalLong volume = ComicVineMapper.volumeId(catalogId);
+        if (volume.isPresent()) {
+            return cache.get("cv:series:" + volume.getAsLong(), SERIES_TTL, SeriesDetail.class,
+                    () -> comicVine.volume(volume.getAsLong()));
+        }
         OptionalLong id = HardcoverMapper.parseId(catalogId);
         if (id.isEmpty()) {
             return Optional.empty();
@@ -102,6 +126,10 @@ public class CatalogService {
 
     /** A series as last fetched, without a provider call: for pages that list many series (hl-67n.37). */
     public Optional<SeriesDetail> cachedSeries(String catalogId) {
+        OptionalLong volume = ComicVineMapper.volumeId(catalogId);
+        if (volume.isPresent()) {
+            return cache.peek("cv:series:" + volume.getAsLong(), SeriesDetail.class);
+        }
         OptionalLong id = HardcoverMapper.parseId(catalogId);
         return id.isEmpty() ? Optional.empty() : cache.peek("hc:series:" + id.getAsLong(), SeriesDetail.class);
     }

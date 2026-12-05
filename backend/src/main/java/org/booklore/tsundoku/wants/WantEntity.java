@@ -31,7 +31,8 @@ public class WantEntity {
     }
 
     /** Which edition kinds the user is after. */
-    public enum Formats {ANY, EBOOK, AUDIOBOOK}
+    /** ANY is either kind, whichever is found; BOTH is the ebook and the audiobook (hl-67n.64). */
+    public enum Formats {ANY, EBOOK, AUDIOBOOK, BOTH}
 
     public enum Origin {MANUAL, HARDCOVER}
 

@@ -3,8 +3,10 @@ import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute} from '@angular/router';
 import {FormGroup} from '@angular/forms';
 import {TranslocoService} from '@jsverse/transloco';
+import {IntegrationService} from '../../../tsundoku/integrations/integration.service';
+import {UserService} from '../../../settings/user-management/user.service';
 import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
-import {of} from 'rxjs';
+import {of, Subject} from 'rxjs';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
@@ -15,6 +17,7 @@ import {BookdropFileReviewComponent, BookdropFileUI} from './bookdrop-file-revie
 import {BookdropFile, BookdropFileStatus, BookdropService} from '../../service/bookdrop.service';
 import {Library} from '../../../book/model/library.model';
 import {LibraryService} from '../../../book/service/library.service';
+import {BookdropFileService} from '../../service/bookdrop-file.service';
 
 describe('BookdropFileReviewComponent', () => {
   const add = vi.fn();
@@ -36,6 +39,7 @@ describe('BookdropFileReviewComponent', () => {
   });
 
   const libraries = signal<Library[]>([]);
+  const bookdropSummary = signal({pendingCount: 0, totalCount: 0});
   const appSettings = signal<unknown>(null);
 
   function makeLibrary(id: number, name: string, pathIds: number[]): Library {
@@ -98,6 +102,8 @@ describe('BookdropFileReviewComponent', () => {
           },
         },
         {provide: ConfirmationService, useValue: {confirm}},
+        {provide: IntegrationService, useValue: {deliveries: () => Promise.resolve({})}},
+        {provide: UserService, useValue: {currentUser: () => null}},
         {provide: DestroyRef, useValue: {onDestroy: vi.fn()}},
         {
           provide: DialogLauncherService,
@@ -112,6 +118,7 @@ describe('BookdropFileReviewComponent', () => {
         {provide: UrlHelperService, useValue: {getBookdropCoverUrl: vi.fn((id: number) => `/covers/${id}`)}},
         {provide: ActivatedRoute, useValue: {queryParams: of({}), snapshot: {queryParams: {}}}},
         {provide: PageTitleService, useValue: {setPageTitle}},
+        {provide: BookdropFileService, useValue: {summary: bookdropSummary.asReadonly()}},
         {provide: TranslocoService, useValue: {translate}},
       ],
     });
@@ -133,10 +140,33 @@ describe('BookdropFileReviewComponent', () => {
     translate.mockClear();
     libraries.set([]);
     appSettings.set(null);
+    bookdropSummary.set({pendingCount: 0, totalCount: 0});
   });
 
   afterEach(() => {
     TestBed.resetTestingModule();
+  });
+
+  it('counts the files imported while the import runs (hl-67n.87)', () => {
+    const result = new Subject<never>();
+    finalizeImport.mockReturnValue(result);
+    confirm.mockImplementation((options: {accept: () => void}) => options.accept());
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    bookdropSummary.set({pendingCount: 5, totalCount: 5});
+
+    const component = createComponent();
+    const files = [1, 2, 3].map(id => makeFileUi(id, {selected: true, selectedLibraryId: '1', selectedPathId: '10'}));
+    component.fileUiCache = {1: files[0], 2: files[1], 3: files[2]};
+    component.bookdropFileUis = files;
+
+    component.confirmFinalize();
+    expect(component.importProgress()).toEqual({done: 0, total: 3});
+
+    bookdropSummary.set({pendingCount: 3, totalCount: 3});
+    expect(component.importProgress()).toEqual({done: 2, total: 3});
+
+    result.error(new Error('stopped'));
+    expect(component.importProgress()).toBeNull();
   });
 
   it('derives defaults, selection counts, and finalize eligibility from both selection modes', () => {

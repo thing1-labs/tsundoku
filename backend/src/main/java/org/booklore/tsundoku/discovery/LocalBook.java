@@ -12,5 +12,12 @@ public record LocalBook(
         Float seriesNumber,
         Set<String> isbns,
         String hardcoverBookId,
-        Set<String> formats) {
+        Set<String> formats,
+        String asin) {
+
+    /** Without an ASIN. */
+    public LocalBook(long id, String title, List<String> authors, String seriesName, Float seriesNumber, Set<String> isbns,
+                     String hardcoverBookId, Set<String> formats) {
+        this(id, title, authors, seriesName, seriesNumber, isbns, hardcoverBookId, formats, null);
+    }
 }

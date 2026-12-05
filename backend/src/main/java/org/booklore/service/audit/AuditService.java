@@ -15,6 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Slf4j
@@ -98,7 +99,7 @@ public class AuditService {
                 .description(entity.getDescription())
                 .ipAddress(entity.getIpAddress())
                 .countryCode(entity.getCountryCode())
-                .createdAt(entity.getCreatedAt())
+                .createdAt(entity.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant()) // TSUNDOKU: with its zone (hl-67n.73)
                 .build();
     }
 }

@@ -26,8 +26,13 @@ public interface BookdropFileRepository extends JpaRepository<BookdropFileEntity
 
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("DELETE FROM BookdropFileEntity f WHERE f.filePath LIKE CONCAT(:prefix, '%')")
-    int deleteAllByFilePathStartingWith(@Param("prefix") String prefix);
+    // TSUNDOKU: the path itself or what is inside it, not "Book 10" when "Book 1" goes (hl-67n.62.2)
+    @Query("DELETE FROM BookdropFileEntity f WHERE f.filePath = :path"
+            + " OR SUBSTRING(f.filePath, 1, LENGTH(:path) + 1) = CONCAT(:path, '/')")
+    int deleteAllByFilePathStartingWith(@Param("path") String path);
+
+    @Query("SELECT COUNT(f) > 0 FROM BookdropFileEntity f WHERE SUBSTRING(f.filePath, 1, LENGTH(:prefix)) = :prefix")
+    boolean existsByFilePathStartingWith(@Param("prefix") String prefix);
 
     @Query("SELECT f.id FROM BookdropFileEntity f WHERE f.id NOT IN :excludedIds")
     List<Long> findAllExcludingIdsFlat(@Param("excludedIds") List<Long> excludedIds);

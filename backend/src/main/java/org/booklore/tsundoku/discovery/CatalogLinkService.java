@@ -8,6 +8,8 @@ import org.booklore.model.entity.AuthorEntity;
 import org.booklore.repository.AuthorRepository;
 import org.booklore.tsundoku.catalog.Catalog;
 import org.booklore.tsundoku.catalog.CatalogService;
+import org.booklore.tsundoku.catalog.CatalogUnavailableException;
+import org.booklore.tsundoku.catalog.ComicVineMapper;
 import org.booklore.tsundoku.catalog.HardcoverMapper;
 import org.booklore.tsundoku.discovery.CatalogLinkEntity.Kind;
 import org.booklore.tsundoku.editions.EditionMatcher;
@@ -24,13 +26,13 @@ import java.util.stream.Collectors;
  *
  * <p>Order of evidence: a link someone chose by hand; the Hardcover ids already on our books
  * (from a metadata fetch); then a name search, picked by {@link LinkPicker}. "Nothing found" is
- * remembered for a week, so a page view doesn't search again every time.
+ * remembered for three days, so a page view doesn't search again every time.
  */
 @Slf4j
 @Service
 public class CatalogLinkService {
 
-    static final Duration RETRY_NOT_FOUND = Duration.ofDays(7);
+    static final Duration RETRY_NOT_FOUND = Duration.ofDays(3);
     private static final int MAX_ID_LOOKUP = 10;
 
     public record Resolution(String catalogId, String catalogName, boolean chosenByUser) {
@@ -117,17 +119,7 @@ public class CatalogLinkService {
         if (key.isEmpty()) {
             return new Resolution(null, null, false);
         }
-        if (libraries.isPresent() && libraries.get().isEmpty()) {
-            throw seriesNotFound();
-        }
-        String scope = SERIES_BOOKS + (libraries.isPresent() ? " AND b.library.id IN :libs" : "");
-        var booksQuery = em.createQuery("SELECT m.title, m.hardcoverBookId FROM BookMetadataEntity m JOIN m.book b" + scope, Object[].class)
-                .setParameter("name", seriesName.trim());
-        libraries.ifPresent(ids -> booksQuery.setParameter("libs", ids));
-        List<Object[]> books = booksQuery.getResultList();
-        if (books.isEmpty()) {
-            throw seriesNotFound();
-        }
+        List<Object[]> books = visibleSeriesBooks(seriesName, libraries);
         Optional<Resolution> known = remembered(Kind.SERIES, key);
         if (known.isPresent()) {
             return known.get();
@@ -136,21 +128,123 @@ public class CatalogLinkService {
         if (byIds.isPresent()) {
             return save(Kind.SERIES, key, byIds.get().id(), byIds.get().name(), false);
         }
-        var authorsQuery = em.createQuery("SELECT DISTINCT a.name FROM BookMetadataEntity m JOIN m.book b JOIN m.authors a" + scope, String.class)
-                .setParameter("name", seriesName.trim());
-        libraries.ifPresent(ids -> authorsQuery.setParameter("libs", ids));
-        Set<String> seriesAuthors = new LinkedHashSet<>(authorsQuery.getResultList());
-        List<Catalog.Series> candidates = catalog.searchSeries(seriesName).value().series();
-        Optional<Catalog.Series> picked = LinkPicker.series(seriesName, seriesAuthors, candidates);
-        if (picked.isEmpty() && !seriesAuthors.isEmpty()) {
-            // "Cradle" alone ranks other Cradles first; try again with the author's name. Without a
-            // leading article: "The Laundry Files Charles Stross" finds only stray "The Laundry
-            // Files #5" records, "Laundry Files Charles Stross" finds the series (hl-67n.48).
-            String bare = seriesName.trim().replaceFirst("(?i)^(the|a|an)\\s+", "");
-            candidates = catalog.searchSeries(bare + " " + seriesAuthors.iterator().next()).value().series();
-            picked = LinkPicker.series(seriesName, seriesAuthors, candidates);
+        Set<String> seriesAuthors = seriesAuthors(seriesName, libraries);
+        List<Catalog.Series> candidates = new ArrayList<>();
+        Optional<Catalog.Series> picked = Optional.empty();
+        for (String q : seriesQueries(seriesName, seriesAuthors)) {
+            List<Catalog.Series> found = catalog.searchSeries(q).value().series();
+            candidates.addAll(found);
+            picked = LinkPicker.series(seriesName, seriesAuthors, found);
+            if (picked.isPresent()) {
+                break;
+            }
+        }
+        if (picked.isEmpty()) {
+            // only once no search has the exact name
+            picked = LinkPicker.seriesByCore(seriesName, seriesAuthors, candidates);
+        }
+        if (picked.isEmpty() && catalog.comicsConfigured()) {
+            // comics Hardcover doesn't list (hl-67n.60)
+            try {
+                picked = ComicVineMapper.pick(seriesName, highestNumber(books), catalog.searchComicSeries(seriesName));
+            } catch (CatalogUnavailableException e) {
+                // not remembered as "no match": ComicVine is asked again next time
+                log.info("ComicVine not asked for a series: {}", e.reason());
+                return new Resolution(null, null, false);
+            }
         }
         return save(Kind.SERIES, key, picked.map(Catalog.Series::id).orElse(null), picked.map(Catalog.Series::name).orElse(null), false);
+    }
+
+    /** Catalogue series a person may pick from when {@link #series} found none (hl-67n.60). */
+    public List<Catalog.Series> seriesCandidates(String seriesName, Optional<Set<Long>> libraries) {
+        if (EditionMatcher.normalize(seriesName).isEmpty()) {
+            return List.of();
+        }
+        visibleSeriesBooks(seriesName, libraries);
+        Set<String> seriesAuthors = seriesAuthors(seriesName, libraries);
+        List<Catalog.Series> candidates = new ArrayList<>();
+        for (String q : seriesQueries(seriesName, seriesAuthors)) {
+            candidates.addAll(catalog.searchSeries(q).value().series());
+        }
+        List<Catalog.Series> out = new ArrayList<>(LinkPicker.nearMatches(seriesName, seriesAuthors, candidates));
+        if (catalog.comicsConfigured()) {
+            // ComicVine volumes with the name in theirs, publisher and year telling them apart (hl-67n.60)
+            String core = LinkPicker.seriesCore(seriesName, seriesAuthors);
+            try {
+                catalog.searchComicSeries(seriesName).stream()
+                        .filter(v -> EditionMatcher.normalize(v.name()).contains(core))
+                        .limit(8)
+                        .forEach(out::add);
+            } catch (CatalogUnavailableException e) {
+                log.info("ComicVine not asked for series candidates: {}", e.reason());
+            }
+        }
+        return out;
+    }
+
+    private static Float highestNumber(List<Object[]> books) {
+        return books.stream().filter(r -> r.length > 2).map(r -> r[2]).filter(Float.class::isInstance).map(Float.class::cast)
+                .max(Float::compare).orElse(null);
+    }
+
+    /**
+     * The searches for a series, at most five. "Cradle" alone ranks other Cradles first, so then with
+     * an author's name, without a leading article: "The Laundry Files Charles Stross" finds only stray
+     * "The Laundry Files #5" records, "Laundry Files Charles Stross" finds the series (hl-67n.48). The
+     * first credited author can be a narrator, so up to three are tried; and "Mercury Series" finds
+     * nothing where "mercury" does (hl-67n.60).
+     */
+    private static Set<String> seriesQueries(String seriesName, Set<String> seriesAuthors) {
+        Set<String> out = new LinkedHashSet<>();
+        out.add(seriesName);
+        String bare = seriesName.trim().replaceFirst("(?i)^(the|a|an)\\s+", "");
+        seriesAuthors.stream().limit(3).forEach(a -> out.add(bare + " " + a));
+        String core = LinkPicker.seriesCore(seriesName, seriesAuthors);
+        if (!seriesAuthors.isEmpty() && !core.equals(EditionMatcher.normalize(seriesName))) {
+            out.add(core);
+        }
+        return out;
+    }
+
+    private List<Object[]> visibleSeriesBooks(String seriesName, Optional<Set<Long>> libraries) {
+        if (libraries.isPresent() && libraries.get().isEmpty()) {
+            throw seriesNotFound();
+        }
+        var query = em.createQuery("SELECT m.title, m.hardcoverBookId, m.seriesNumber FROM BookMetadataEntity m JOIN m.book b" + scope(libraries), Object[].class)
+                .setParameter("name", seriesName.trim());
+        libraries.ifPresent(ids -> query.setParameter("libs", ids));
+        List<Object[]> books = query.getResultList();
+        if (books.isEmpty()) {
+            throw seriesNotFound();
+        }
+        return books;
+    }
+
+    /** The caller's books in a library series, for "Not a series" (hl-67n.60). */
+    public List<Long> seriesBookIds(String seriesName, Optional<Set<Long>> libraries) {
+        if (libraries.isPresent() && libraries.get().isEmpty()) {
+            throw seriesNotFound();
+        }
+        var query = em.createQuery("SELECT b.id FROM BookMetadataEntity m JOIN m.book b" + scope(libraries), Long.class)
+                .setParameter("name", seriesName.trim());
+        libraries.ifPresent(ids -> query.setParameter("libs", ids));
+        List<Long> ids = query.getResultList();
+        if (ids.isEmpty()) {
+            throw seriesNotFound();
+        }
+        return ids;
+    }
+
+    private Set<String> seriesAuthors(String seriesName, Optional<Set<Long>> libraries) {
+        var query = em.createQuery("SELECT DISTINCT a.name FROM BookMetadataEntity m JOIN m.book b JOIN m.authors a" + scope(libraries), String.class)
+                .setParameter("name", seriesName.trim());
+        libraries.ifPresent(ids -> query.setParameter("libs", ids));
+        return new LinkedHashSet<>(query.getResultList());
+    }
+
+    private static String scope(Optional<Set<Long>> libraries) {
+        return SERIES_BOOKS + (libraries.isPresent() ? " AND b.library.id IN :libs" : "");
     }
 
     @Transactional
@@ -159,7 +253,9 @@ public class CatalogLinkService {
         if (key.isEmpty()) {
             throw ApiError.GENERIC_BAD_REQUEST.createException("Series name is empty");
         }
-        requireCatalogId(catalogId);
+        if (ComicVineMapper.volumeId(catalogId).isEmpty()) { // a ComicVine volume may be picked too (hl-67n.60)
+            requireCatalogId(catalogId);
+        }
         return save(Kind.SERIES, key, catalogId, catalogName, true);
     }
 
@@ -224,10 +320,10 @@ public class CatalogLinkService {
         if (ids.isEmpty()) {
             return Optional.empty();
         }
-        String key = EditionMatcher.normalize(localName);
+        String core = LinkPicker.seriesCore(localName);
         return catalog.booksByHardcoverIds(ids).stream()
                 .flatMap(b -> b.series().stream())
-                .filter(s -> EditionMatcher.normalize(s.name()).equals(key))
+                .filter(s -> LinkPicker.seriesCore(s.name()).equals(core))
                 .map(s -> new Catalog.SeriesRef(s.id(), s.name(), null))
                 .collect(Collectors.groupingBy(s -> s, Collectors.counting()))
                 .entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);

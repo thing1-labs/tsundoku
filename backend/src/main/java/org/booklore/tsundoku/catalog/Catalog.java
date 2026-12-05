@@ -44,7 +44,35 @@ public final class Catalog {
             Boolean hasEbook,
             Boolean hasAudiobook,
             List<String> isbns,
-            String url) {
+            String url,
+            List<String> asins,
+            List<String> editionTitles,
+            List<String> languages) {
+
+        /**
+         * Tsundoku: ASINs and other editions' titles, where the query asked for editions (hl-67n.39);
+         * the languages its editions come in, as ISO 639 codes, empty when unknown (hl-67n.25).
+         */
+        public Book {
+            asins = asins == null ? List.of() : asins;
+            editionTitles = editionTitles == null ? List.of() : editionTitles;
+            languages = languages == null ? List.of() : languages;
+        }
+
+        public Book(String id, String title, String subtitle, String description, String imageUrl, Integer releaseYear,
+                    Double rating, Integer usersCount, List<AuthorRef> authors, List<SeriesRef> series, boolean compilation,
+                    Boolean hasEbook, Boolean hasAudiobook, List<String> isbns, String url, List<String> asins,
+                    List<String> editionTitles) {
+            this(id, title, subtitle, description, imageUrl, releaseYear, rating, usersCount, authors, series, compilation,
+                    hasEbook, hasAudiobook, isbns, url, asins, editionTitles, List.of());
+        }
+
+        public Book(String id, String title, String subtitle, String description, String imageUrl, Integer releaseYear,
+                    Double rating, Integer usersCount, List<AuthorRef> authors, List<SeriesRef> series, boolean compilation,
+                    Boolean hasEbook, Boolean hasAudiobook, List<String> isbns, String url) {
+            this(id, title, subtitle, description, imageUrl, releaseYear, rating, usersCount, authors, series, compilation,
+                    hasEbook, hasAudiobook, isbns, url, List.of(), List.of(), List.of());
+        }
     }
 
     public record Author(

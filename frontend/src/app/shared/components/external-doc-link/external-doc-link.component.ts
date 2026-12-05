@@ -3,7 +3,7 @@ import {Tooltip} from '@openng/optimus-ui/tooltip';
 
 export type DocType = 'kobo' | 'opds' | 'metadataManager' | 'koReader' | 'email'
   | 'amazonCookie' | 'fetchConfig' | 'hardcover' | 'taskManagement' | 'fileNamePatterns'
-  | 'authentication';
+  | 'authentication' | 'comicvineKey';
 
 @Component({
   selector: 'app-external-doc-link',
@@ -42,7 +42,9 @@ export class ExternalDocLinkComponent {
     fetchConfig: `${this.BASE_URL}/metadata/metadata-fetch-configuration`,
     taskManagement: `${this.BASE_URL}/tools/task-manager`,
     fileNamePatterns: `${this.BASE_URL}/metadata/file-naming-patterns`,
-    authentication: `${this.BASE_URL}/authentication/overview#setting-up-oidc`
+    authentication: `${this.BASE_URL}/authentication/overview#setting-up-oidc`,
+    // TSUNDOKU (hl-67n.60): where a ComicVine API key is made (free, needs a ComicVine account).
+    comicvineKey: 'https://comicvine.gamespot.com/api/'
   };
 
   @Input() docType!: DocType;

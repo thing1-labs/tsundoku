@@ -86,6 +86,64 @@
   pointer-events: auto;
 }
 
+// Tsundoku: scrolled text ends where the open bars begin (hl-67n.80)
+.bars-beside-text #foliate-container {
+  top: calc(var(--reader-header-height) - var(--safe-edge-top));
+  bottom: calc(var(--reader-footer-height) - var(--safe-edge-bottom));
+  height: auto;
+}
+
+// Tsundoku: the way back after a jump (hl-67n.78)
+.finished {
+  position: absolute;
+  bottom: calc(12px + var(--safe-edge-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 901;
+
+  &.above-bar {
+    bottom: calc(var(--reader-footer-height) + 12px);
+  }
+}
+
+.place-back {
+  @include tokens;
+
+  position: absolute;
+  bottom: calc(12px + var(--safe-edge-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  border: 1px solid var(--reader-chrome-border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--reader-chrome-bg);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+
+  &.above-bar {
+    bottom: calc(var(--reader-footer-height) + 12px);
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    color: var(--reader-chrome-fg);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--reader-chrome-hover);
+    }
+  }
+}
+
 ::ng-deep foliate-view {
   width: 100% !important;
   height: 100% !important;

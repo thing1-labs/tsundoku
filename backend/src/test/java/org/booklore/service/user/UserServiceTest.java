@@ -4,6 +4,8 @@ import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.APIException;
 import org.booklore.mapper.custom.BookLoreUserTransformer;
 import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.dto.request.ChangePasswordRequest;
+import org.booklore.model.dto.request.ChangeUserPasswordRequest;
 import org.booklore.model.dto.request.UserProfileUpdateRequest;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.model.entity.UserPermissionsEntity;
@@ -246,6 +248,44 @@ class UserServiceTest {
                 .hasMessageContaining("permission to update this User");
 
         verify(userRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"        ", "\t\t\t\t\t\t\t\t\t", "seven77", "ééééééééééééééééééééééééééééééééééééé"})
+    void aPasswordThatCouldNotSignInIsRefused(String password) {
+        BookLoreUserEntity user = userEntity(1L);
+        user.setPasswordHash("old-hash");
+        when(userRepository.findByIdWithPermissions(1L)).thenReturn(Optional.of(user));
+        ChangeUserPasswordRequest byAdmin = new ChangeUserPasswordRequest();
+        byAdmin.setUserId(1L);
+        byAdmin.setNewPassword(password);
+
+        assertThatThrownBy(() -> userService.changeUserPassword(byAdmin)).isInstanceOf(APIException.class);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(currentUser(1L, false));
+        when(passwordEncoder.matches("old-password", "old-hash")).thenReturn(true);
+        when(passwordEncoder.matches(password, "old-hash")).thenReturn(false);
+        ChangePasswordRequest own = new ChangePasswordRequest();
+        own.setCurrentPassword("old-password");
+        own.setNewPassword(password);
+
+        assertThatThrownBy(() -> userService.changePassword(own)).isInstanceOf(APIException.class);
+        assertThat(user.getPasswordHash()).isEqualTo("old-hash");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void aPasswordOfEightCharactersIsAccepted() {
+        BookLoreUserEntity user = userEntity(1L);
+        when(userRepository.findByIdWithPermissions(1L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("eight888")).thenReturn("new-hash");
+        ChangeUserPasswordRequest request = new ChangeUserPasswordRequest();
+        request.setUserId(1L);
+        request.setNewPassword("eight888");
+
+        userService.changeUserPassword(request);
+
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
     }
 
     private BookLoreUserEntity userEntity(Long id) {

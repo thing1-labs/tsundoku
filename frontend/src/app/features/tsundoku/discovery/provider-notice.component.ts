@@ -30,7 +30,12 @@ import {DiscoveryProblem, Source} from './discovery.models';
         </p-message></div>
       }
       @if (showCredit()) {
-        <div class="credit">{{ t('credit') }} <a href="https://hardcover.app" target="_blank" rel="noopener noreferrer">Hardcover</a></div>
+        <!-- TSUNDOKU (hl-67n.60): ComicVine's terms ask for credit on pages built from its data -->
+        @if (source()?.provider === 'comicvine') {
+          <div class="credit">{{ t('credit') }} <a href="https://comicvine.gamespot.com" target="_blank" rel="noopener noreferrer">ComicVine</a></div>
+        } @else {
+          <div class="credit">{{ t('credit') }} <a href="https://hardcover.app" target="_blank" rel="noopener noreferrer">Hardcover</a></div>
+        }
       }
     </ng-container>
   `,

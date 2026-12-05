@@ -12,6 +12,7 @@ import {BookQueryService} from '../../../../../book/data/book-query.service';
 import {AppSettingsService} from '../../../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../../../shared/service/url-helper.service';
 import {MetadataTabsComponent} from './metadata-tabs.component';
+import {UserService} from '../../../../../settings/user-management/user.service';
 import {Book} from '../../../../../book/model/book.model';
 import {getTranslocoModule} from '../../../../../../core/testing/transloco-testing';
 
@@ -48,6 +49,7 @@ describe('MetadataTabsComponent default tab selection', () => {
           },
         },
         {provide: AppSettingsService, useValue: {appSettings: () => null}},
+        {provide: UserService, useValue: {currentUser: () => null}},
         provideTanStackQuery(() => new QueryClient()),
       ],
     });

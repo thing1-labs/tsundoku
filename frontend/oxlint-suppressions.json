@@ -36,6 +36,36 @@
       "count": 1
     }
   },
+  "src/app/core/security/auth.guard.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
+    }
+  },
+  "src/app/core/security/guards/bookdrop.guard.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 2
+    }
+  },
+  "src/app/core/security/guards/edit-metdata.guard.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 2
+    }
+  },
+  "src/app/core/security/guards/library-stats.guard.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 2
+    }
+  },
+  "src/app/core/security/guards/manage-library.guard.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 2
+    }
+  },
+  "src/app/core/security/guards/user-stats.guard.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 2
+    }
+  },
   "src/app/core/security/oauth2-management/authentication-settings.component.ts": {
     "typescript/no-floating-promises": {
       "count": 1
@@ -98,31 +128,20 @@
       "count": 1
     }
   },
-  "src/app/features/author-browser/components/author-browser/author-browser.component.ts": {
+  "src/app/features/author-browser/service/author.service.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
+      "count": 6
     },
-    "typescript/no-unnecessary-condition": {
-      "count": 5
-    }
-  },
-  "src/app/features/author-browser/components/author-card/author-card.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 3
-    },
-    "typescript/no-unnecessary-condition": {
+    "typescript/no-unsafe-argument": {
       "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
     }
   },
-  "src/app/features/author-browser/components/author-detail/author-detail.component.ts": {
+  "src/app/features/author/detail/author-detail/author-detail.component.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 2
     }
   },
-  "src/app/features/author-browser/components/author-editor/author-editor.component.ts": {
+  "src/app/features/author/detail/author-editor/author-editor.component.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 1
     },
@@ -136,7 +155,7 @@
       "count": 7
     }
   },
-  "src/app/features/author-browser/components/author-photo-search/author-photo-search.component.ts": {
+  "src/app/features/author/detail/author-photo-search/author-photo-search.component.ts": {
     "typescript/no-unsafe-argument": {
       "count": 1
     },
@@ -145,19 +164,6 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 3
-    }
-  },
-  "src/app/features/author-browser/service/author-selection.service.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/app/features/author-browser/service/author.service.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 6
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
     }
   },
   "src/app/features/book/browse/book-browse-column-width-preference.service.ts": {
@@ -182,6 +188,9 @@
   "src/app/features/book/components/additional-file-uploader/additional-file-uploader.component.ts": {
     "anti-slop/no-unknown-parameters": {
       "count": 3
+    },
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
     },
     "typescript/no-unnecessary-condition": {
       "count": 1
@@ -220,6 +229,11 @@
     },
     "typescript/no-unnecessary-condition": {
       "count": 6
+    }
+  },
+  "src/app/features/book/components/book-sender/book-sender.component.spec.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
     }
   },
   "src/app/features/book/components/book-sender/book-sender.component.ts": {
@@ -594,6 +608,9 @@
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 16
     },
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
+    },
     "typescript/no-unnecessary-condition": {
       "count": 9
     },
@@ -616,6 +633,9 @@
     },
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 45
+    },
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
     },
     "typescript/no-unnecessary-condition": {
       "count": 27
@@ -840,6 +860,9 @@
       "count": 19
     },
     "typescript/no-deprecated": {
+      "count": 1
+    },
+    "typescript/no-meaningless-void-operator": {
       "count": 1
     },
     "typescript/no-unnecessary-condition": {
@@ -1157,6 +1180,9 @@
   "src/app/features/settings/file-naming-pattern/file-naming-pattern.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 1
+    },
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
     }
   },
   "src/app/features/settings/global-preferences/global-preferences.component.ts": {
@@ -1181,11 +1207,17 @@
     "anti-slop/no-unknown-parameters": {
       "count": 1
     },
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
+    },
     "typescript/no-unnecessary-condition": {
       "count": 8
     }
   },
   "src/app/features/settings/metadata-settings/metadata-persistence-settings/metadata-persistence-settings-component.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
+    },
     "typescript/no-unnecessary-condition": {
       "count": 25
     }
@@ -1291,6 +1323,9 @@
     }
   },
   "src/app/features/settings/user-management/create-user-dialog/create-user-dialog.component.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
+    },
     "typescript/no-unsafe-assignment": {
       "count": 4
     },
@@ -1314,7 +1349,7 @@
       "count": 7
     },
     "typescript/no-unsafe-assignment": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
       "count": 1
@@ -1376,6 +1411,9 @@
     }
   },
   "src/app/shared/components/book-uploader/book-uploader.component.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 2
+    },
     "typescript/no-unnecessary-condition": {
       "count": 4
     },
@@ -1455,6 +1493,9 @@
     }
   },
   "src/app/shared/components/setup/setup.component.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
+    },
     "typescript/no-misused-promises": {
       "count": 1
     },
@@ -1462,9 +1503,6 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
       "count": 1
     }
   },
@@ -1587,6 +1625,9 @@
       "count": 2
     },
     "typescript/no-floating-promises": {
+      "count": 1
+    },
+    "typescript/no-meaningless-void-operator": {
       "count": 1
     },
     "typescript/no-unsafe-return": {
@@ -1809,9 +1850,19 @@
       "count": 1
     }
   },
+  "src/app/shared/websocket/rx-stomp-service-factory.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
+    }
+  },
   "src/app/shared/websocket/rx-stomp.config.spec.ts": {
     "typescript/no-floating-promises": {
       "count": 2
+    }
+  },
+  "src/app/shared/websocket/rx-stomp.config.ts": {
+    "typescript/no-meaningless-void-operator": {
+      "count": 1
     }
   },
   "src/types/epubjs.d.ts": {

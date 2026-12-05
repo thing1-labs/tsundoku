@@ -35,7 +35,9 @@
     "moreActionsFor": "More actions for {{label}}",
     "dialogLoadError": "An error occurred while loading the dialog. Please try again.",
     "commandFailed": "Something went wrong",
-    "serverUnreachable": "Couldn't reach the server."
+    "serverUnreachable": "Couldn't reach the server.",
+    "metadata": "Metadata",
+    "openInNewTab": "Open Details in New Tab"
   },
   "auth": {
     "oidc": {
@@ -105,7 +107,8 @@
       "tasks": "Tasks",
       "auditLogs": "Audit Logs",
       "opds": "OPDS",
-      "devices": "Devices"
+      "devices": "Devices",
+      "integrations": "Integrations"
     }
   },
   "settingsEmail": {
@@ -637,6 +640,8 @@
       "apiToken": "API Token",
       "hardcoverPlaceholder": "Enter Hardcover API token",
       "comicvinePlaceholder": "Enter Comic Vine API token",
+      "comicvineKeyDesc": "Free with a Comic Vine account. Sign in, then copy the key shown at",
+      "comicvineKeyLink": "Get a Comic Vine API key",
       "ranobedbPreferRomajiLabel": "Prefer Romaji",
       "ranobedbPreferRomajiDesc": "When enabled, Japanese releases use romanization of Japanese characters where possible."
     },
@@ -1778,7 +1783,8 @@
       "documentation": "Documentation",
       "profile": "Profile",
       "logout": "Log out",
-      "toggleNavigation": "Toggle navigation"
+      "toggleNavigation": "Toggle navigation",
+      "reviewMatches": "Review Matches"
     },
     "closeNavigation": "Close navigation",
     "pageHeader": {
@@ -1931,6 +1937,7 @@
       "rescanTooltip": "Manually trigger a rescan of the Bookdrop folder",
       "loadingMessage": "Loading Bookdrop files. Please wait...",
       "savingMessage": "Organizing and moving files to their designated libraries. Please wait...",
+      "importProgress": "Imported {{done}} of {{total}}",
       "importMetadata": "Import Metadata",
       "importMetadataTooltip": "Import fetched metadata for selected files",
       "includeCoversTooltip": "Include book covers when importing fetched metadata",
@@ -2003,7 +2010,8 @@
         "patternExtractionCacheFailedSummary": "Pattern Extraction Failed",
         "patternExtractionCacheFailedDetail": "An error occurred while loading files into cache.",
         "extractMetadataDialogHeader": "Extract Metadata from Filenames"
-      }
+      },
+      "deliveredBy": "Delivered by {{ tool }}"
     },
     "filesWidget": {
       "title": "Pending Bookdrop Files",
@@ -2744,14 +2752,12 @@
     },
     "menu": {
       "label": "Book actions",
-      "openInNewTab": "Open Details in New Tab",
       "addToShelf": "Add to Shelf",
       "markAs": "Mark as",
       "send": "Send",
       "quickSend": "Quick Send",
       "customSend": "Custom Send",
       "download": "Download",
-      "metadata": "Metadata",
       "editMetadata": "Edit Metadata",
       "fetchMetadata": "Refresh Metadata",
       "fetchMetadataWithOptions": "Refresh with Options",
@@ -3466,7 +3472,11 @@
       "rewindTooltip": "-30s",
       "forwardTooltip": "+30s",
       "nextTrackTooltip": "Next Track",
-      "nextChapterTooltip": "Next Chapter"
+      "nextChapterTooltip": "Next Chapter",
+      "play": "Play",
+      "pause": "Pause",
+      "mute": "Mute",
+      "unmute": "Unmute"
     },
     "extra": {
       "addBookmark": "Add Bookmark",
@@ -3480,7 +3490,8 @@
     },
     "sidebar": {
       "tracks": "Tracks",
-      "chapters": "Chapters"
+      "chapters": "Chapters",
+      "close": "Close"
     },
     "bookmarks": {
       "title": "Bookmarks",
@@ -3661,6 +3672,11 @@
   },
   "readerEbook": {
     "reader": {
+      "backTo": "Back to {{ percent }}%",
+      "stayHere": "Stay here",
+      "finished": "You've finished this book",
+      "yourRating": "Your rating",
+      "closeFinished": "Close",
       "loadingBook": "Loading book..."
     },
     "metadataDialog": {
@@ -3724,6 +3740,8 @@
     "footer": {
       "previousSection": "Previous Section",
       "nextSection": "Next Section",
+      "previousPage": "Previous Page",
+      "nextPage": "Next Page",
       "location": "Location",
       "progress": "Progress",
       "timeLeftInSection": "Time Left in Section",
@@ -3735,8 +3753,7 @@
       "go": "Go",
       "goToPercentage": "Go to percentage",
       "firstSection": "First Section",
-      "lastSection": "Last Section",
-      "jumpTo": "Jump To..."
+      "lastSection": "Last Section"
     },
     "header": {
       "chapters": "Chapters",
@@ -3816,6 +3833,7 @@
       "display": "Display",
       "toggleFullscreen": "Toggle fullscreen",
       "toggleImmersive": "Toggle immersive mode",
+      "toggleBars": "Show / hide the bars",
       "exitFullscreenCloseDialogs": "Exit fullscreen / Close dialogs",
       "other": "Other",
       "showHelpDialog": "Show this help dialog",
@@ -4654,6 +4672,7 @@
     "readNext": "Read Next",
     "booksRead": "books read",
     "noSeriesFound": "No series match your search or filters.",
+    "noSeriesYet": "No series yet. Books with a series in their details show up here.",
     "noSeriesInCategory": "No series found in this category.",
     "filters": {
       "all": "All",
@@ -4672,73 +4691,11 @@
     }
   },
   "authorBrowser": {
-    "pageTitle": "Authors",
-    "browseAllAuthors": "Browse All Authors",
-    "searchPlaceholder": "Search by author name...",
-    "noAuthorsFound": "No authors match your search.",
-    "sort": {
-      "name": "Name",
-      "bookCount": "Book Count",
-      "matched": "Matched",
-      "recentlyAdded": "Recently Added",
-      "recentlyRead": "Recently Read",
-      "readingProgress": "Reading Progress",
-      "avgRating": "Avg Rating",
-      "photo": "Photo",
-      "seriesCount": "Series Count"
-    },
-    "filters": {
-      "all": "All",
-      "matchStatus": "Match Status",
-      "matched": "Matched",
-      "unmatched": "Unmatched",
-      "photoStatus": "Photo Status",
-      "hasPhoto": "Has Photo",
-      "noPhoto": "No Photo",
-      "readStatus": "Read Status",
-      "allRead": "All Read",
-      "someRead": "Some Read",
-      "inProgress": "In Progress",
-      "unread": "Unread",
-      "bookCount": "Book Count",
-      "library": "Library",
-      "genre": "Genre",
-      "reset": "Reset Filters"
-    },
-    "footer": {
-      "selected": "selected",
-      "autoMatch": "Auto-match selected",
-      "deleteSelected": "Delete selected",
-      "selectAll": "Select all",
-      "deselectAll": "Deselect all"
-    },
     "toast": {
-      "deleteSuccessSummary": "Author Deleted",
-      "deleteSuccessDetail": "Author has been deleted successfully.",
-      "deleteFailedSummary": "Delete Failed",
-      "deleteFailedDetail": "Failed to delete author.",
-      "autoMatchSuccessSummary": "Auto-Match Complete",
-      "autoMatchSuccessDetail": "Selected authors have been matched successfully.",
-      "autoMatchFailedSummary": "Auto-Match Failed",
-      "autoMatchFailedDetail": "Failed to auto-match selected authors.",
       "quickMatchSuccessSummary": "Quick Match Complete",
       "quickMatchSuccessDetail": "Author has been matched successfully.",
       "quickMatchFailedSummary": "Quick Match Failed",
-      "quickMatchFailedDetail": "Failed to quick-match the author.",
-      "deleteSelectedSuccessSummary": "Authors Deleted",
-      "deleteSelectedSuccessDetail": "Selected authors have been deleted successfully."
-    },
-    "card": {
-      "matched": "Matched",
-      "quickMatch": "Quick Match",
-      "book": "book",
-      "books": "books",
-      "menu": {
-        "viewAuthor": "View Author",
-        "editAuthor": "Edit Author",
-        "quickMatch": "Quick Match",
-        "deleteAuthor": "Delete Author"
-      }
+      "quickMatchFailedDetail": "Failed to quick-match the author."
     },
     "editor": {
       "nameLabel": "Name",
@@ -4835,6 +4792,7 @@
     "rail": {
       "searchValues": "Search…",
       "searchFields": "Title, author, genre…",
+      "searchAuthors": "Name or ASIN…",
       "clearSearch": "Clear search",
       "searchScope": {
         "allBooks": "Search All Books",
@@ -4842,6 +4800,7 @@
         "shelf": "Search Shelf",
         "magicShelf": "Search Magic Shelf",
         "unshelved": "Search Unshelved Books",
+        "authors": "Search Authors",
         "dashboardRow": "Search These Books"
       },
       "noMatches": "No matches",
@@ -4890,17 +4849,66 @@
       "markAsMessage": "Mark {{count}} books as {{status}}?",
       "editAll": "Edit All",
       "editOneByOne": "Edit One by One",
-      "selectionEmpty": "That selection no longer matches any books.",
+      "selectionEmpty": "That selection no longer matches anything.",
       "selectionLoadError": "Couldn't load the selection. Please try again.",
       "organizeFiles": "Organize Files",
       "updateReadStatus": "Update Read Status",
       "lockUnlockMetadata": "Lock/Unlock Metadata"
     },
     "filterPage": {
-      "show": "Show {{count}} Books"
+      "show": "Show {{count}} Books",
+      "showAuthors": "Show {{count}} Authors"
+    },
+    "author": {
+      "empty": "No authors here yet.",
+      "filteredEmpty": "No authors match these filters.",
+      "loadError": "We couldn't load these authors.",
+      "pageError": "Couldn't load more authors."
+    }
+  },
+  "author": {
+    "card": {
+      "book": "{{count}} book",
+      "books": "{{count}} books",
+      "select": "Select {{name}}",
+      "photoAlt": "Photo of {{name}}",
+      "menu": "Options for {{name}}"
+    },
+    "bulk": {
+      "autoMatch": "Auto-match",
+      "autoMatchResult": "Matched {{ matched }} of {{ total }} authors",
+      "deleteHeader": "Confirm Deletion",
+      "deleteMessage": "Are you sure you want to delete {{ count }} author(s)?\n\nThey will be removed from all of their books.\n\nThis action cannot be undone."
+    },
+    "menu": {
+      "label": "Author actions",
+      "quickMatch": "Quick Match",
+      "deleteMessage": "Are you sure you want to delete \"{{ name }}\"?\n\nThey will be removed from all of their books.\n\nThis action cannot be undone."
+    },
+    "fields": {
+      "name": "Name",
+      "surname": "Surname",
+      "bookCount": "Book Count",
+      "seriesCount": "Series Count",
+      "hasPhoto": "Photo",
+      "hasAsin": "ASIN",
+      "hasDescription": "Description"
+    },
+    "quickMatch": {
+      "successSummary": "Quick Match Complete",
+      "successDetail": "Author has been matched successfully."
     }
   },
   "tsundoku": {
+    "readerNotes": {
+      "title": "From the reader",
+      "all": "All in the Notebook",
+      "kind": {
+        "NOTE": "Note",
+        "HIGHLIGHT": "Highlight",
+        "BOOKMARK": "Bookmark"
+      }
+    },
     "editions": {
       "menuLabel": "Combine Editions",
       "title": "Combine Editions",
@@ -5005,6 +5013,12 @@
         "youHave": "You have {{ owned }} of {{ total }}",
         "missing": "Missing: {{ numbers }}",
         "hideOwned": "Hide books I have",
+        "wantAll": {
+          "ANY": "Want all {{ count }} missing",
+          "BOTH": "Ebooks and audiobooks ({{ count }})",
+          "EBOOK": "Ebooks only ({{ count }})",
+          "AUDIOBOOK": "Audiobooks only ({{ count }})"
+        },
         "onHardcover": "On Hardcover"
       },
       "book": {
@@ -5026,7 +5040,12 @@
         "linkFailedSummary": "Not saved",
         "linkFailedDetail": "Could not change the author"
       },
-      "notInLibrary": "Not in library"
+      "notInLibrary": "Not in library",
+      "languages": {
+        "label": "Language",
+        "international": "Include international versions",
+        "hidden": "{{ count }} in other languages hidden"
+      }
     },
     "wants": {
       "want": "Want",
@@ -5037,11 +5056,12 @@
       "listedTooltip": "On your list only. Press Request if you want an admin to get it.",
       "wantTooltip": "Ask for this book. An admin decides whether to get it.",
       "wantTooltipAdmin": "Put this book on your list",
-      "getTooltip": "Approve: mark this book as queued. Downloading is not built yet.",
+      "getTooltip": "Approve: put this book in the download queue that your acquisition tools read (Settings → Integrations).",
       "removeTooltip": "Remove from your list",
-      "queuedTooltip": "Queued. Downloading is not built yet, so nothing fetches it for now.",
+      "queuedTooltip": "Approved and in the download queue. No tool has reported on it yet.",
       "declinedTooltip": "An admin declined this request",
       "requests": "{{ count }} request(s)",
+      "wantBoth": "Ebook and audiobook",
       "wantFormat": {
         "EBOOK": "Want Ebook",
         "AUDIOBOOK": "Want Audiobook"
@@ -5049,7 +5069,8 @@
       "formats": {
         "ANY": "Any format",
         "EBOOK": "Ebook only",
-        "AUDIOBOOK": "Audiobook only"
+        "AUDIOBOOK": "Audiobook only",
+        "BOTH": "Ebook and audiobook"
       },
       "state": {
         "inLibrary": "In Library",
@@ -5057,7 +5078,9 @@
         "wanted": "Wanted",
         "requested": "Requested",
         "queued": "Queued",
-        "declined": "Declined"
+        "declined": "Declined",
+        "waiting": "Waiting",
+        "approved": "Approved"
       },
       "page": {
         "title": "Wanted",
@@ -5078,13 +5101,29 @@
         "declineNotePlaceholder": "Optional note for the requester",
         "cancel": "Cancel"
       },
+      "batch": {
+        "selectAll": "Select all {{ count }} open",
+        "select": "Select {{ title }}",
+        "series": "Select the open requests of this series",
+        "approve": "Approve selected ({{ count }})",
+        "retryAll": "Retry all failed ({{ count }})",
+        "retrySeries": "Retry the failed books of this series"
+      },
       "toast": {
         "wantedSummary": "Added",
         "wantedDetail": "{{ title }} is on your list",
+        "seriesWantedSummary": "Added",
+        "seriesWantedDetail": "{{ count }} books of {{ series }} are on your list",
         "requestedSummary": "Requested",
         "requestedDetail": "{{ title }} is on your list. An admin will decide whether to get it.",
         "queuedSummary": "Queued",
         "queuedDetail": "{{ title }} is marked as queued",
+        "approvedSummary": "Approved",
+        "approvedDetail": "{{ count }} books are queued",
+        "retryAllSummary": "Trying again",
+        "retryAllDetail": "{{ count }} book(s) will be searched for again",
+        "retrySummary": "Trying again",
+        "retryDetail": "{{ title }} will be searched for again",
         "declinedSummary": "Declined",
         "declinedDetail": "Declined {{ title }}",
         "importedSummary": "Imported from Hardcover",
@@ -5097,6 +5136,34 @@
         "failedDetail": "That didn't work",
         "loadFailedSummary": "Load failed",
         "loadFailedDetail": "Could not load the list"
+      },
+      "waitingTooltip": "Waiting for an admin to approve it.",
+      "approvedTooltip": "Approved. It shows as In Library once it arrives.",
+      "download": {
+        "SEARCHING": "Searching",
+        "DOWNLOADING": "Downloading {{ progress }}%",
+        "IMPORTED": "Downloaded",
+        "FAILED": "Failed",
+        "retry": "Retry",
+        "history": "Download history",
+        "noHistory": "Nothing reported yet.",
+        "via": "via {{ tools }}",
+        "retryTooltip": "Asks {{ tools }} to look again now",
+        "forFormat": {
+          "EBOOK": "Ebook: {{ state }}",
+          "AUDIOBOOK": "Audiobook: {{ state }}"
+        }
+      },
+      "settings": {
+        "open": "Request settings",
+        "lateJoiners": "Approve later requests for an approved book",
+        "lateJoinersHelp": "When someone asks for a book that is already approved, approve theirs too. Only when the approval covers the format they want: an audiobook request for a book approved as an ebook still waits for you.",
+        "toast": {
+          "loadFailedSummary": "Couldn't load the request settings",
+          "loadFailedDetail": "Try again in a moment.",
+          "saveFailedSummary": "Couldn't save the setting",
+          "saveFailedDetail": "It is back to what was stored."
+        }
       }
     },
     "authors": {
@@ -5124,6 +5191,20 @@
       "haveAll": "You have every book in this series.",
       "lookingUp": "Looking up the rest of the series...",
       "notOnHardcover": "Hardcover doesn't know this series, so only your books are shown.",
+      "didYouMean": "No exact match on Hardcover. Is it one of these?",
+      "candidate": "{{ name }} ({{ author }}, {{ count }} books)",
+      "notASeries": "Not a series",
+      "notASeriesConfirm": "Remove the series “{{ name }}” from its books? Use this for publisher lines and other things that aren't series. The field is locked so a rescan doesn't bring it back.",
+      "notASeriesYes": "Remove the series",
+      "notASeriesCancel": "Cancel",
+      "toast": {
+        "linkFailedSummary": "Couldn't link the series",
+        "linkFailedDetail": "The series wasn't linked.",
+        "notASeriesSummary": "Series removed",
+        "notASeriesDetail": "“{{ name }}” was removed from {{ count }} books.",
+        "notASeriesFailedSummary": "Couldn't remove the series",
+        "notASeriesFailedDetail": "The books were not changed."
+      },
       "onHardcover": "On Hardcover"
     },
     "fixMatch": {
@@ -5192,6 +5273,64 @@
       "ownOfRead": "You own {{owned}} of {{total}} · read {{read}}",
       "complete": "Complete",
       "own": "Own {{owned}}"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "intro": "Tokens for download tools. A tool with a token reads the approved-books queue and reports what it found; it cannot open anything else in Tsundoku. Give each tool its own token so you can revoke one without the others. What a tool adds is marked with its name for admins: download status, Retry and history on the Wanted page, and the files it delivers to BookDrop.",
+      "namePlaceholder": "Tool name, e.g. Tsundoku add-on",
+      "create": "Create token",
+      "tokenFor": "Token for {{ name }}.",
+      "tokenOnce": "Copy it now: it is shown only once. Tsundoku keeps only a fingerprint of it.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "Done",
+      "hint": "Ends in …{{ hint }}",
+      "createdOn": "created {{ date }}",
+      "lastUsed": "last used {{ date }}",
+      "neverUsed": "never used",
+      "revoke": "Revoke",
+      "revokeConfirm": "Revoke now",
+      "cancel": "Cancel",
+      "revokedOn": "Revoked {{ date }}",
+      "empty": "No tokens yet.",
+      "toast": {
+        "loadFailedSummary": "Couldn't load integrations",
+        "loadFailedDetail": "Try again in a moment.",
+        "createFailedSummary": "Couldn't create the token",
+        "createFailedDetail": "Try again in a moment.",
+        "revokeFailedSummary": "Couldn't revoke the token",
+        "revokeFailedDetail": "Try again in a moment."
+      }
+    },
+    "reviewMatches": {
+      "title": "Review Matches",
+      "intro": "Books whose catalogue match looks wrong, is missing, or was refused by the last metadata fetch. Fix Match picks the right book; Auto Fetch tries again.",
+      "suspects": "Suspect",
+      "unmatched": "Unmatched",
+      "rejected": "Rejected",
+      "suspectsHelp": "The stored Hardcover id is a book with another title, or no book at all. Locked matches (from Fix Match) are never listed.",
+      "unmatchedHelp": "No Hardcover match yet.",
+      "rejectedHelp": "The last fetch found a result but dropped it because it did not look like this book.",
+      "check": "Check with Hardcover",
+      "checkedAt": "Last checked {{when}}",
+      "neverChecked": "Not checked yet. The check asks Hardcover about 50 books per request.",
+      "noHardcover": "Hardcover is not set up (Settings → Metadata).",
+      "filter": "Filter by title or author",
+      "empty": "Nothing to review here.",
+      "more": "{{count}} more; filter to narrow the list.",
+      "loadFailed": "Could not load the review lists.",
+      "fixMatch": "Fix Match",
+      "autoFetch": "Auto Fetch",
+      "toast": {
+        "checkedSummary": "Check done",
+        "checkedDetail": "{{checked}} books checked, {{suspects}} suspect.",
+        "checkFailedSummary": "Check failed",
+        "checkFailedDetail": "Hardcover could not be asked.",
+        "openFailedSummary": "Could not open the book",
+        "openFailedDetail": "",
+        "fetchingSummary": "Fetching metadata",
+        "fetchingDetail": "Started a fetch for {{title}}."
+      }
     }
   }
 }

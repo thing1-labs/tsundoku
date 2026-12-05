@@ -5,11 +5,13 @@ import {Checkbox} from '@openng/optimus-ui/checkbox';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 
 import {injectBookActionFeedback} from '../../book/service/book-action-feedback';
-import {BookView, DiscoveryProblem, SeriesPage} from './discovery.models';
+import {BookView, DiscoveryProblem, LanguageParams, SeriesPage} from './discovery.models';
 import {DiscoveryService, discoveryProblem} from './discovery.service';
 import {CatalogBookCardComponent} from './catalog-book-card.component';
 import {ProviderNoticeComponent} from './provider-notice.component';
 import {LatestRequest} from './latest-request';
+import {SeriesWantAllComponent} from './series-want-all.component';
+import {LanguageChoice, LanguageChoiceComponent} from './language-choice.component';
 
 /**
  * Every book in a series, in reading order, with the ones we don't have standing out (Tsundoku F2).
@@ -17,7 +19,8 @@ import {LatestRequest} from './latest-request';
  */
 @Component({
   selector: 'app-series-catalog',
-  imports: [FormsModule, TranslocoDirective, Checkbox, ProgressSpinner, CatalogBookCardComponent, ProviderNoticeComponent],
+  imports: [FormsModule, TranslocoDirective, Checkbox, ProgressSpinner, CatalogBookCardComponent, ProviderNoticeComponent, SeriesWantAllComponent,
+    LanguageChoiceComponent],
   template: `
     <ng-container *transloco="let t; prefix: 'tsundoku.discover.series'">
       <div class="series-catalog">
@@ -44,10 +47,14 @@ import {LatestRequest} from './latest-request';
                 <p-checkbox [binary]="true" [ngModel]="hideOwned()" (ngModelChange)="hideOwned.set($event)" inputId="seriesHideOwned" />
                 <label for="seriesHideOwned">{{ t('hideOwned') }}</label>
               </div>
+              @if (page.languages) {
+                <app-language-choice [languages]="page.languages" id="seriesLanguageInternational" (changed)="onLanguage($event)" />
+              }
               @if (page.series.url) {
                 <a [href]="page.series.url" target="_blank" rel="noopener noreferrer">{{ t('onHardcover') }} <i class="pi pi-external-link"></i></a>
               }
             </div>
+            <app-series-want-all [page]="page" (changed)="onSeries($event)" />
             <div class="books">
               @for (e of entries(); track e.book.book.id) {
                 <app-catalog-book-card [view]="e.book" [position]="e.position" [showSeries]="false" (changed)="onChanged($event)" />
@@ -84,6 +91,8 @@ export class SeriesCatalogComponent {
   readonly loading = signal(false);
   private readonly latest = new LatestRequest();
   readonly hideOwned = signal(false);
+  /** The language picked on this page; until then the user's saved choice applies (hl-67n.25). */
+  private readonly lang = signal<LanguageParams | undefined>(undefined);
 
   readonly entries = computed(() => {
     const page = this.page();
@@ -111,7 +120,8 @@ export class SeriesCatalogComponent {
 
   async load(name: string | null, id: string | null): Promise<void> {
     const current = this.latest.begin();
-    const request = id ? this.discovery.series(id) : name ? this.discovery.librarySeries(name) : null;
+    const lang = this.lang();
+    const request = id ? this.discovery.series(id, lang) : name ? this.discovery.librarySeries(name, lang) : null;
     if (!request) return;
     this.loading.set(true);
     this.problem.set(null);
@@ -130,6 +140,15 @@ export class SeriesCatalogComponent {
     } finally {
       if (current()) this.loading.set(false);
     }
+  }
+
+  onLanguage(choice: LanguageChoice): void {
+    this.lang.set(choice);
+    void this.load(this.seriesName(), this.catalogId());
+  }
+
+  onSeries(updated: SeriesPage): void {
+    this.page.set(updated);
   }
 
   onChanged(updated: BookView): void {

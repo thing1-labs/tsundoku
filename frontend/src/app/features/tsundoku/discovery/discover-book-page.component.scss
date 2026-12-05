@@ -1,3 +1,8 @@
+// The app shell hides overflow, so every page scrolls itself.
+:host {
+  overflow-y: auto;
+}
+
 .discover-book {
   padding: 1rem;
   max-width: 1100px;

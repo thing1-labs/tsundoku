@@ -63,6 +63,12 @@
                 <i class="pi pi-mobile"></i> {{ t('devices') }}
               </p-tab>
             }
+            <!-- TSUNDOKU: tokens for acquisition tools (hl-67n.44) -->
+            @if (canOpenTab(SettingsTab.Integrations)) {
+              <p-tab [value]="SettingsTab.Integrations">
+                <i class="pi pi-link"></i> {{ t('integrations') }}
+              </p-tab>
+            }
           </p-tablist>
           <p-tabpanels>
             <!-- [GROUP: Lazy Tabs] -->
@@ -156,6 +162,14 @@
               <p-tabpanel [value]="SettingsTab.DeviceSettings">
                 @if (visitedTabs().has(SettingsTab.DeviceSettings)) {
                   <app-device-settings-component />
+                }
+              </p-tabpanel>
+            }
+
+            @if (canOpenTab(SettingsTab.Integrations)) {
+              <p-tabpanel [value]="SettingsTab.Integrations">
+                @if (visitedTabs().has(SettingsTab.Integrations)) {
+                  <app-integrations-settings />
                 }
               </p-tabpanel>
             }

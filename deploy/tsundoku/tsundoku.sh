@@ -15,7 +15,7 @@
 set -euo pipefail
 
 VERSION_OF_SCRIPT=1
-DEFAULT_IMAGE=""          # set when Tsundoku has a public image; until then use --image or --image-file
+DEFAULT_IMAGE="ghcr.io/thing1-labs/tsundoku:latest"  # public; --image pins a version
 HEALTH_WAIT=600           # the first start after an upgrade runs database migrations
 KEEP_BACKUPS=5
 

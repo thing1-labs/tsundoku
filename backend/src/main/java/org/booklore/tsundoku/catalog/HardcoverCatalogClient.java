@@ -68,7 +68,12 @@ public class HardcoverCatalogClient {
             id title subtitle slug description image { url } release_year rating users_count compilation
             default_audio_edition_id default_ebook_edition_id
             book_series(order_by: {position: asc}) { position details series { id name author { id } } }
-            contributions { contribution author { id name } }""";
+            contributions { contribution author { id name } }
+            %s""".formatted(HardcoverCatalogClient.LANGS);
+
+    /** Tsundoku: one edition per language a book comes in, for the language filter (hl-67n.25). */
+    static final String LANGS = "langs: editions(distinct_on: language_id, order_by: {language_id: asc}, "
+            + "where: {language_id: {_is_null: false}}) { language { code2 code3 } }";
 
     private static final String SEARCH = """
             query Search($q: String!, $type: String!, $n: Int!) {
@@ -101,10 +106,12 @@ public class HardcoverCatalogClient {
                                            _or: [{compilation: {_eq: false}}, {compilation: {_is_null: true}}]}}) {
                   position details
                   book { id title subtitle slug description image { url } release_year rating users_count compilation
-                         default_audio_edition_id default_ebook_edition_id contributions { contribution author { id name } } }
+                         default_audio_edition_id default_ebook_edition_id contributions { contribution author { id name } }
+                         editions(limit: 25, order_by: {users_count: desc_nulls_last}) { isbn_10 isbn_13 asin title }
+                         %s }
                 }
               }
-            }""";
+            }""".formatted(LANGS);
 
     private static final String BOOKS_BY_ID = """
             query Books($ids: [Int!]!) {

@@ -31,6 +31,17 @@ class EditionMatcherTest {
     }
 
     @Test
+    void isbn10OnOneSideMatchesIsbn13OnTheOther() {
+        // hl-67n.27: the audiobook carries the ISBN-10, the ebook the ISBN-13 of the same book.
+        EditionCandidate a = new EditionCandidate(1, "Harry Potter and the Sorcerer's Stone", List.of("J. K. Rowling"),
+                null, null, Set.of("0-439-42089-X"), null, true, false);
+        EditionCandidate t = new EditionCandidate(2, "Sorcerer's Stone", List.of("Someone Else"),
+                null, null, Set.of("9780439420891"), null, false, true);
+        assertThat(EditionMatcher.match(List.of(a, t), Set.of())).singleElement()
+                .satisfies(x -> assertThat(x.reasons()).contains("Same ISBN"));
+    }
+
+    @Test
     void subtitleDifferenceIsMedium() {
         List<EditionMatch> m = EditionMatcher.match(List.of(
                 audio(1, "He Who Fights with Monsters", "Shirtaloon"),

@@ -1,5 +1,10 @@
 package org.booklore.service.bookdrop;
 
+import static org.mockito.ArgumentMatchers.any;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.TransactionStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.booklore.config.AppProperties;
 import org.booklore.model.dto.request.BookdropFinalizeRequest;
 import org.booklore.repository.BookdropFileRepository;
@@ -44,8 +49,18 @@ class BookDropServiceFinalizeTest {
     @Mock
     private KoboAutoShelfService koboAutoShelfService;
 
+    @Mock
+    private org.booklore.tsundoku.integration.DeliveryService tsundokuDeliveries;
+    @Mock
+    private TransactionTemplate transactionTemplate;
     @InjectMocks
     private BookDropService bookDropService;
+
+    @BeforeEach
+    void runTransactionsInline() {
+        lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation ->
+                invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(mock(TransactionStatus.class)));
+    }
 
     @Test
     void finalizeImport_selectAll_emptyExcludedIds_shouldCallFindAllIds() {

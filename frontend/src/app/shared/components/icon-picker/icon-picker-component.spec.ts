@@ -1,4 +1,6 @@
-import {describe, it} from 'vitest';
+import {describe, expect, it} from 'vitest';
+
+import {iconQuery} from './icon-picker-component';
 
 // NOTE(frontend-seam): Real coverage here needs seams around DOMPurify preview generation,
 // batch-upload side effects, dialog closing, and drag/drop DOM events so the SVG-management
@@ -10,5 +12,13 @@ describe.skip('IconPickerComponent', () => {
 
   it('needs an upload-result seam to verify partial-success batch messaging and cache refresh behavior', () => {
     // TODO(seam): Cover saveAllSvgs and loadSvgIcons without coupling the spec to live DOMPurify and dialog runtime behavior.
+  });
+});
+
+// TSUNDOKU (hl-67n.74)
+describe('iconQuery', () => {
+  it('turns a typed name into the icon name', () => {
+    expect(iconQuery('  Book Open ')).toBe('book-open');
+    expect(iconQuery('book-open')).toBe('book-open');
   });
 });

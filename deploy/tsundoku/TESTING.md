@@ -60,5 +60,6 @@ are removed before it is saved.
   series sizes can take a day to complete.
 
 ## Not in it yet
-Searching for and downloading books, per-device app passwords, and audiobook apps such as
-Listen and Lissen are planned and not part of this test.
+Per-device app passwords and audiobook apps such as Listen and Lissen are planned and not
+part of this test. Tsundoku doesn't download books; other tools can connect through its
+[integration API](../../docs/integration-api.md).

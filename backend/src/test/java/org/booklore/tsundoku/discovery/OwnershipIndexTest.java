@@ -1,6 +1,7 @@
 package org.booklore.tsundoku.discovery;
 
 import org.booklore.tsundoku.catalog.Catalog;
+import org.booklore.tsundoku.matching.SameBook;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,34 @@ class OwnershipIndexTest {
 
     static LocalBook local(long id, String title, String author, String series, Float pos, Set<String> formats, String... isbns) {
         return new LocalBook(id, title, List.of(author), series, pos, Set.of(isbns), null, formats);
+    }
+
+    @Test
+    void matchesAnEditionsOwnTitle() {
+        // Tsundoku (hl-67n.39): the US edition's title, not Hardcover's book title
+        var lb = local(1, "Harry Potter and the Sorcerer's Stone", "J.K. Rowling", null, null, Set.of("EBOOK"));
+        var hp1 = new Catalog.Book("hardcover:328491", "Harry Potter and the Philosopher's Stone", null, null, null, 1997, null, 10,
+                List.of(new Catalog.AuthorRef(null, "J.K. Rowling")), List.of(), false, null, null, List.of(), null,
+                List.of(), List.of("Harry Potter and the Sorcerer's Stone"));
+        assertThat(new OwnershipIndex(List.of(lb)).match(List.of(hp1))).containsKey("hardcover:328491");
+    }
+
+    @Test
+    void matchesAnAsin() {
+        var lb = new LocalBook(1, "Totally different", List.of("Nobody"), null, null, Set.of(), null, Set.of("EBOOK"), "b00728dyro");
+        var hp1 = new Catalog.Book("hardcover:328491", "Harry Potter and the Philosopher's Stone", null, null, null, 1997, null, 10,
+                List.of(new Catalog.AuthorRef(null, "J.K. Rowling")), List.of(), false, null, null, List.of(), null,
+                List.of("B00728DYRO"), List.of());
+        assertThat(new OwnershipIndex(List.of(lb)).match(List.of(hp1))).containsKey("hardcover:328491");
+    }
+
+    @Test
+    void anEditionTitleByAnotherAuthorIsNotOurs() {
+        var lb = local(1, "Harry Potter and the Sorcerer's Stone", "Someone Else", null, null, Set.of("EBOOK"));
+        var hp1 = new Catalog.Book("hardcover:328491", "Harry Potter and the Philosopher's Stone", null, null, null, 1997, null, 10,
+                List.of(new Catalog.AuthorRef(null, "J.K. Rowling")), List.of(), false, null, null, List.of(), null,
+                List.of(), List.of("Harry Potter and the Sorcerer's Stone"));
+        assertThat(new OwnershipIndex(List.of(lb)).match(List.of(hp1))).isEmpty();
     }
 
     @Test
@@ -75,7 +104,49 @@ class OwnershipIndexTest {
 
     @Test
     void convertsIsbn10ToIsbn13() {
-        assertThat(OwnershipIndex.isbn10to13("1959001671")).isEqualTo("9781959001676");
-        assertThat(OwnershipIndex.isbn10to13("043942089X")).isEqualTo("9780439420891");
+        assertThat(SameBook.isbn10to13("1959001671")).isEqualTo("9781959001676");
+        assertThat(SameBook.isbn10to13("043942089X")).isEqualTo("9780439420891");
+    }
+
+    // ---- hl-67n.27: the shared title rule, behind a switch until the changed answers are reviewed ----
+
+    private static final Set<String> EBOOK = Set.of("EBOOK");
+
+    @Test
+    void theLenientTitleRuleOwnsWhatOnlyTheTitleCheckAccepted() {
+        var ours = List.of(
+                local(1, "Psychoshop", "Alfred Bester", null, null, EBOOK),
+                local(2, "Dune Deluxe Edition", "Frank Herbert", null, null, EBOOK));
+        var theirs = List.of(
+                book("hardcover:1", "Psycho Shop", "Alfred Bester", null, null),
+                book("hardcover:2", "Dune", "Frank Herbert", null, null));
+
+        assertThat(new OwnershipIndex(ours).match(theirs)).isEmpty();
+        assertThat(new OwnershipIndex(ours, true).match(theirs)).containsOnlyKeys("hardcover:1", "hardcover:2");
+    }
+
+    @Test
+    void theLenientRuleStillNeedsTheAuthorAndRefusesSummariesAndOtherVolumes() {
+        var ours = List.of(
+                local(1, "Dune", "Frank Herbert", null, null, EBOOK),
+                local(2, "The Stand", "Stephen King", null, null, EBOOK),
+                local(3, "Mistborn Volume 2", "Brandon Sanderson", null, null, EBOOK));
+        var theirs = List.of(
+                book("hardcover:1", "Summary of Dune", "Frank Herbert", null, null),
+                book("hardcover:2", "The Stand", "Someone Else", null, null),
+                book("hardcover:3", "Mistborn Volume 1", "Brandon Sanderson", null, null));
+
+        assertThat(new OwnershipIndex(ours, true).match(theirs)).isEmpty();
+    }
+
+    @Test
+    void aComicVineIssueIsOwnedBySeriesAndNumberAloneButAHardcoverBookStillNeedsTheAuthor() {
+        var ours = List.of(local(1, "Adventure Time #18", "Ryan North", "Adventure Time", 18f, EBOOK));
+        var issue = new Catalog.Book("comicvine:4000-9", "Adventure Time #18: Something", null, null, null, 2013, null, null,
+                List.of(), List.of(new Catalog.SeriesRef("comicvine:4050-1", "Adventure Time", 18f)), false, null, null, List.of(), null);
+        var hcBook = book("hardcover:5", "Something else", "Someone Else", "Adventure Time", 18f);
+
+        assertThat(new OwnershipIndex(ours).match(List.of(issue))).containsOnlyKeys("comicvine:4000-9");
+        assertThat(new OwnershipIndex(ours).match(List.of(hcBook))).isEmpty();
     }
 }

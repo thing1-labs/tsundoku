@@ -1,0 +1,79 @@
+package org.booklore.tsundoku.integration;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.exception.ApiError;
+import org.booklore.tsundoku.integration.IntegrationDtos.CreatedIntegration;
+import org.booklore.tsundoku.integration.IntegrationDtos.IntegrationView;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/** Integration tokens: made and revoked by admins, checked on every tool request (hl-67n.44). */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class IntegrationService {
+
+    /** last_used_at is for the admin page, not an audit log: one write per few minutes is enough. */
+    static final Duration LAST_USED_RESOLUTION = Duration.ofMinutes(5);
+
+    private final IntegrationRepository integrations;
+    private final AuthenticationService authenticationService;
+    private final Clock clock = Clock.systemUTC();
+
+    @Transactional(readOnly = true)
+    public List<IntegrationView> list() {
+        return integrations.findAllByOrderByCreatedAtDesc().stream().map(IntegrationService::view).toList();
+    }
+
+    @Transactional
+    public CreatedIntegration create(String name) {
+        String token = IntegrationTokens.newToken();
+        IntegrationEntity e = integrations.save(IntegrationEntity.builder()
+                .name(name.trim())
+                .tokenHash(IntegrationTokens.hash(token))
+                .tokenHint(IntegrationTokens.hint(token))
+                .createdBy(authenticationService.getAuthenticatedUser().getId())
+                .createdAt(clock.instant())
+                .build());
+        log.info("Integration '{}' (id {}) created", e.getName(), e.getId());
+        return new CreatedIntegration(view(e), token);
+    }
+
+    @Transactional
+    public void revoke(long id) {
+        IntegrationEntity e = integrations.findById(id)
+                .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("No such integration"));
+        if (!e.revoked()) {
+            e.setRevokedAt(clock.instant());
+            log.info("Integration '{}' (id {}) revoked", e.getName(), e.getId());
+        }
+    }
+
+    /** The tool this token belongs to, if the token is current. */
+    @Transactional
+    public Optional<IntegrationPrincipal> authenticate(String token) {
+        if (!IntegrationTokens.looksValid(token)) {
+            return Optional.empty();
+        }
+        Optional<IntegrationEntity> found = integrations.findByTokenHash(IntegrationTokens.hash(token)).filter(e -> !e.revoked());
+        found.ifPresent(e -> {
+            Instant now = clock.instant();
+            if (e.getLastUsedAt() == null || e.getLastUsedAt().plus(LAST_USED_RESOLUTION).isBefore(now)) {
+                e.setLastUsedAt(now);
+            }
+        });
+        return found.map(e -> new IntegrationPrincipal(e.getId(), e.getName()));
+    }
+
+    static IntegrationView view(IntegrationEntity e) {
+        return new IntegrationView(e.getId(), e.getName(), e.getTokenHint(), e.getCreatedAt(), e.getLastUsedAt(), e.getRevokedAt());
+    }
+}

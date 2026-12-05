@@ -144,6 +144,17 @@ describe('ReaderProgressService', () => {
     expect(readingSessionService.endSession).toHaveBeenCalledWith('epubcfi(/6/2)', 25.7);
   });
 
+  it('keeps the saved place while a jump is held', () => {
+    service.initialize(17, 'EPUB', 23);
+    service.handleRelocateEvent({cfi: 'here', fraction: 0.54});
+    service.handleRelocateEvent({cfi: 'there', fraction: 0.11}, true);
+    service.endSession();
+
+    expect(service.currentCfi).toBe('there');
+    expect(bookPatchService.saveEpubProgress).toHaveBeenCalledTimes(1);
+    expect(readingSessionService.endSession).toHaveBeenCalledWith('here', 54);
+  });
+
   it('does not end a session when the reading session is inactive', () => {
     readingSessionService.isSessionActive.mockReturnValue(false);
 

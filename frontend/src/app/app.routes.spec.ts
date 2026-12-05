@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest';
 
 import {routes} from './app.routes';
 import {AuthChildGuard, AuthGuard} from './core/security/auth.guard';
+import {AdminGuard} from './core/security/guards/admin.guard';
 import {BookdropGuard} from './core/security/guards/bookdrop.guard';
 import {EditMetadataGuard} from './core/security/guards/edit-metdata.guard';
 import {LibraryStatsGuard} from './core/security/guards/library-stats.guard';
@@ -31,7 +32,8 @@ describe('app routes', () => {
     const browseFilterPage = (path: string) => children.find(route => route.path === path)
       ?.children?.find(route => route.path === 'filter');
 
-    expect(children).toHaveLength(27);
+    expect(children).toHaveLength(28);
+    expect(children.find(route => route.path === 'review-matches')?.canActivate).toEqual([AdminGuard]); // hl-67n.22
     expect(children.find(route => route.path === 'browse/filter')).toBeUndefined();
     expect(shellRoute?.canActivateChild).toEqual([AuthChildGuard]);
     expect(children.find(route => route.path === 'dashboard')?.canActivate).toBeUndefined();

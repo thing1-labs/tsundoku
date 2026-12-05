@@ -6,7 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.booklore.model.enums.AuditAction;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -22,5 +22,5 @@ public class AuditLogDto {
     private String description;
     private String ipAddress;
     private String countryCode;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

@@ -13,11 +13,12 @@ own infrastructure notes, not here.
 | Fork database migrations | `classpath:db/tsundoku`, history table `tsundoku_schema_history` (separate from upstream's Flyway history) |
 | Pipeline | `.forgejo/workflows/ci.yml` calls `ci/*.sh`; the same scripts run by hand |
 | Changelog | Releases of this repo: one per image version, made by the pipeline's release job (`ci/release.sh`) |
+| Integration API for acquisition tools | `backend/.../tsundoku/integration/`, documented in `docs/integration-api.md` |
 | Fix kept for upstream | `upstream/pdfium4j/` |
 
 ## Change flow
 1. Branch from `main`: `feature/…`, `fix/…`, `hardening/…` or `chore/…`.
-2. Commit messages start with the ticket: `hl-67n.13: add Prowlarr search client`.
+2. Commit messages start with the ticket: `hl-67n.13: add series progress to the card`.
 3. Push to `origin`. The pipeline runs on every push.
 4. Open a pull request to `main`; fill in the template. `main` only accepts pull requests with
    green checks.

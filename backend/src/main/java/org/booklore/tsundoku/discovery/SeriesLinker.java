@@ -19,7 +19,7 @@ import java.util.Optional;
  * through the shared Hardcover limiter, so people browsing never wait behind it. Series with
  * the most books go first. A run stops at the first sign Hardcover will not answer (quota,
  * key, outage); the next run tries again. A series the catalogue does not know is remembered
- * as such and retried after a week, as for a page view.
+ * as such and retried after three days, as for a page view.
  */
 @Slf4j
 @Service

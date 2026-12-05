@@ -290,6 +290,84 @@ class ReadingProgressServiceTest {
     }
 
     @Test
+    void updateReadProgress_keepsAFinishedBookRead() {
+        long bookId = 1L;
+        BookEntity book = new BookEntity();
+        book.setId(bookId);
+        BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setId(1L);
+        primaryFile.setBook(book);
+        primaryFile.setBookType(BookFileType.PDF);
+        book.setBookFiles(Set.of(primaryFile));
+
+        BookLoreUser user = mock(BookLoreUser.class);
+        when(user.getId()).thenReturn(2L);
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(bookRepository.findByIdWithBookFiles(bookId)).thenReturn(Optional.of(book));
+
+        BookLoreUserEntity userEntity = new BookLoreUserEntity();
+        userEntity.setId(2L);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(userEntity));
+
+        UserBookProgressEntity progress = new UserBookProgressEntity();
+        progress.setReadStatus(ReadStatus.READ);
+        when(userBookProgressRepository.findByUserIdAndBookId(2L, bookId)).thenReturn(Optional.of(progress));
+
+        when(userBookFileProgressRepository.findByUserIdAndBookFileId(2L, 1L)).thenReturn(Optional.empty());
+
+        ReadProgressRequest req = new ReadProgressRequest();
+        req.setBookId(bookId);
+        PdfProgress pdfProgress = PdfProgress.builder().page(5).percentage(50f).build();
+        req.setPdfProgress(pdfProgress);
+
+        readingProgressService.updateReadProgress(req);
+
+        verify(userBookProgressRepository).save(progress);
+        assertEquals(5, progress.getPdfProgress());
+        assertEquals(ReadStatus.READ, progress.getReadStatus());
+        assertEquals(50f, progress.getPdfProgressPercent());
+    }
+
+    @Test
+    void updateReadProgress_keepsARereadBookRereading() {
+        long bookId = 1L;
+        BookEntity book = new BookEntity();
+        book.setId(bookId);
+        BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setId(1L);
+        primaryFile.setBook(book);
+        primaryFile.setBookType(BookFileType.PDF);
+        book.setBookFiles(Set.of(primaryFile));
+
+        BookLoreUser user = mock(BookLoreUser.class);
+        when(user.getId()).thenReturn(2L);
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(bookRepository.findByIdWithBookFiles(bookId)).thenReturn(Optional.of(book));
+
+        BookLoreUserEntity userEntity = new BookLoreUserEntity();
+        userEntity.setId(2L);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(userEntity));
+
+        UserBookProgressEntity progress = new UserBookProgressEntity();
+        progress.setReadStatus(ReadStatus.RE_READING);
+        when(userBookProgressRepository.findByUserIdAndBookId(2L, bookId)).thenReturn(Optional.of(progress));
+
+        when(userBookFileProgressRepository.findByUserIdAndBookFileId(2L, 1L)).thenReturn(Optional.empty());
+
+        ReadProgressRequest req = new ReadProgressRequest();
+        req.setBookId(bookId);
+        PdfProgress pdfProgress = PdfProgress.builder().page(5).percentage(50f).build();
+        req.setPdfProgress(pdfProgress);
+
+        readingProgressService.updateReadProgress(req);
+
+        verify(userBookProgressRepository).save(progress);
+        assertEquals(5, progress.getPdfProgress());
+        assertEquals(ReadStatus.RE_READING, progress.getReadStatus());
+        assertEquals(50f, progress.getPdfProgressPercent());
+    }
+
+    @Test
     void updateReadProgress_shouldDelegateKoreaderSync() {
         long bookId = 1L;
         BookEntity book = new BookEntity();

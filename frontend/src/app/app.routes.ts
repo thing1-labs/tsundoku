@@ -14,6 +14,7 @@ import {BookdropGuard} from './core/security/guards/bookdrop.guard';
 import {LibraryStatsGuard} from './core/security/guards/library-stats.guard';
 import {UserStatsGuard} from './core/security/guards/user-stats.guard';
 import {EditMetadataGuard} from './core/security/guards/edit-metdata.guard';
+import {AdminGuard} from './core/security/guards/admin.guard';
 import {UNSHELVED_BROWSE_SCOPE, validBookBrowseScope} from './features/book/browse/book-browse-scope';
 import {dashboardRowScopeResolver} from './features/dashboard/dashboard-rows';
 import {STATS_PAGE, type StatsPageId} from './features/stats/card/stats-context';
@@ -58,8 +59,11 @@ export const routes: Routes = [
       {path: 'unshelved-books', data: {browseScope: UNSHELVED_BROWSE_SCOPE}, children: bookBrowseRoutes()},
       {path: 'series', loadComponent: () => import('./features/series-browser/components/series-browser/series-browser.component').then(m => m.SeriesBrowserComponent)},
       {path: 'series/:seriesName', loadComponent: () => import('./features/book/components/series-page/series-page.component').then(m => m.SeriesPageComponent)},
-      {path: 'authors', loadComponent: () => import('./features/author-browser/components/author-browser/author-browser.component').then(m => m.AuthorBrowserComponent)},
-      {path: 'author/:authorId', loadComponent: () => import('./features/author-browser/components/author-detail/author-detail.component').then(m => m.AuthorDetailComponent)},
+      {path: 'authors', children: [
+        {path: '', loadComponent: () => import('./features/author/browse/author-browse-page.component').then(m => m.AuthorBrowsePageComponent)},
+        {path: 'filter', loadComponent: () => import('./features/author/browse/author-browse-filter-page.component').then(m => m.AuthorBrowseFilterPageComponent)},
+      ]},
+      {path: 'author/:authorId', loadComponent: () => import('./features/author/detail/author-detail/author-detail.component').then(m => m.AuthorDetailComponent)},
       {path: 'magic-shelf/:magicShelfId/books', canActivateChild: [validBookBrowseScope], children: bookBrowseRoutes()},
       // Tsundoku F2/F3: discovery and the wishlist
       {path: 'discover', loadComponent: () => import('./features/tsundoku/discovery/discover-page.component').then(m => m.DiscoverPageComponent)},
@@ -67,6 +71,8 @@ export const routes: Routes = [
       {path: 'discover/series/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-series-page.component').then(m => m.DiscoverSeriesPageComponent)},
       {path: 'discover/book/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-book-page.component').then(m => m.DiscoverBookPageComponent)},
       {path: 'wanted', loadComponent: () => import('./features/tsundoku/wants/wanted-page.component').then(m => m.WantedPageComponent)},
+      // Tsundoku hl-67n.22: Review Matches (admins)
+      {path: 'review-matches', loadComponent: () => import('./features/tsundoku/matching/review-matches-page.component').then(m => m.ReviewMatchesPageComponent), canActivate: [AdminGuard]},
       {path: 'book/:bookId', loadComponent: () => import('./features/metadata/component/book-metadata-center/book-metadata-center.component').then(m => m.BookMetadataCenterComponent)},
       {path: 'bookdrop', loadComponent: () => import('./features/bookdrop/component/bookdrop-file-review/bookdrop-file-review.component').then(m => m.BookdropFileReviewComponent), canActivate: [BookdropGuard]},
       {path: 'metadata-manager', loadComponent: () => import('./features/metadata/component/metadata-manager/metadata-manager.component').then(m => m.MetadataManagerComponent), canActivate: [EditMetadataGuard]},

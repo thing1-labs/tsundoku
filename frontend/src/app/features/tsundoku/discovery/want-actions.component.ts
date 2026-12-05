@@ -11,6 +11,7 @@ import {UserService} from '../../settings/user-management/user.service';
 import {injectBookActionFeedback} from '../../book/service/book-action-feedback';
 import {BookView, WantFormats} from './discovery.models';
 import {DiscoveryService} from './discovery.service';
+import {satisfies} from './owned-formats';
 
 /**
  * Want / Get for one catalogue book, or its state: in library, wanted, queued, declined.
@@ -47,12 +48,36 @@ export class WantActionsComponent {
     return null;
   });
 
+  /** Get stays available for a wanted format the library lacks, even when it has the book in another. */
+  readonly canGet = computed(() => {
+    const want = this.want();
+    if (want?.status === 'QUEUED') return false;
+    return want ? !satisfies(this.owned(), want.formats) : !this.owned();
+  });
+
+  /** A request for one format, or either, can still become one for both (hl-67n.64). */
+  readonly canAskBoth = computed(() => {
+    const want = this.want();
+    if (!want || (want.status !== 'WANTED' && want.status !== 'QUEUED') || want.formats === 'BOTH') return false;
+    const book = this.view().book;
+    if (book.hasEbook === false || book.hasAudiobook === false) return false;
+    const rest = (['EBOOK', 'AUDIOBOOK'] as const).filter(f => f !== want.formats);
+    return rest.some(f => !satisfies(this.owned(), f));
+  });
+
+  /** An admin's approved request is widened at once; anyone else's goes back to the admins. */
+  askBoth(): Promise<void> {
+    return this.isAdmin() && this.want()?.status === 'QUEUED' ? this.doGet('BOTH') : this.doWant('BOTH');
+  }
+
   readonly wantMenu = computed<MenuItem[]>(() => [
+    {label: this.t.translate('tsundoku.wants.formats.BOTH'), command: () => void this.doWant('BOTH')},
     {label: this.t.translate('tsundoku.wants.formats.EBOOK'), command: () => void this.doWant('EBOOK')},
     {label: this.t.translate('tsundoku.wants.formats.AUDIOBOOK'), command: () => void this.doWant('AUDIOBOOK')},
   ]);
 
   readonly getMenu = computed<MenuItem[]>(() => [
+    {label: this.t.translate('tsundoku.wants.formats.BOTH'), command: () => void this.doGet('BOTH')},
     {label: this.t.translate('tsundoku.wants.formats.EBOOK'), command: () => void this.doGet('EBOOK')},
     {label: this.t.translate('tsundoku.wants.formats.AUDIOBOOK'), command: () => void this.doGet('AUDIOBOOK')},
   ]);

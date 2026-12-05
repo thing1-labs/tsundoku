@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit, QueryList, signal, ViewChildren} from '@angular/core';
+import {Component, computed, DestroyRef, inject, OnInit, QueryList, signal, ViewChildren} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {startWith, take, tap} from 'rxjs/operators';
 import {PageTitleService} from "../../../../shared/service/page-title.service";
@@ -22,6 +22,8 @@ import {AppSettingsService} from '../../../../shared/service/app-settings.servic
 import {BookMetadata} from '../../../book/model/book.model';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {METADATA_PROVIDER_FIELDS} from '../../../../shared/metadata';
+import {IntegrationService} from '../../../tsundoku/integrations/integration.service';
+import {UserService} from '../../../settings/user-management/user.service';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import {NgClass} from '@angular/common';
 import {Paginator} from '@openng/optimus-ui/paginator';
@@ -30,6 +32,7 @@ import {BookdropFileMetadataPickerComponent} from '../bookdrop-file-metadata-pic
 import {BookdropBulkEditDialogComponent, BulkEditResult} from '../bookdrop-bulk-edit-dialog/bookdrop-bulk-edit-dialog.component';
 import {BookdropPatternExtractDialogComponent} from '../bookdrop-pattern-extract-dialog/bookdrop-pattern-extract-dialog.component';
 import {DialogLauncherService} from '../../../../shared/services/dialog-launcher.service';
+import {BookdropFileService} from '../../service/bookdrop-file.service';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 
 export interface BookdropFileUI {
@@ -77,6 +80,12 @@ export class BookdropFileReviewComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
+  private readonly integrations = inject(IntegrationService);
+  private readonly userService = inject(UserService);
+  private readonly bookdropFiles = inject(BookdropFileService);
+
+  /** TSUNDOKU: admins see which tool delivered a file (hl-67n.63). */
+  readonly deliveredBy = signal<Readonly<Record<string, string>>>({});
 
   @ViewChildren('metadataPicker') metadataPickers!: QueryList<BookdropFileMetadataPickerComponent>;
 
@@ -88,6 +97,17 @@ export class BookdropFileReviewComponent implements OnInit {
   fileUiCache: Record<number, BookdropFileUI> = {};
   copiedFlags: Record<number, boolean> = {};
   readonly loading = signal(true);
+
+  // Tsundoku: each imported file is committed on its own and lowers BookDrop's count (hl-67n.87)
+  private readonly importStart = signal<{pending: number; total: number} | null>(null);
+  readonly importProgress = computed(() => {
+    const start = this.importStart();
+    if (!start) {
+      return null;
+    }
+    const done = Math.min(start.total, Math.max(0, start.pending - this.bookdropFiles.summary().pendingCount));
+    return {done, total: start.total};
+  });
   saving = false;
   includeCoversOnCopy = true;
 
@@ -99,6 +119,10 @@ export class BookdropFileReviewComponent implements OnInit {
   excludedFiles = new Set<number>();
 
   ngOnInit(): void {
+    if (this.userService.currentUser()?.permissions.admin) {
+      // a label only: the page works without it
+      this.integrations.deliveries().then(d => this.deliveredBy.set(d), () => undefined);
+    }
     this.pageTitle.setPageTitle(this.t.translate('bookdrop.fileReview.title'));
 
     this.activatedRoute.queryParams
@@ -500,6 +524,7 @@ export class BookdropFileReviewComponent implements OnInit {
 
   private finalizeImport(): void {
     this.saving = true;
+    this.importStart.set({pending: this.bookdropFiles.summary().pendingCount, total: this.selectedCount});
 
     const selectedFiles = this.getSelectedFiles();
 
@@ -530,6 +555,7 @@ export class BookdropFileReviewComponent implements OnInit {
     this.bookdropService.finalizeImport(payload).subscribe({
       next: (result: BookdropFinalizeResult) => {
         this.saving = false;
+        this.importStart.set(null);
 
         this.messageService.add({
           severity: 'success',
@@ -557,6 +583,7 @@ export class BookdropFileReviewComponent implements OnInit {
           detail: this.t.translate('bookdrop.fileReview.toast.importFailedDetail'),
         });
         this.saving = false;
+        this.importStart.set(null);
       }
     });
   }

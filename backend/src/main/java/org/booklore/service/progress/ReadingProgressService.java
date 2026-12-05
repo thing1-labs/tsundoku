@@ -454,6 +454,13 @@ public class ReadingProgressService {
             }
         }
 
+        // TSUNDOKU: a finished book stays Read, and a re-read one Re-reading, until its end or the reader's own
+        // choice: looking something up is not reading it again (hl-67n.79)
+        if (newStatus == ReadStatus.READING
+                && (currentStatus == ReadStatus.READ || currentStatus == ReadStatus.RE_READING)) {
+            return currentStatus;
+        }
+
         return newStatus;
     }
 

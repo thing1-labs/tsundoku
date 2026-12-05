@@ -12,6 +12,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /** Tsundoku F2: browse every book by an author or in a series, owned or not, and search the catalogue. */
 @Tag(name = "Tsundoku: discovery", description = "Authors, series and books from the catalogue (Hardcover), marked owned/wanted")
@@ -25,6 +26,7 @@ public class DiscoveryController {
 
     private final DiscoveryService discovery;
     private final CatalogLinkService links;
+    private final NotASeriesService notASeries;
 
     @Operation(summary = "Catalogue provider status: configured, daily quota left")
     @GetMapping("/status")
@@ -40,14 +42,18 @@ public class DiscoveryController {
 
     @Operation(summary = "Every book by a catalogue author, grouped by series")
     @GetMapping("/authors/{catalogId}")
-    public ResponseEntity<AuthorPage> author(@PathVariable String catalogId) {
-        return ResponseEntity.ok(discovery.catalogAuthor(catalogId));
+    public ResponseEntity<AuthorPage> author(@PathVariable String catalogId,
+            @RequestParam(value = "language", required = false) String language,
+            @RequestParam(value = "international", required = false) Boolean international) {
+        return ResponseEntity.ok(discovery.catalogAuthor(catalogId, language, international));
     }
 
     @Operation(summary = "Every book by a library author (found in the catalogue by name or by our books' ids)")
     @GetMapping("/library-authors/{authorId}")
-    public ResponseEntity<AuthorPage> libraryAuthor(@PathVariable long authorId) {
-        return ResponseEntity.ok(discovery.localAuthor(authorId));
+    public ResponseEntity<AuthorPage> libraryAuthor(@PathVariable long authorId,
+            @RequestParam(value = "language", required = false) String language,
+            @RequestParam(value = "international", required = false) Boolean international) {
+        return ResponseEntity.ok(discovery.localAuthor(authorId, language, international));
     }
 
     @Operation(summary = "Catalogue authors with this library author's name, to fix a wrong match")
@@ -67,14 +73,25 @@ public class DiscoveryController {
 
     @Operation(summary = "Every book in a catalogue series, in reading order")
     @GetMapping("/series/{catalogId}")
-    public ResponseEntity<SeriesPage> series(@PathVariable String catalogId) {
-        return ResponseEntity.ok(discovery.catalogSeries(catalogId));
+    public ResponseEntity<SeriesPage> series(@PathVariable String catalogId,
+            @RequestParam(value = "language", required = false) String language,
+            @RequestParam(value = "international", required = false) Boolean international) {
+        return ResponseEntity.ok(discovery.catalogSeries(catalogId, language, international));
     }
 
     @Operation(summary = "Every book in a library series (found in the catalogue by name and author)")
     @GetMapping("/library-series")
-    public ResponseEntity<SeriesPage> librarySeries(@RequestParam("name") String name) {
-        return ResponseEntity.ok(discovery.localSeries(name));
+    public ResponseEntity<SeriesPage> librarySeries(@RequestParam("name") String name,
+            @RequestParam(value = "language", required = false) String language,
+            @RequestParam(value = "international", required = false) Boolean international) {
+        return ResponseEntity.ok(discovery.localSeries(name, language, international));
+    }
+
+    @Operation(summary = "Catalogue series a library series may be, to pick from when none matched")
+    @GetMapping("/library-series/candidates")
+    @PreAuthorize(MANAGE)
+    public ResponseEntity<List<Catalog.Series>> seriesCandidates(@RequestParam("name") String name) {
+        return ResponseEntity.ok(discovery.seriesCandidates(name));
     }
 
     @Operation(summary = "Set which catalogue series a library series is")
@@ -83,6 +100,13 @@ public class DiscoveryController {
     public ResponseEntity<SeriesPage> linkSeries(@RequestParam("name") String name, @RequestBody @Valid LinkRequest request) {
         links.chooseSeries(name, request.catalogId(), request.catalogName());
         return ResponseEntity.ok(discovery.localSeries(name));
+    }
+
+    @Operation(summary = "Not a series: clear a library series from its books and lock the field (hl-67n.60)")
+    @PutMapping("/library-series/not-a-series")
+    @PreAuthorize("@securityUtil.canEditMetadata() or @securityUtil.isAdmin()")
+    public ResponseEntity<Map<String, Integer>> notASeries(@RequestParam("name") String name) {
+        return ResponseEntity.ok(Map.of("cleared", notASeries.clearForCurrentUser(name)));
     }
 
     @Operation(summary = "A catalogue book with all its editions (ebook, audiobook, print)")

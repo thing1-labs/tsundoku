@@ -24,7 +24,10 @@ public enum UserSettingKey {
     HARDCOVER_SYNC_ENABLED("hardcoverSyncEnabled", false),
     AUTO_SAVE_METADATA("autoSaveMetadata", false),
     VISIBLE_FILTERS("visibleFilters", true),
-    VISIBLE_SORT_FIELDS("visibleSortFields", true);
+    VISIBLE_SORT_FIELDS("visibleSortFields", true),
+    // TSUNDOKU: the language author and series pages show, and whether to show other languages too (hl-67n.25)
+    TSUNDOKU_LANGUAGE("tsundokuLanguage", false),
+    TSUNDOKU_INTERNATIONAL("tsundokuInternational", false);
 
 
     private final String dbKey;

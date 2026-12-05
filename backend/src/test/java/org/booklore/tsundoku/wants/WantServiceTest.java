@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -59,6 +60,8 @@ class WantServiceTest {
                 List.of(new Catalog.SeriesRef("hardcover:4968", "Cradle", 12f)), false, true, true, List.of(), null);
     }
 
+    private RequestSettings lateJoiners;
+
     @BeforeEach
     void setUp() {
         repo = mock(WantRepository.class);
@@ -74,6 +77,10 @@ class WantServiceTest {
         when(repo.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(rows.get(i.<Long>getArgument(0))));
         when(repo.findByUserIdAndCatalogId(anyLong(), anyString())).thenAnswer(i -> rows.values().stream()
                 .filter(w -> w.getUserId().equals(i.getArgument(0)) && w.getCatalogId().equals(i.getArgument(1))).findFirst());
+        when(repo.findByCatalogIdAndStatus(anyString(), any())).thenAnswer(i -> rows.values().stream()
+                .filter(w -> w.getCatalogId().equals(i.getArgument(0)) && w.getStatus() == i.getArgument(1)).toList());
+        lateJoiners = mock(RequestSettings.class);
+        when(lateJoiners.approveLateJoiners()).thenReturn(true);
         when(repo.findByCatalogId(anyString())).thenAnswer(i -> rows.values().stream()
                 .filter(w -> w.getCatalogId().equals(i.getArgument(0))).toList());
         when(repo.findByCatalogIdIn(anyCollection())).thenAnswer(i -> rows.values().stream()
@@ -86,11 +93,71 @@ class WantServiceTest {
         when(catalog.book(anyString())).thenAnswer(i -> Optional.of(new CatalogCache.Cached<>(
                 new Catalog.BookDetail(book(i.getArgument(0), "Waybound"), List.of()), Instant.now(), false, null)));
         when(local.indexForCurrentUser()).thenAnswer(i -> new OwnershipIndex(library));
-        service = new WantService(repo, catalog, auth, local, mock(UserRepository.class), hcSettings, new TransactionTemplate(txManager));
+        service = new WantService(repo, catalog, auth, local, mock(UserRepository.class), hcSettings, new TransactionTemplate(txManager), lateJoiners);
     }
 
     private void as(BookLoreUser u) {
         when(auth.getAuthenticatedUser()).thenReturn(u);
+    }
+
+    @Test
+    void approvingSeveralBooksKeepsEachFormatAndTouchesOnlyOpenRequests() {
+        as(FRIEND);
+        service.want("hardcover:1", Formats.AUDIOBOOK);
+        service.want("hardcover:2", Formats.EBOOK);
+        service.want("hardcover:3", Formats.ANY);
+        assertThatThrownBy(() -> service.approve(Set.of("hardcover:1"))).isInstanceOf(APIException.class);
+        as(OTHER_FRIEND);
+        service.want("hardcover:1", Formats.EBOOK);
+        rows.values().stream().filter(w -> w.getUserId() == 3L).forEach(w -> w.setStatus(Status.DECLINED));
+
+        as(ADMIN);
+        assertThat(service.approve(Set.of("hardcover:1", "hardcover:2", "hardcover:9"))).isEqualTo(2);
+
+        assertThat(rows.values()).as("nothing is added to the admin's list").noneMatch(w -> w.getUserId() == 1L);
+        assertThat(rows.values()).extracting(WantEntity::getCatalogId, WantEntity::getFormats, WantEntity::getStatus).containsExactlyInAnyOrder(
+                tuple("hardcover:1", Formats.AUDIOBOOK, Status.QUEUED), tuple("hardcover:2", Formats.EBOOK, Status.QUEUED),
+                tuple("hardcover:3", Formats.ANY, Status.WANTED), tuple("hardcover:1", Formats.EBOOK, Status.DECLINED));
+        assertThat(service.approve(Set.of("hardcover:1"))).as("already approved").isZero();
+    }
+
+    @Test
+    void askingForAnotherFormatOfAnApprovedBookNeedsApprovalAgain() {
+        as(FRIEND);
+        service.want("hardcover:1", Formats.EBOOK);
+        as(ADMIN);
+        service.approve(Set.of("hardcover:1"));
+        as(FRIEND);
+        assertThat(service.want("hardcover:1", Formats.EBOOK).status()).as("the same again").isEqualTo("QUEUED");
+        assertThat(service.want("hardcover:1", Formats.BOTH).status()).isEqualTo("WANTED");
+        as(ADMIN);
+        service.approve(Set.of("hardcover:1"));
+        as(FRIEND);
+        assertThat(service.want("hardcover:1", Formats.AUDIOBOOK).status()).as("part of both").isEqualTo("QUEUED");
+    }
+
+    @Test
+    void aSeriesIsWantedOnceAndLeavesOwnedAnsweredAndForeignBooksAlone() {
+        List<Catalog.SeriesEntry> entries = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) {
+            entries.add(new Catalog.SeriesEntry((float) i, new Catalog.Book("hardcover:" + i, "Cradle " + i, null, null, null, 2020, null, 1,
+                    List.of(new Catalog.AuthorRef(null, "Will Wight")), List.of(), false, true, true, List.of(), null)));
+        }
+        when(catalog.series("hardcover:4968")).thenReturn(Optional.of(new CatalogCache.Cached<>(
+                new Catalog.SeriesDetail(null, entries), Instant.now(), false, null)));
+        library.add(new LocalBook(7, "Cradle 1", List.of("Will Wight"), null, null, Set.of(), null, Set.of("EBOOK")));
+        as(FRIEND);
+        service.want("hardcover:2", Formats.EBOOK);
+
+        Set<String> ids = Set.of("hardcover:1", "hardcover:2", "hardcover:3", "hardcover:999");
+        List<WantView> added = service.wantSeries("hardcover:4968", ids, Formats.ANY);
+
+        assertThat(added).extracting(WantView::catalogId).containsExactly("hardcover:3");
+        assertThat(service.wantSeries("hardcover:4968", ids, Formats.ANY)).as("nothing left to ask").isEmpty();
+        assertThat(service.wantSeries("hardcover:4968", ids, Formats.AUDIOBOOK)).as("the owned ebook is no audiobook")
+                .extracting(WantView::catalogId).containsExactly("hardcover:1");
+        assertThat(rows.values()).filteredOn(w -> w.getCatalogId().equals("hardcover:2")).singleElement()
+                .satisfies(w -> assertThat(w.getFormats()).isEqualTo(Formats.EBOOK));
     }
 
     @Test
@@ -286,5 +353,42 @@ class WantServiceTest {
 
         assertThat(v.status()).isEqualTo("QUEUED");
         assertThat(rows.values()).filteredOn(w -> w.getCatalogId().equals("hardcover:1")).hasSize(1);
+    }
+
+    // ---- late joiners (hl-67n.44) -------------------------------------------------------------
+
+    @Test
+    void someoneAskingForAnAlreadyApprovedBookIsApprovedToo() {
+        as(ADMIN);
+        service.get("hardcover:1", Formats.EBOOK);
+        as(FRIEND);
+        var view = service.want("hardcover:1", Formats.EBOOK);
+        assertThat(view.status()).isEqualTo("QUEUED");
+        assertThat(service.want("hardcover:1", Formats.ANY).status()).isEqualTo("QUEUED");
+    }
+
+    @Test
+    void aFormatTheApprovalDoesNotCoverStillWaitsForAnAdmin() {
+        as(ADMIN);
+        service.get("hardcover:1", Formats.EBOOK);
+        as(FRIEND);
+        assertThat(service.want("hardcover:1", Formats.AUDIOBOOK).status()).isEqualTo("WANTED");
+    }
+
+    @Test
+    void withLateJoinersOffEveryRequestWaitsForAnAdmin() {
+        when(lateJoiners.approveLateJoiners()).thenReturn(false);
+        as(ADMIN);
+        service.get("hardcover:1", Formats.ANY);
+        as(FRIEND);
+        assertThat(service.want("hardcover:1", Formats.ANY).status()).isEqualTo("WANTED");
+    }
+
+    @Test
+    void anApprovalForAnyFormatCoversOnlyThoseWhoTakeAnyFormat() {
+        assertThat(WantService.covers(Formats.ANY, Formats.ANY)).isTrue();
+        assertThat(WantService.covers(Formats.EBOOK, Formats.ANY)).isTrue();
+        assertThat(WantService.covers(Formats.ANY, Formats.EBOOK)).isFalse();
+        assertThat(WantService.covers(Formats.AUDIOBOOK, Formats.AUDIOBOOK)).isTrue();
     }
 }

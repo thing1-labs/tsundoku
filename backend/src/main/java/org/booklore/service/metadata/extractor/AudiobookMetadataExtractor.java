@@ -7,6 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.booklore.model.dto.AudiobookMetadata;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.service.reader.FfprobeService;
+import org.booklore.tsundoku.matching.AudioProbe;
 import org.booklore.tsundoku.matching.AudiobookSeries;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
@@ -164,9 +165,13 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
 
         } catch (Exception e) {
             log.error("Failed to read metadata from audio file {}: {}", audioFile.getName(), e.getMessage(), e);
-            return BookMetadata.builder()
-                    .title(FilenameUtils.getBaseName(audioFile.getName()))
-                    .build();
+            // Tsundoku hl-67n.69: ffprobe reads files jaudiotagger fails on
+            Path ffprobe = ffprobeService.getFfprobeBinary();
+            return AudioProbe.read(ffprobe, audioFile, extractChaptersWithFfprobe(audioFile))
+                    .map(probed -> AudiobookSeries.apply(probed, null, audioFile, ffprobe))
+                    .orElseGet(() -> BookMetadata.builder()
+                            .title(FilenameUtils.getBaseName(audioFile.getName()))
+                            .build());
         }
     }
 

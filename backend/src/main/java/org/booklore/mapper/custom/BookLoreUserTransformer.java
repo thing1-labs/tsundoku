@@ -75,6 +75,9 @@ public class BookLoreUserTransformer {
                         case METADATA_CENTER_VIEW_MODE -> userSettings.setMetadataCenterViewMode(value);
                         case ENABLE_SERIES_VIEW -> userSettings.setEnableSeriesView(Boolean.parseBoolean(value));
                         case AUTO_SAVE_METADATA -> userSettings.setAutoSaveMetadata(Boolean.parseBoolean(value));
+                        // TSUNDOKU: the language filter's saved choice (hl-67n.25)
+                        case TSUNDOKU_LANGUAGE -> userSettings.setTsundokuLanguage(value);
+                        case TSUNDOKU_INTERNATIONAL -> userSettings.setTsundokuInternational(Boolean.parseBoolean(value));
                     }
                 }
             } catch (IllegalArgumentException e) {

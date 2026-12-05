@@ -1,0 +1,53 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.integrations'">
+  <div class="integrations">
+    <h3>{{ t('title') }}</h3>
+    <p class="intro">{{ t('intro') }}</p>
+
+    <div class="create">
+      <input pInputText type="text" maxlength="100" [ngModel]="name()" (ngModelChange)="name.set($event)"
+             [placeholder]="t('namePlaceholder')" (keydown.enter)="create()" />
+      <p-button size="small" icon="pi pi-key" [label]="t('create')" [loading]="creating()"
+                [disabled]="!name().trim()" (onClick)="create()" />
+    </div>
+
+    @if (created(); as c) {
+      <div class="token-once">
+        <p><strong>{{ t('tokenFor', {name: c.integration.name}) }}</strong> {{ t('tokenOnce') }}</p>
+        <div class="token-row">
+          <input pInputText type="text" readonly [value]="c.token" (focus)="selectAll($event)" (click)="selectAll($event)" />
+          <p-button size="small" [outlined]="true" [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'"
+                    [label]="copied() ? t('copied') : t('copy')" (onClick)="copy(c.token)" />
+          <p-button size="small" text [label]="t('done')" (onClick)="created.set(null)" />
+        </div>
+      </div>
+    }
+
+    @if (list(); as items) {
+      @for (i of items; track i.id) {
+        <div class="row" [class.revoked]="i.revokedAt">
+          <div class="who">
+            <span class="name">{{ i.name }}</span>
+            <span class="meta">
+              {{ t('hint', {hint: i.tokenHint}) }} · {{ t('createdOn', {date: (i.createdAt | date: 'mediumDate')}) }} ·
+              @if (i.lastUsedAt) { {{ t('lastUsed', {date: (i.lastUsedAt | date: 'medium')}) }} } @else { {{ t('neverUsed') }} }
+            </span>
+          </div>
+          <div class="state">
+            @if (i.revokedAt) {
+              <p-tag severity="secondary" [value]="t('revokedOn', {date: (i.revokedAt | date: 'mediumDate')})" />
+            } @else {
+              <p-button size="small" severity="danger" [outlined]="revoking() !== i.id"
+                        [label]="revoking() === i.id ? t('revokeConfirm') : t('revoke')" (onClick)="revoke(i)" />
+              @if (revoking() === i.id) {
+                <p-button size="small" text [label]="t('cancel')" (onClick)="revoking.set(null)" />
+              }
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="empty">{{ t('empty') }}</p>
+      }
+    }
+
+  </div>
+</ng-container>

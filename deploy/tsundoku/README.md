@@ -15,20 +15,15 @@ otherwise, so it cannot change them, but this is test software.
 - The Tsundoku image: see "Getting the image" below.
 
 ## Getting the image
-Tsundoku is published as a private package on GitHub, `ghcr.io/thing1-labs/tsundoku`. You will
-be told which version to use, for example `2026.11.29.194`.
-1. Send Jarod your GitHub username so he can give you access. You get an invitation by email;
-   accept it.
-2. Make a token: github.com → Settings → Developer settings → Personal access tokens →
-   **Tokens (classic)** → Generate new token (classic). Tick only **`read:packages`**. Copy it.
-3. On the machine that runs Tsundoku: `docker login ghcr.io -u <your GitHub username>` and
-   paste the token as the password. Docker keeps it, so upgrades need no new login.
+Tsundoku is published as a public image on GitHub, `ghcr.io/thing1-labs/tsundoku`. No account or
+login is needed. The install uses the newest release (`:latest`) unless you name a version with
+`--image ghcr.io/thing1-labs/tsundoku:<version>`, for example `2026.11.29.238`.
 
-Without a GitHub account you can be given an image file instead (`--image-file`).
+Without internet access on that machine you can be given an image file instead (`--image-file`).
 
 ## Install
 ```
-./tsundoku.sh install --library /path/to/your/books --image ghcr.io/thing1-labs/tsundoku:<version>
+./tsundoku.sh install --library /path/to/your/books
 ```
 (or `--image-file tsundoku-<version>.tar` if you were given a file)
 It asks for the web port (default 6060) and shows a summary before it changes anything. Then:
@@ -52,9 +47,9 @@ installer checks that it can.
 
 ## Upgrade
 ```
-./tsundoku.sh upgrade --image ghcr.io/thing1-labs/tsundoku:<new version>
+./tsundoku.sh upgrade
 ```
-It backs up the database first. If the new version does not start, it puts the old version and
+It fetches the newest release (or the one named with `--image`) and backs up the database first. If the new version does not start, it puts the old version and
 the database back by itself.
 
 ## Back up, check

@@ -266,10 +266,9 @@
           <div class="status-message warning">
             <i class="pi pi-exclamation-circle"></i>
             <span>
+              <!-- TSUNDOKU: the icon is optional; it never stops Create, so it is not the reason given (hl-67n.74) -->
               @if (!chosenLibraryName().trim()) {
                 {{ t('validation.enterName') }}
-              } @else if (!selectedIcon()) {
-                {{ t('validation.selectIcon') }}
               } @else {
                 {{ t('validation.addFolder') }}
               }
@@ -293,7 +292,7 @@
           [label]="mode() === 'edit' ? t('buttonUpdate') : t('buttonCreate')"
           [icon]="mode() === 'edit' ? 'pi pi-save' : 'pi pi-check'"
           severity="primary"
-          [disabled]="!isLibraryDetailsValid() || !isDirectorySelectionValid()"
+          [disabled]="saving() || !isLibraryDetailsValid() || !isDirectorySelectionValid()"
           (onClick)="createOrUpdateLibrary()"
         />
       </div>

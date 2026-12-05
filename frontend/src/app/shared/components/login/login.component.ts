@@ -10,6 +10,7 @@ import {take} from 'rxjs/operators';
 import {AppSettingsService} from '../../service/app-settings.service';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {OidcService} from '../../../core/security/oidc.service';
+import {takeDeepLink} from '../../../features/tsundoku/auth/deep-link';
 
 @Component({
   selector: 'app-login',
@@ -138,7 +139,13 @@ export class LoginComponent implements OnInit {
         if (response.isDefaultPassword) {
           this.router.navigate(['/change-password']);
         } else {
-          this.router.navigate(['/dashboard']);
+          // TSUNDOKU: the page asked for before signing in (hl-67n.74)
+          const deepLink = takeDeepLink();
+          if (deepLink) {
+            void this.router.navigateByUrl(deepLink);
+          } else {
+            this.router.navigate(['/dashboard']);
+          }
         }
       },
       error: (error) => {

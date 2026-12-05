@@ -19,6 +19,10 @@ import org.booklore.tsundoku.discovery.DiscoveryService;
 import org.booklore.tsundoku.editions.EditionMergeService;
 import org.booklore.tsundoku.editions.EditionSuggestionService;
 import org.booklore.tsundoku.matching.BookMatchService;
+import org.booklore.tsundoku.integration.AcquisitionService;
+import org.booklore.tsundoku.integration.IntegrationPrincipal;
+import org.booklore.tsundoku.integration.IntegrationService;
+import org.booklore.tsundoku.wants.RequestSettings;
 import org.booklore.tsundoku.wants.WantService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -50,13 +54,16 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * Who may call each Tsundoku endpoint. Requests go through the real security filter chain, the real
@@ -88,10 +95,14 @@ class TsundokuEndpointSecurityTest {
     enum Who {ANONYMOUS, READER, EDITOR, LIBRARIAN, ADMIN, OUTSIDE_EDITOR, OUTSIDE_LIBRARIAN}
 
     /** The least an endpoint asks for. An admin passes all of them. */
-    enum Needs {LOGIN, EDIT_METADATA, MANAGE_LIBRARY, ADMIN}
+    enum Needs {LOGIN, EDIT_METADATA, MANAGE_LIBRARY, ADMIN, /** an integration token; no user gets in, admins included */ INTEGRATION}
 
     /** {@code pattern} is the mapping as declared, {@code url} a request that matches it. */
     record Endpoint(HttpMethod method, String pattern, String url, String body, Needs needs) {
+        Endpoint withPattern(String declared) {
+            return new Endpoint(method, declared, url, body, needs);
+        }
+
         @Override
         public String toString() {
             return method + " " + pattern;
@@ -121,7 +132,11 @@ class TsundokuEndpointSecurityTest {
     @MockitoBean
     private CatalogLinkService links;
     @MockitoBean
+    private org.booklore.tsundoku.discovery.NotASeriesService notASeries;
+    @MockitoBean
     private WantService wants;
+    @MockitoBean
+    private org.booklore.tsundoku.matching.MatchReviewService matchReview;
     @MockitoBean
     private EditionSuggestionService suggestions;
     @MockitoBean
@@ -130,6 +145,14 @@ class TsundokuEndpointSecurityTest {
     private AuthorInfoFetcher authorInfo;
     @MockitoBean
     private BookMatchService matches;
+    @MockitoBean
+    private AcquisitionService acquisition;
+    @MockitoBean
+    private IntegrationService integrations;
+    @MockitoBean
+    private org.booklore.tsundoku.integration.DeliveryService deliveries;
+    @MockitoBean
+    private RequestSettings requestSettings;
 
     private MockMvc mvc;
     private final Map<Who, String> tokens = new EnumMap<>(Who.class);
@@ -176,7 +199,9 @@ class TsundokuEndpointSecurityTest {
                 put("/discover/library-authors/{authorId}/link", "/discover/library-authors/1/link", link, Needs.MANAGE_LIBRARY),
                 get("/discover/series/{catalogId}", "/discover/series/hardcover:1", Needs.LOGIN),
                 get("/discover/library-series", "/discover/library-series?name=Dune", Needs.LOGIN),
+                get("/discover/library-series/candidates", "/discover/library-series/candidates?name=Dune", Needs.MANAGE_LIBRARY),
                 put("/discover/library-series/link", "/discover/library-series/link?name=Dune", link, Needs.MANAGE_LIBRARY),
+                put("/discover/library-series/not-a-series", "/discover/library-series/not-a-series?name=Dune", null, Needs.EDIT_METADATA),
                 get("/discover/books/{catalogId}", "/discover/books/hardcover:1", Needs.LOGIN),
 
                 get("/editions/suggestions", "/editions/suggestions?libraryId=" + libraryA, Needs.MANAGE_LIBRARY),
@@ -191,17 +216,40 @@ class TsundokuEndpointSecurityTest {
                 new Endpoint(HttpMethod.DELETE, API + "/wants/{wantId}", API + "/wants/1", null, Needs.LOGIN),
                 new Endpoint(HttpMethod.GET, API + "/report/context", API + "/report/context", null, Needs.LOGIN),
                 new Endpoint(HttpMethod.POST, API + "/series-sizes", API + "/series-sizes", "{\"names\":[\"Harry Potter\"]}", Needs.LOGIN),
+                post("/wants/series", "{\"seriesId\":\"hardcover:1\",\"catalogIds\":[\"hardcover:1\"],\"formats\":\"ANY\"}", Needs.LOGIN),
                 post("/wants/import/hardcover", null, Needs.LOGIN),
                 get("/wants/requests", "/wants/requests", Needs.ADMIN),
                 post("/wants/get", want, Needs.ADMIN),
+                post("/wants/approve", "{\"catalogIds\":[\"hardcover:1\"]}", Needs.ADMIN),
                 post("/wants/decline", "{\"catalogId\":\"hardcover:1\",\"note\":\"no\"}", Needs.ADMIN),
 
                 put("/books/{bookId}/match", "/books/" + ebookA + "/match", "{\"catalogId\":\"hardcover:1\"}", Needs.EDIT_METADATA),
 
                 get("/series-in-titles", "/series-in-titles?libraryId=" + libraryA, Needs.MANAGE_LIBRARY),
                 new Endpoint(HttpMethod.POST, API + "/series-in-titles", API + "/series-in-titles?libraryId=" + libraryA, null, Needs.MANAGE_LIBRARY),
+                get("/match-review", "/match-review", Needs.ADMIN),
+                post("/match-review/check-suspects", null, Needs.ADMIN),
                 get("/own-isbns", "/own-isbns?libraryId=" + libraryA, Needs.MANAGE_LIBRARY),
-                new Endpoint(HttpMethod.POST, API + "/own-isbns", API + "/own-isbns?libraryId=" + libraryA, null, Needs.MANAGE_LIBRARY)
+                new Endpoint(HttpMethod.POST, API + "/own-isbns", API + "/own-isbns?libraryId=" + libraryA, null, Needs.MANAGE_LIBRARY),
+
+                get("/integrations", "/integrations", Needs.ADMIN),
+                post("/integrations", "{\"name\":\"Add-on\"}", Needs.ADMIN),
+                new Endpoint(HttpMethod.DELETE, API + "/integrations/{id}", API + "/integrations/1", null, Needs.ADMIN),
+                get("/integrations/acquisitions", "/integrations/acquisitions", Needs.ADMIN),
+                get("/integrations/deliveries", "/integrations/deliveries", Needs.ADMIN),
+                get("/wants/settings", "/wants/settings", Needs.ADMIN),
+                put("/wants/settings", "/wants/settings",
+                        "{\"approveLateJoiners\":true,\"ebookCopy\":\"COPY\",\"audiobookCopy\":\"HARDLINK\"}", Needs.ADMIN),
+                get("/integrations/acquisitions/{catalogId}/history", "/integrations/acquisitions/hardcover:1/history", Needs.ADMIN),
+                new Endpoint(HttpMethod.POST, API + "/integrations/acquisitions/{catalogId}/retry",
+                        API + "/integrations/acquisitions/hardcover:1/retry", null, Needs.ADMIN),
+
+                get("/integration/ping", "/integration/ping", Needs.INTEGRATION),
+                get("/integration/queue", "/integration/queue", Needs.INTEGRATION),
+                get("/integration/queue/{id}", "/integration/queue/hardcover:1", Needs.INTEGRATION),
+                post("/integration/queue/hardcover:1/status", "{\"state\":\"SEARCHING\"}", Needs.INTEGRATION)
+                        .withPattern(API + "/integration/queue/{id}/status"),
+                get("/integration/queue/{id}/history", "/integration/queue/hardcover:1/history", Needs.INTEGRATION)
         );
     }
 
@@ -217,8 +265,9 @@ class TsundokuEndpointSecurityTest {
     void eachEndpointLetsInOnlyTheRolesItShould(Endpoint endpoint, Who who) throws Exception {
         int status = call(endpoint.method(), endpoint.url(), endpoint.body(), who);
 
-        if (who == Who.ANONYMOUS) {
-            assertThat(status).as("without a login").isEqualTo(401);
+        if (who == Who.ANONYMOUS || endpoint.needs() == Needs.INTEGRATION) {
+            // a user's login never opens the integration API: its chain only reads integration tokens
+            assertThat(status).as("without a login, or a user on the integration API").isEqualTo(401);
         } else if (allowed(who, endpoint.needs())) {
             assertThat(status).as("allowed").isBetween(200, 299);
         } else {
@@ -246,6 +295,28 @@ class TsundokuEndpointSecurityTest {
     @Test
     void everyForkEndpointLivesUnderTheTsundokuPrefix() {
         assertThat(endpoints()).allSatisfy(e -> assertThat(e.pattern()).startsWith(API + "/"));
+    }
+
+    @Test
+    void anIntegrationTokenOpensTheIntegrationApiAndNothingElse() throws Exception {
+        String token = "tsk_" + "a".repeat(43);
+        when(integrations.authenticate(token)).thenReturn(Optional.of(new IntegrationPrincipal(7, "Add-on")));
+
+        for (Endpoint e : endpoints()) {
+            int status = callWithIntegrationToken(e.method(), e.url(), e.body(), token);
+            if (e.needs() == Needs.INTEGRATION) {
+                assertThat(status).as("%s with the token", e).isBetween(200, 299);
+            } else {
+                assertThat(status).as("%s with the token", e).isEqualTo(401);
+            }
+        }
+    }
+
+    @Test
+    void anUnknownIntegrationTokenIsRefused() throws Exception {
+        when(integrations.authenticate(anyString())).thenReturn(Optional.empty());
+        assertThat(callWithIntegrationToken(HttpMethod.GET, API + "/integration/queue", null, "tsk_" + "b".repeat(43))).isEqualTo(401);
+        verifyNoInteractions(acquisition);
     }
 
     @Test
@@ -312,14 +383,14 @@ class TsundokuEndpointSecurityTest {
     // ---- helpers ---------------------------------------------------------------------------------
 
     private static boolean allowed(Who who, Needs needs) {
-        if (who == Who.ADMIN) {
+        if (who == Who.ADMIN && needs != Needs.INTEGRATION) {
             return true;
         }
         return switch (needs) {
             case LOGIN -> true;
             case EDIT_METADATA -> who == Who.EDITOR;
             case MANAGE_LIBRARY -> who == Who.LIBRARIAN;
-            case ADMIN -> false;
+            case ADMIN, INTEGRATION -> false;
         };
     }
 
@@ -329,6 +400,15 @@ class TsundokuEndpointSecurityTest {
         if (who != Who.ANONYMOUS) {
             request.header("Authorization", "Bearer " + tokens.get(who));
         }
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return mvc.perform(request).andReturn().getResponse().getStatus();
+    }
+
+    private int callWithIntegrationToken(HttpMethod method, String url, String body, String token) throws Exception {
+        MockHttpServletRequestBuilder request = MockMvcRequestBuilders.request(method, java.net.URI.create(url))
+                .header("Authorization", "Bearer " + token);
         if (body != null) {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }

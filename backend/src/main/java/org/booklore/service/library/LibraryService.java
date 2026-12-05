@@ -109,6 +109,8 @@ public class LibraryService {
                 .filter(path -> !currentPaths.contains(path))
                 .collect(Collectors.toSet());
 
+        org.booklore.tsundoku.library.FolderOverlap.check(newPaths, request.getAllowedFormats(), libraryId, libraryRepository.findAllWithPaths());
+
         if (!deletedPaths.isEmpty()) {
             Set<LibraryPathEntity> pathsToRemove = library.getLibraryPaths().stream()
                     .filter(pathEntity -> deletedPaths.contains(pathEntity.getPath()))
@@ -152,6 +154,10 @@ public class LibraryService {
 
     @Transactional
     public Library createLibrary(CreateLibraryRequest request) {
+        if (request.getPaths() != null) {
+            org.booklore.tsundoku.library.FolderOverlap.check(request.getPaths().stream().map(LibraryPath::getPath).toList(),
+                    request.getAllowedFormats(), null, libraryRepository.findAllWithPaths());
+        }
         BookLoreUser bookLoreUser = authenticationService.getAuthenticatedUser();
         BookLoreUserEntity userEntity = userRepository.findById(bookLoreUser.getId())
                 .orElseThrow(() -> ApiError.USER_NOT_FOUND.createException(bookLoreUser.getId()));

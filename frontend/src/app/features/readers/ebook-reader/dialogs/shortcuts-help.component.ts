@@ -51,6 +51,7 @@ export class EbookShortcutsHelpComponent {
         title: this.t.translate('readerEbook.shortcutsHelp.display'),
         shortcuts: [
           {keys: ['F'], description: this.t.translate('readerEbook.shortcutsHelp.toggleFullscreen')},
+          {keys: ['M'], description: this.t.translate('readerEbook.shortcutsHelp.toggleBars')},
           {keys: ['I'], description: this.t.translate('readerEbook.shortcutsHelp.toggleImmersive')},
           {keys: ['Escape'], description: this.t.translate('readerEbook.shortcutsHelp.exitFullscreenCloseDialogs')}
         ]

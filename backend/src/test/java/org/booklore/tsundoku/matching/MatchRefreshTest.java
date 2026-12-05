@@ -22,6 +22,59 @@ class MatchRefreshTest {
     }
 
     @Test
+    void eachDecisionIsReportedForTheReviewPage() {
+        List<String> seen = new java.util.ArrayList<>();
+        MatchRefresh.Outcome outcome = new MatchRefresh.Outcome() {
+            @Override
+            public void accepted(Book book, BookMetadata fetched) {
+                seen.add("accepted " + book.getId() + " " + fetched.getTitle());
+            }
+
+            @Override
+            public void rejected(Book book, BookMetadata fetched, String reason) {
+                seen.add("rejected " + book.getId() + " " + fetched.getTitle() + ": " + reason);
+            }
+        };
+        MatchRefresh.reportTo(outcome);
+        try {
+            Book book = ours(BookMetadata.builder().title("This Inevitable Ruin").build());
+            MatchRefresh.isPlausible(book, hardcover("446681", "Dungeon Crawler Carl"));
+            MatchRefresh.isPlausible(book, hardcover("1464466", "This Inevitable Ruin"));
+            MatchRefresh.isPlausible(Book.builder().metadata(BookMetadata.builder().title("x").build()).build(),
+                    hardcover("1", "Unrelated")); // no book id yet (BookDrop): nothing to record
+        } finally {
+            MatchRefresh.stopReportingTo(outcome);
+        }
+
+        assertThat(seen).containsExactly(
+                "rejected 527 Dungeon Crawler Carl: not the same title",
+                "accepted 527 This Inevitable Ruin");
+    }
+
+    @Test
+    void aFailingReportNeverBreaksTheFetch() {
+        MatchRefresh.Outcome broken = new MatchRefresh.Outcome() {
+            @Override
+            public void accepted(Book book, BookMetadata fetched) {
+                throw new IllegalStateException("database gone");
+            }
+
+            @Override
+            public void rejected(Book book, BookMetadata fetched, String reason) {
+                throw new IllegalStateException("database gone");
+            }
+        };
+        MatchRefresh.reportTo(broken);
+        try {
+            Book book = ours(BookMetadata.builder().title("This Inevitable Ruin").build());
+            assertThat(MatchRefresh.isPlausible(book, hardcover("1464466", "This Inevitable Ruin"))).isTrue();
+            assertThat(MatchRefresh.isPlausible(book, hardcover("446681", "Dungeon Crawler Carl"))).isFalse();
+        } finally {
+            MatchRefresh.stopReportingTo(broken);
+        }
+    }
+
+    @Test
     void aResultWithAnotherTitleIsNotUsed() {
         Book book = ours(BookMetadata.builder().title("This Inevitable Ruin").build());
 

@@ -84,6 +84,9 @@ public class BookLoreUser {
         public List<String> visibleFilters;
         public List<String> visibleSortFields;
         public DashboardConfig dashboardConfig;
+        // TSUNDOKU: the language filter on author and series pages (hl-67n.25)
+        public String tsundokuLanguage;
+        public boolean tsundokuInternational;
 
         @Data
         @Builder

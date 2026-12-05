@@ -1,3 +1,8 @@
+// The app shell hides overflow, so every page scrolls itself.
+:host {
+  overflow-y: auto;
+}
+
 .discover-page {
   display: flex;
   flex-direction: column;

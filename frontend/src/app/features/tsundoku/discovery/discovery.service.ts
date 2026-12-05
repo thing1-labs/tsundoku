@@ -4,7 +4,8 @@ import {lastValueFrom} from 'rxjs';
 
 import {API_CONFIG} from '../../../core/config/api-config';
 import {
-  AuthorPage, BookPage, CatalogAuthor, DiscoveryProblem, DiscoveryStatus, ImportResult, ProviderProblem, RequestView,
+  AuthorPage, BookPage, CatalogAuthor, CatalogSeries, DiscoveryProblem, DiscoveryStatus, ImportResult, LanguageParams, ProviderProblem, RequestSettings,
+  RequestView,
   SearchPage, SeriesPage, WantFormats, WantView,
 } from './discovery.models';
 
@@ -25,12 +26,13 @@ export class DiscoveryService {
     return lastValueFrom(this.http.get<SearchPage>(`${this.discover}/search`, {params: new HttpParams().set('q', q)}));
   }
 
-  author(catalogId: string): Promise<AuthorPage> {
-    return lastValueFrom(this.http.get<AuthorPage>(`${this.discover}/authors/${encodeURIComponent(catalogId)}`));
+  author(catalogId: string, lang?: LanguageParams): Promise<AuthorPage> {
+    return lastValueFrom(this.http.get<AuthorPage>(`${this.discover}/authors/${encodeURIComponent(catalogId)}`,
+      {params: languageParams(lang)}));
   }
 
-  libraryAuthor(authorId: number): Promise<AuthorPage> {
-    return lastValueFrom(this.http.get<AuthorPage>(`${this.discover}/library-authors/${authorId}`));
+  libraryAuthor(authorId: number, lang?: LanguageParams): Promise<AuthorPage> {
+    return lastValueFrom(this.http.get<AuthorPage>(`${this.discover}/library-authors/${authorId}`, {params: languageParams(lang)}));
   }
 
   authorCandidates(authorId: number): Promise<CatalogAuthor[]> {
@@ -42,12 +44,30 @@ export class DiscoveryService {
       {catalogId: author.id, catalogName: author.name}));
   }
 
-  series(catalogId: string): Promise<SeriesPage> {
-    return lastValueFrom(this.http.get<SeriesPage>(`${this.discover}/series/${encodeURIComponent(catalogId)}`));
+  series(catalogId: string, lang?: LanguageParams): Promise<SeriesPage> {
+    return lastValueFrom(this.http.get<SeriesPage>(`${this.discover}/series/${encodeURIComponent(catalogId)}`,
+      {params: languageParams(lang)}));
   }
 
-  librarySeries(name: string): Promise<SeriesPage> {
-    return lastValueFrom(this.http.get<SeriesPage>(`${this.discover}/library-series`, {params: new HttpParams().set('name', name)}));
+  librarySeries(name: string, lang?: LanguageParams): Promise<SeriesPage> {
+    return lastValueFrom(this.http.get<SeriesPage>(`${this.discover}/library-series`,
+      {params: languageParams(lang).set('name', name)}));
+  }
+
+  seriesCandidates(name: string): Promise<CatalogSeries[]> {
+    return lastValueFrom(this.http.get<CatalogSeries[]>(`${this.discover}/library-series/candidates`,
+      {params: new HttpParams().set('name', name)}));
+  }
+
+  linkSeries(name: string, series: CatalogSeries): Promise<SeriesPage> {
+    return lastValueFrom(this.http.put<SeriesPage>(`${this.discover}/library-series/link`,
+      {catalogId: series.id, catalogName: series.name}, {params: new HttpParams().set('name', name)}));
+  }
+
+  /** Clears a library series from its books and locks the field (hl-67n.60). */
+  notASeries(name: string): Promise<{cleared: number}> {
+    return lastValueFrom(this.http.put<{cleared: number}>(`${this.discover}/library-series/not-a-series`, null,
+      {params: new HttpParams().set('name', name)}));
   }
 
   book(catalogId: string): Promise<BookPage> {
@@ -64,6 +84,10 @@ export class DiscoveryService {
     return lastValueFrom(this.http.post<WantView>(this.wants, {catalogId, formats}));
   }
 
+  wantSeries(seriesId: string, catalogIds: string[], formats: WantFormats): Promise<WantView[]> {
+    return lastValueFrom(this.http.post<WantView[]>(`${this.wants}/series`, {seriesId, catalogIds, formats}));
+  }
+
   removeWant(wantId: number): Promise<void> {
     return lastValueFrom(this.http.delete<void>(`${this.wants}/${wantId}`));
   }
@@ -76,6 +100,19 @@ export class DiscoveryService {
   /** Admins only. */
   requests(): Promise<RequestView[]> {
     return lastValueFrom(this.http.get<RequestView[]>(`${this.wants}/requests`));
+  }
+
+  requestSettings(): Promise<RequestSettings> {
+    return lastValueFrom(this.http.get<RequestSettings>(`${this.wants}/settings`));
+  }
+
+  saveRequestSettings(settings: RequestSettings): Promise<RequestSettings> {
+    return lastValueFrom(this.http.put<RequestSettings>(`${this.wants}/settings`, settings));
+  }
+
+  /** Admins only. */
+  approve(catalogIds: string[]): Promise<{approved: number}> {
+    return lastValueFrom(this.http.post<{approved: number}>(`${this.wants}/approve`, {catalogIds}));
   }
 
   /** Admins only. */
@@ -98,4 +135,12 @@ export function discoveryProblem(error: unknown): DiscoveryProblem | null {
   const message = 'message' in body && typeof body.message === 'string' ? body.message : '';
   const retryAfter = 'retryAfter' in body && typeof body.retryAfter === 'string' ? body.retryAfter : null;
   return {reason, message, retryAfter};
+}
+
+/** Tsundoku (hl-67n.25): a page's language choice as query parameters; none means the user's saved choice. */
+function languageParams(lang?: LanguageParams): HttpParams {
+  let params = new HttpParams();
+  if (lang?.language) params = params.set('language', lang.language);
+  if (lang?.international != null) params = params.set('international', String(lang.international));
+  return params;
 }

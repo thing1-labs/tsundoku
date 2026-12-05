@@ -14,7 +14,9 @@ import org.booklore.repository.BookdropFileRepository;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.metadata.MetadataRefreshService;
 import org.booklore.service.metadata.extractor.MetadataExtractorFactory;
+import org.booklore.tsundoku.bookdrop.AudiobookFolder;
 import org.booklore.util.FileService;
+import org.booklore.util.FileUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
@@ -24,6 +26,8 @@ import org.apache.commons.io.FilenameUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +59,7 @@ public class BookdropMetadataService {
         }
         if (initial.getTitle() == null || initial.getTitle().isBlank()) {
             log.warn("Metadata extraction returned empty title for file: {}. Using filename as fallback.", entity.getFileName());
-            initial.setTitle(FilenameUtils.getBaseName(entity.getFileName()));
+            initial.setTitle(nameOf(entity));
         }
         extractAndSaveCover(entity);
         String initialJson = objectMapper.writeValueAsString(initial);
@@ -110,7 +114,7 @@ public class BookdropMetadataService {
             return true;
         }
         String title = metadata.getTitle();
-        String filenameFallback = FilenameUtils.getBaseName(entity.getFileName());
+        String filenameFallback = nameOf(entity);
         return title != null && !title.isBlank()
                 && !title.strip().equalsIgnoreCase(filenameFallback.strip());
     }
@@ -171,24 +175,49 @@ public class BookdropMetadataService {
                 .build();
     }
 
+    private static String nameOf(BookdropFileEntity entity) {
+        return new File(entity.getFilePath()).isDirectory()
+                ? entity.getFileName() : FilenameUtils.getBaseName(entity.getFileName());
+    }
+
     private BookMetadata extractInitialMetadata(BookdropFileEntity entity) {
-        File file = new File(entity.getFilePath());
+        File folder = new File(entity.getFilePath());
+        File file = AudiobookFolder.representative(folder); // Tsundoku hl-67n.62.2
         BookFileExtension fileExt = BookFileExtension.fromFileName(file.getName())
             .orElseThrow(() -> ApiError.INVALID_FILE_FORMAT.createException("Unsupported file extension"));
-        return cleanInitialMetadata(metadataExtractorFactory.extractMetadata(fileExt, file));
+        BookMetadata metadata = cleanInitialMetadata(metadataExtractorFactory.extractMetadata(fileExt, file));
+        // Tsundoku: without an album tag the title is the first track's, "01 - Chapter 1"
+        if (metadata != null && folder.isDirectory()
+                && FilenameUtils.getBaseName(file.getName()).equals(metadata.getTitle())) {
+            metadata.setTitle(folder.getName());
+        }
+        return metadata;
     }
 
     private void extractAndSaveCover(BookdropFileEntity entity) {
-        File file = new File(entity.getFilePath());
+        File folder = new File(entity.getFilePath());
+        File file = AudiobookFolder.representative(folder);
         BookFileExtension fileExt = BookFileExtension.fromFileName(file.getName())
             .orElseThrow(() -> ApiError.INVALID_FILE_FORMAT.createException("Unsupported file extension"));
         byte[] coverBytes = metadataExtractorFactory.extractCover(fileExt, file);
+        if (coverBytes == null && folder.isDirectory()) {
+            coverBytes = FileUtils.findCoverImageInFolder(folder.toPath()).map(BookdropMetadataService::read).orElse(null);
+        }
         if (coverBytes != null) {
             try {
                 FileService.saveImage(coverBytes, fileService.getTempBookdropCoverImagePath(entity.getId()));
             } catch (IOException e) {
                 log.warn("Failed to save extracted cover for file: {}", entity.getFilePath(), e);
             }
+        }
+    }
+
+    private static byte[] read(Path file) {
+        try {
+            return Files.readAllBytes(file);
+        } catch (IOException e) {
+            log.warn("Failed to read cover {}: {}", file, e.getMessage());
+            return null;
         }
     }
 }

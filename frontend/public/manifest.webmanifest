@@ -1,6 +1,6 @@
 {
-  "name": "Grimmory",
-  "short_name": "Grimmory",
+  "name": "Tsundoku",
+  "short_name": "Tsundoku",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",

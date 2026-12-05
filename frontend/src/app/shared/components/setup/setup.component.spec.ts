@@ -119,4 +119,24 @@ describe('SetupComponent', () => {
       translocoService.translate('shared.setup.toast.createFailedDefault')
     );
   });
+
+  // TSUNDOKU (hl-67n.74)
+  it('treats spaces alone as missing', () => {
+    fillValidForm();
+    component.setupForm.patchValue({username: '   ', password: '        ', confirmPassword: '        '});
+    expect(component.setupForm.invalid).toBe(true);
+    expect(component.setupForm.get('username')?.hasError('blank')).toBe(true);
+    expect(component.setupForm.get('password')?.hasError('blank')).toBe(true);
+  });
+
+  it('shows the fields the server refused', () => {
+    fillValidForm();
+    setupService.createAdmin.mockReturnValueOnce(
+      throwError(() => ({error: {message: 'Validation error', details: ['username: must not be blank']}}))
+    );
+
+    component.onSubmit();
+
+    expect(component.error).toBe('Validation error: username: must not be blank');
+  });
 });

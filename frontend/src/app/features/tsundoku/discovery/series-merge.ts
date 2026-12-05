@@ -120,6 +120,8 @@ export interface SeriesCatalogState {
   readonly loading: Signal<boolean>;
   /** A Want/Get changed one catalogue book. */
   onChanged(updated: BookView): void;
+  /** The series was linked by hand: show it, unless another series is open by now. */
+  linked(name: string, page: SeriesPage): void;
 }
 
 /** Loads the catalogue view of a library series whenever its name changes. */
@@ -162,6 +164,9 @@ export function injectSeriesCatalog(seriesName: Signal<string>): SeriesCatalogSt
     page,
     problem,
     loading,
+    linked(name: string, linkedPage: SeriesPage): void {
+      if (name === seriesName()) page.set(linkedPage);
+    },
     onChanged(updated: BookView): void {
       const current = page();
       if (!current) return;

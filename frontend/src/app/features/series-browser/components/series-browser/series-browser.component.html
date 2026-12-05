@@ -69,7 +69,7 @@
       @if (seriesList.length === 0) {
         <div class="empty-state">
           <i class="pi pi-list empty-icon"></i>
-          <p>{{ t('noSeriesFound') }}</p>
+          <p>{{ noSeriesAtAll() ? t('noSeriesYet') : t('noSeriesFound') }}</p>
         </div>
       } @else {
         <div #scrollElement class="virtual-scroller">

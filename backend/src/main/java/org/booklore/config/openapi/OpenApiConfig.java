@@ -28,7 +28,7 @@ public class OpenApiConfig {
     public OpenAPI openApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Grimmory API")
+                        .title("Tsundoku API")
                         .description(API_DESCRIPTION)
                         .version(appProperties.getVersion())
                         .contact(new Contact()

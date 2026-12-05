@@ -1,7 +1,7 @@
 # pdfium4j: XMP fallback scan fix (not yet sent)
 
-**Status:** ready to offer upstream, **not sent**. Jarod decides when, and from which GitHub account
-(never `jarodking-homelab`). Tracked in hl-67n.20.
+**Status:** ready to offer upstream, **not sent**. The maintainers decide when and from which
+account. Tracked in hl-67n.20.
 
 **Upstream:** https://github.com/grimmory-tools/pdfium4j (Apache-2.0). The patch applies cleanly to
 tag `v1.3.0` and to `main` as of 2026-11-13 (`git apply --check`).

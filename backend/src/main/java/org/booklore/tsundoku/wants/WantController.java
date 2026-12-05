@@ -22,6 +22,7 @@ import java.util.Map;
 public class WantController {
 
     private final WantService wants;
+    private final RequestSettings settings;
 
     @Operation(summary = "Your wishlist, each entry marked when it's already in the library")
     @GetMapping
@@ -33,6 +34,12 @@ public class WantController {
     @PostMapping
     public ResponseEntity<WantView> want(@RequestBody @Valid WantRequest request) {
         return ResponseEntity.ok(wants.want(request.catalogId(), request.formats()));
+    }
+
+    @Operation(summary = "Want several books of a series at once; ones already wanted, answered or owned are left alone")
+    @PostMapping("/series")
+    public ResponseEntity<List<WantView>> wantSeries(@RequestBody @Valid SeriesWantRequest request) {
+        return ResponseEntity.ok(wants.wantSeries(request.seriesId(), request.catalogIds(), request.formats()));
     }
 
     @Operation(summary = "Remove a wishlist entry (your own; admins any)")
@@ -60,6 +67,27 @@ public class WantController {
     @PreAuthorize("@securityUtil.isAdmin()")
     public ResponseEntity<WantView> get(@RequestBody @Valid WantRequest request) {
         return ResponseEntity.ok(wants.get(request.catalogId(), request.formats()));
+    }
+
+    @Operation(summary = "Approve the open requests for several books, each in the format asked for (admins)")
+    @PostMapping("/approve")
+    @PreAuthorize("@securityUtil.isAdmin()")
+    public ResponseEntity<Map<String, Integer>> approve(@RequestBody @Valid ApproveRequest request) {
+        return ResponseEntity.ok(Map.of("approved", wants.approve(request.catalogIds())));
+    }
+
+    @Operation(summary = "Request settings: late joiners, and copy or hardlink per format (admins)")
+    @GetMapping("/settings")
+    @PreAuthorize("@securityUtil.isAdmin()")
+    public ResponseEntity<RequestSettings.Values> getSettings() {
+        return ResponseEntity.ok(settings.get());
+    }
+
+    @Operation(summary = "Change the request settings (admins)")
+    @PutMapping("/settings")
+    @PreAuthorize("@securityUtil.isAdmin()")
+    public ResponseEntity<RequestSettings.Values> putSettings(@RequestBody @Valid RequestSettings.Values values) {
+        return ResponseEntity.ok(settings.set(values));
     }
 
     @Operation(summary = "Decline the open requests for a book, with an optional note (admins)")

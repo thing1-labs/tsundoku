@@ -103,6 +103,35 @@ public final class MatchCheck {
     private static final Set<String> UNKNOWN_AUTHORS = Set.of("unknown", "unknown author", "various", "various authors", "anonymous");
 
     /**
+     * Positive evidence, unlike {@link #titlesAgree} (a veto that lets "B.P.R.D." through for every
+     * B.P.R.D. volume): the main titles have the same words, with spelling slips forgiven and
+     * edition words ignored, and the volume numbers are the same on both sides, none included.
+     * "The Sandman Vol. 1" is not "The Sandman #37"; "Fire & Blood" is not "Fire & Blood, Part II"
+     * (hl-67n.27, from the before/after list over the dev library).
+     */
+    static boolean sameMainTitle(String ours, String theirs) {
+        Title a = Title.of(ours, null);
+        Title b = Title.of(theirs, null);
+        List<String> am = withoutTrailingEditionWords(a.main);
+        List<String> bm = withoutTrailingEditionWords(b.main);
+        if (am.isEmpty() || bm.isEmpty() || !numbers(a.full).equals(numbers(b.full))) {
+            return false;
+        }
+        // every word on each side, not 80 %: "Hellboy and the B.P.R.D." (b p r d) would otherwise
+        // be "Hellboy & B.P.R.D. Omnibus"
+        return compact(am).equals(compact(bm)) || (am.size() == bm.size() && coverage(am, bm) == 1.0 && coverage(bm, am) == 1.0);
+    }
+
+    /** "Dune Deluxe Edition" is Dune; "Sandman Special 1" and "Annotated Sandman" are other books. */
+    private static List<String> withoutTrailingEditionWords(List<String> words) {
+        int end = words.size();
+        while (end > 0 && EDITION_WORDS.contains(words.get(end - 1))) {
+            end--;
+        }
+        return words.subList(0, end);
+    }
+
+    /**
      * True when theirs is a book about ours (a summary, study guide, workbook...) and ours isn't
      * itself one: such a phrase appears in their title or subtitle but not in our title.
      */

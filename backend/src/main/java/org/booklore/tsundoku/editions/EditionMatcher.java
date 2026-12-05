@@ -1,5 +1,7 @@
 package org.booklore.tsundoku.editions;
 
+import org.booklore.tsundoku.matching.SameBook;
+
 import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -248,14 +250,10 @@ public final class EditionMatcher {
         return out;
     }
 
+    // TSUNDOKU (hl-67n.27): one ISBN rule with ownership, so an ISBN-10 on the audiobook matches
+    // the ISBN-13 on the ebook.
     private static Set<String> normIsbns(Set<String> isbns) {
-        if (isbns == null) {
-            return Set.of();
-        }
-        return isbns.stream().filter(Objects::nonNull)
-                .map(s -> s.replaceAll("[^0-9Xx]", "").toUpperCase(Locale.ROOT))
-                .filter(s -> s.length() == 10 || s.length() == 13)
-                .collect(Collectors.toSet());
+        return SameBook.isbns(isbns);
     }
 
     private static boolean notBlank(String s) {

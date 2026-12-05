@@ -112,6 +112,14 @@ export class ReaderNavbarComponent {
     this.managerService.goToSection(0).subscribe();
   }
 
+  onPreviousPage(): void {
+    this.managerService.prev();
+  }
+
+  onNextPage(): void {
+    this.managerService.next();
+  }
+
   onPreviousSection(): void {
     const s = this.progressData?.section;
     if (!s || s.current <= 0) return;

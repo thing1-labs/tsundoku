@@ -7,6 +7,7 @@ import org.booklore.tsundoku.wants.WantDtos.OwnedView;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 public final class DiscoveryDtos {
 
@@ -41,7 +42,16 @@ public final class DiscoveryDtos {
             int ownedCount,
             int bookCount,
             LinkView link,
-            Source source) {
+            Source source,
+            Languages languages) {
+    }
+
+    /**
+     * Tsundoku (hl-67n.25): the language the page shows, whether other languages are shown too,
+     * how many books that hid, and how many books come in each language (the picker's choices).
+     */
+    public record Languages(String language, boolean international, int hidden, Map<String, Integer> available) {
+        static final Languages NONE = new Languages(LanguageFilter.DEFAULT_LANGUAGE, false, 0, Map.of());
     }
 
     public record Entry(Float position, BookView book) {
@@ -53,7 +63,8 @@ public final class DiscoveryDtos {
             int ownedNumbered,
             int numbered,
             LinkView link,
-            Source source) {
+            Source source,
+            Languages languages) {
     }
 
     public record BookPage(BookView book, List<Catalog.Edition> editions, Source source) {

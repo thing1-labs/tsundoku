@@ -56,6 +56,10 @@ function canEditMetadata(permissions: ShellNavPermissions): boolean {
   return !!permissions.admin || !!permissions.canEditMetadata;
 }
 
+function isAdmin(permissions: ShellNavPermissions): boolean {
+  return !!permissions.admin;
+}
+
 function canUploadBooks(permissions: ShellNavPermissions): boolean {
   return !!permissions.admin || !!permissions.canUpload;
 }
@@ -136,6 +140,14 @@ const SECONDARY_PAGE_DEFINITIONS: readonly PageDefinition[] = [
     icon: 'tags',
     routerLink: ['/metadata-manager'],
     isVisible: canEditMetadata,
+  },
+  // Tsundoku hl-67n.22
+  {
+    id: 'reviewMatches',
+    labelKey: 'layout.menu.reviewMatches',
+    icon: 'list-checks',
+    routerLink: ['/review-matches'],
+    isVisible: isAdmin,
   },
   {
     id: 'bookdrop',

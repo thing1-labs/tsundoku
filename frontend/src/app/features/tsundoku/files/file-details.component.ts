@@ -37,15 +37,19 @@ export function folderOf(path: string | null | undefined): string | null {
   template: `
     <ng-container *transloco="let t; prefix: 'tsundoku.files'">
       <dl class="details">
-        <dt>{{ t('path') }}</dt>
-        <dd class="path">
-          <code>{{ file().filePath ?? '-' }}</code>
-          @if (canCopy() && file().filePath) {
-            <p-button icon="pi pi-copy" size="small" text severity="secondary" [ariaLabel]="t('copy')" [title]="t('copy')" (onClick)="copy()" />
-          }
-        </dd>
+        @if (showPath()) {
+          <dt>{{ t('path') }}</dt>
+          <dd class="path">
+            <code>{{ file().filePath ?? '-' }}</code>
+            @if (canCopy() && file().filePath) {
+              <p-button icon="pi pi-copy" size="small" text severity="secondary" [ariaLabel]="t('copy')" [title]="t('copy')" (onClick)="copy()" />
+            }
+          </dd>
+        }
         <dt>{{ t('fileName') }}</dt><dd><code>{{ file().fileName ?? '-' }}</code></dd>
-        <dt>{{ t('folder') }}</dt><dd><code>{{ folder() ?? '-' }}</code></dd>
+        @if (folder()) {
+          <dt>{{ t('folder') }}</dt><dd><code>{{ folder() }}</code></dd>
+        }
         @if (libraryName()) {
           <dt>{{ t('library') }}</dt><dd>{{ libraryName() }}</dd>
         }
@@ -84,6 +88,8 @@ export class FileDetailsComponent {
   readonly file = input.required<BookFile>();
   readonly libraryName = input<string | null | undefined>(null);
 
+  // the server sends the bare name to those who may not see the path (hl-67n.75)
+  readonly showPath = computed(() => this.file().filePath?.includes('/') ?? true);
   readonly folder = computed(() => folderOf(this.file().filePath));
   readonly size = computed(() => describeSize(this.file().fileSizeKb));
   // The Clipboard API only exists on https or localhost; elsewhere the path is select-all on click.

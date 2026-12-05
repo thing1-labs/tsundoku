@@ -238,7 +238,8 @@ class KoboStatusSyncProtectionTest {
         }
 
         @Test
-        @DisplayName("Status synced 15s ago -> buffer expired -> Kobo progress can now update status (e.g., re-reading)")
+        // TSUNDOKU: shown on an UNREAD book; a READ one now stays READ (hl-67n.89)
+        @DisplayName("Status synced 15s ago -> buffer expired -> Kobo progress can now update status")
         void allowStatusUpdate_AfterBufferExpires() {
             Instant sentTime = Instant.now().minusSeconds(15);
             Instant modifiedTime = sentTime.minusSeconds(10);
@@ -246,7 +247,7 @@ class KoboStatusSyncProtectionTest {
             UserBookProgressEntity existingProgress = new UserBookProgressEntity();
             existingProgress.setUser(testUserEntity);
             existingProgress.setBook(testBook);
-            existingProgress.setReadStatus(ReadStatus.READ);
+            existingProgress.setReadStatus(ReadStatus.UNREAD);
             existingProgress.setReadStatusModifiedTime(modifiedTime);
             existingProgress.setKoboStatusSentTime(sentTime);
 
@@ -386,8 +387,9 @@ class KoboStatusSyncProtectionTest {
     class ReReadingScenario {
 
         @Test
-        @DisplayName("Book marked READ, synced 5min ago, now progress at 50% -> becomes READING")
-        void allowReReading_AfterSyncAndBuffer() {
+        // TSUNDOKU: looking back into a finished book no longer un-finishes it (hl-67n.89)
+        @DisplayName("Book marked READ, synced 5min ago, now progress at 10% -> stays READ")
+        void keepRead_WhenLookingBackAfterSyncAndBuffer() {
             Instant sentTime = Instant.now().minusSeconds(300); // 5 minutes ago
             Instant modifiedTime = sentTime.minusSeconds(60);
 
@@ -413,8 +415,41 @@ class KoboStatusSyncProtectionTest {
 
             service.saveReadingState(List.of(readingState));
 
-            assertEquals(ReadStatus.READING, captor.getValue().getReadStatus(),
-                "Re-reading should update status after sync completed and buffer expired");
+            assertEquals(ReadStatus.READ, captor.getValue().getReadStatus(),
+                "A finished book stays READ; re-reading is marked by hand");
+        }
+
+        // TSUNDOKU: a book marked as re-read keeps that status until it is finished again (hl-67n.89)
+        @Test
+        @DisplayName("Book marked RE_READING, progress 40% -> stays RE_READING; 100% -> READ")
+        void reReadingStaysUntilFinishedAgain() {
+            Instant sentTime = Instant.now().minusSeconds(300);
+            UserBookProgressEntity existingProgress = new UserBookProgressEntity();
+            existingProgress.setUser(testUserEntity);
+            existingProgress.setBook(testBook);
+            existingProgress.setReadStatus(ReadStatus.RE_READING);
+            existingProgress.setReadStatusModifiedTime(sentTime.minusSeconds(60));
+            existingProgress.setKoboStatusSentTime(sentTime);
+
+            KoboReadingState reading = KoboReadingState.builder()
+                    .entitlementId("100")
+                    .currentBookmark(KoboReadingState.CurrentBookmark.builder().progressPercent(40).build())
+                    .build();
+            setupMocksForSave("100", reading);
+            when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
+            ArgumentCaptor<UserBookProgressEntity> captor = ArgumentCaptor.forClass(UserBookProgressEntity.class);
+            when(progressRepository.save(captor.capture())).thenReturn(existingProgress);
+
+            service.saveReadingState(List.of(reading));
+            assertEquals(ReadStatus.RE_READING, captor.getValue().getReadStatus());
+
+            KoboReadingState done = KoboReadingState.builder()
+                    .entitlementId("100")
+                    .currentBookmark(KoboReadingState.CurrentBookmark.builder().progressPercent(100).build())
+                    .build();
+            setupMocksForSave("100", done);
+            service.saveReadingState(List.of(done));
+            assertEquals(ReadStatus.READ, captor.getValue().getReadStatus());
         }
     }
 

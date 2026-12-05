@@ -134,6 +134,7 @@
   border-radius: 0.3281rem;
 
   span {
+    display: block;
     font-size: var(--app-text-sm);
     color: var(--color-text);
     text-align: center;
@@ -441,4 +442,9 @@ div.cover-image {
 
 .selected-count-label {
   font-size: var(--app-text-sm);
+}
+
+.delivered-by {
+  display: block;
+  color: var(--p-text-muted-color);
 }

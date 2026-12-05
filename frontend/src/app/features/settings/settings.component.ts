@@ -18,6 +18,8 @@ import {LibraryMetadataSettingsComponent} from './library-metadata-settings/libr
 import {PageTitleService} from "../../shared/service/page-title.service";
 import {EmailV2Component} from './email-v2/email-v2.component';
 import {TranslocoDirective} from '@jsverse/transloco';
+// TSUNDOKU: Settings → Integrations (hl-67n.44)
+import {IntegrationsSettingsComponent} from '../tsundoku/integrations/integrations-settings.component';
 
 export enum SettingsTab {
   ViewPreferences = 'view',
@@ -33,6 +35,8 @@ export enum SettingsTab {
   OpdsV2 = 'opds',
   Tasks = 'task',
   AuditLogs = 'audit-logs',
+  // TSUNDOKU: tokens for acquisition tools (hl-67n.44)
+  Integrations = 'integrations',
 }
 
 @Component({
@@ -50,6 +54,7 @@ export enum SettingsTab {
     ReaderPreferences,
     MetadataSettingsComponent,
     DeviceSettingsComponent,
+    IntegrationsSettingsComponent,
     FileNamingPatternComponent,
     OpdsSettings,
     LibraryMetadataSettingsComponent,
@@ -148,6 +153,7 @@ export class SettingsComponent implements OnInit {
       case SettingsTab.UserManagement:
       case SettingsTab.AuthenticationSettings:
       case SettingsTab.AuditLogs:
+      case SettingsTab.Integrations:
         return !!permissions?.admin;
       case SettingsTab.EmailSettingsV2:
         return !!(permissions?.admin || permissions?.canEmailBook);

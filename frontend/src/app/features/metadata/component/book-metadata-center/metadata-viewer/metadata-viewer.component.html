@@ -509,7 +509,7 @@
             }
           </div>
 
-          @if (hasDigitalFile(book)) {
+          @if (hasDigitalFile(book) && canSeeFilePath()) {
             <div class="file-path-section">
               <span class="metadata-key">{{ t('filePathLabel') }}</span>
               <i class="pi eye-icon" role="button" tabindex="0" [class]="showFilePath ? 'pi-eye-slash' : 'pi-eye'" (click)="showFilePath = !showFilePath" (keydown.enter)="showFilePath = !showFilePath"></i>

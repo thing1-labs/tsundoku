@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { MessageService } from '@openng/optimus-ui/api';
+import { commandErrorDetail } from '../../core/data/command-errors';
 import { Router } from '@angular/router';
 import { LibraryService } from '../book/service/library.service';
 import { FormsModule } from '@angular/forms';
@@ -247,7 +248,10 @@ export class LibraryCreatorComponent {
     this.dynamicDialogRef.close();
   }
 
+  readonly saving = signal(false); // Tsundoku: a double click sends once (hl-67n.71)
+
   createOrUpdateLibrary(): void {
+    if (this.saving()) return;
     const trimmedLibraryName = this.chosenLibraryName().trim();
     if (trimmedLibraryName && trimmedLibraryName !== this.editModeLibraryName()) {
       const exists = this.libraryService.doesLibraryExistByName(trimmedLibraryName);
@@ -284,6 +288,7 @@ export class LibraryCreatorComponent {
         return;
       }
 
+      this.saving.set(true);
       this.libraryService.updateLibrary(library, libraryId).pipe(
         switchMap(() => this.libraryService.refreshLibrary(libraryId))
       ).subscribe({
@@ -292,11 +297,13 @@ export class LibraryCreatorComponent {
           this.dynamicDialogRef.close();
         },
         error: (e: Error) => {
-          this.messageService.add({ severity: 'error', summary: this.t.translate('libraryCreator.creator.toast.updateFailedSummary'), detail: this.t.translate('libraryCreator.creator.toast.updateFailedDetail') });
+          this.saving.set(false);
+          this.messageService.add({ severity: 'error', summary: this.t.translate('libraryCreator.creator.toast.updateFailedSummary'), detail: commandErrorDetail(e) ?? this.t.translate('libraryCreator.creator.toast.updateFailedDetail') });
           console.error(e);
         }
       });
     } else {
+      this.saving.set(true);
       this.libraryService.scanLibraryPaths(library).pipe(
         switchMap(count => {
           if (count >= 500) {
@@ -324,8 +331,9 @@ export class LibraryCreatorComponent {
           }
         },
         error: (e: Error) => {
+          this.saving.set(false);
           this.libraryImportProgressService.fail();
-          this.messageService.add({ severity: 'error', summary: this.t.translate('libraryCreator.creator.toast.createFailedSummary'), detail: this.t.translate('libraryCreator.creator.toast.createFailedDetail') });
+          this.messageService.add({ severity: 'error', summary: this.t.translate('libraryCreator.creator.toast.createFailedSummary'), detail: commandErrorDetail(e) ?? this.t.translate('libraryCreator.creator.toast.createFailedDetail') });
           console.error(e);
         }
       });

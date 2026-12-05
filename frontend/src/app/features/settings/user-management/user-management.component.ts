@@ -61,11 +61,11 @@ export class UserManagementComponent implements OnInit {
   editingLibraryIds: number[] = [];
   expandedRows: Record<string, boolean> = {};
 
-  isPasswordDialogVisible = false;
+  readonly isPasswordDialogVisible = signal(false); // Tsundoku: it stayed open after success (hl-67n.74)
   selectedUser: User | null = null;
   newPassword = '';
   confirmNewPassword = '';
-  passwordError = '';
+  readonly passwordError = signal('');
   isAdmin = false;
 
   ngOnInit() {
@@ -191,18 +191,18 @@ export class UserManagementComponent implements OnInit {
     this.selectedUser = user;
     this.newPassword = '';
     this.confirmNewPassword = '';
-    this.passwordError = '';
-    this.isPasswordDialogVisible = true;
+    this.passwordError.set('');
+    this.isPasswordDialogVisible.set(true);
   }
 
   submitPasswordChange() {
     if (!this.newPassword || !this.confirmNewPassword) {
-      this.passwordError = this.t.translate('settingsUsers.passwordDialog.bothRequired');
+      this.passwordError.set(this.t.translate('settingsUsers.passwordDialog.bothRequired'));
       return;
     }
 
     if (this.newPassword !== this.confirmNewPassword) {
-      this.passwordError = this.t.translate('settingsUsers.passwordDialog.mismatch');
+      this.passwordError.set(this.t.translate('settingsUsers.passwordDialog.mismatch'));
       return;
     }
 
@@ -216,10 +216,10 @@ export class UserManagementComponent implements OnInit {
               summary: this.t.translate('common.success'),
               detail: this.t.translate('settingsUsers.passwordDialog.success'),
             });
-            this.isPasswordDialogVisible = false;
+            this.isPasswordDialogVisible.set(false);
           },
-          error: (err) => {
-            this.passwordError = err;
+          error: (err: Error) => {
+            this.passwordError.set(err.message);
           }
         });
     }

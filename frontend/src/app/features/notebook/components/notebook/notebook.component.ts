@@ -15,6 +15,7 @@ import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../shared/components/cover/cover.component';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
 import {DatePipe} from '@angular/common';
+import {RouterLink} from '@angular/router';
 
 interface BookGroup {
   bookId: number;
@@ -46,6 +47,7 @@ const EMPTY_PAGE: NotebookPage = {
     Paginator,
     TranslocoDirective,
     CoverComponent,
+    RouterLink,
   ],
   templateUrl: './notebook.component.html',
   styleUrls: ['./notebook.component.scss'],

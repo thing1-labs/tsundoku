@@ -1,5 +1,5 @@
 import {Component, inject, signal} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {SetupService} from './setup.service';
 import {InputText} from '@openng/optimus-ui/inputtext';
@@ -33,16 +33,17 @@ export class SetupComponent {
 
   constructor() {
     this.setupForm = this.fb.group({
-      name: ['', [Validators.required]],
-      username: ['', [Validators.required]],
+      // TSUNDOKU: spaces alone are refused here, as the server does (hl-67n.74)
+      name: ['', [Validators.required, notBlank]],
+      username: ['', [Validators.required, notBlank]],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, Validators.minLength(8), notBlank]],
       confirmPassword: ['', [Validators.required]],
     }, {validators: [passwordMatchValidator('password', 'confirmPassword')]});
   }
 
   onSubmit(): void {
-    if (this.setupForm.invalid) return;
+    if (this.setupForm.invalid || this.loading()) return; // Tsundoku: a double click sends once (hl-67n.71)
 
     this.loading.set(true);
     this.error = null;
@@ -54,11 +55,21 @@ export class SetupComponent {
         this.success = true;
         setTimeout(() => this.router.navigate(['/login']), 1500);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.loading.set(false);
-        this.error =
-          err?.error?.message || this.t.translate('shared.setup.toast.createFailedDefault');
+        // TSUNDOKU: the server names the fields it refused; show them, not only "Validation error" (hl-67n.74)
+        // SAFETY: every field is optional and read with ?., so any shape of error is handled.
+        const body = (err as {error?: {message?: string; details?: unknown} | null} | null)?.error;
+        const details = body?.details;
+        const message: string = body?.message || this.t.translate<string>('shared.setup.toast.createFailedDefault');
+        this.error = Array.isArray(details) && details.length ? `${message}: ${details.join('; ')}` : message;
       },
     });
   }
+}
+
+/** TSUNDOKU: a value of spaces only counts as missing (hl-67n.74). */
+function notBlank(control: AbstractControl): ValidationErrors | null {
+  const v: unknown = control.value;
+  return typeof v === 'string' && v.length > 0 && v.trim().length === 0 ? {blank: true} : null;
 }

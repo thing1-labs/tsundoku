@@ -40,6 +40,9 @@
             <p-checkbox [binary]="true" [ngModel]="hideOwned()" (ngModelChange)="hideOwned.set($event)" inputId="authorHideOwned" />
             <label for="authorHideOwned">{{ t('hideOwned') }}</label>
           </div>
+          @if (page.languages) {
+            <app-language-choice [languages]="page.languages" id="authorLanguageInternational" (changed)="onLanguage($event)" />
+          }
           @if (author.url) {
             <a [href]="author.url" target="_blank" rel="noopener noreferrer" class="external">{{ t('onHardcover') }} <i class="pi pi-external-link"></i></a>
           }

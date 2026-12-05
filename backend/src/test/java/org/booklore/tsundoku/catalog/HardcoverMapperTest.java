@@ -88,6 +88,30 @@ class HardcoverMapperTest {
     }
 
     @Test
+    void readsIsbnsAsinsAndOtherTitlesFromABooksEditions() {
+        // Tsundoku (hl-67n.39)
+        JsonNode b = JSON.readTree("""
+                {"id": 328491, "title": "Harry Potter and the Philosopher's Stone", "contributions": [],
+                 "editions": [
+                   {"isbn_13": "9780590353427", "isbn_10": "059035342X", "asin": null, "title": "Harry Potter and the Sorcerer's Stone"},
+                   {"isbn_13": null, "isbn_10": null, "asin": "B00728DYRO", "title": "Harry Potter and the Philosopher's Stone"},
+                   {"isbn_13": "9780590353427", "isbn_10": null, "asin": "", "title": null}
+                 ]}""");
+        var book = HardcoverMapper.book(b);
+        assertThat(book.isbns()).containsExactly("9780590353427", "059035342X");
+        assertThat(book.asins()).containsExactly("B00728DYRO");
+        assertThat(book.editionTitles()).containsExactly("Harry Potter and the Sorcerer's Stone");
+    }
+
+    @Test
+    void aBookWithoutEditionsHasNoneOfThem() {
+        var book = HardcoverMapper.book(JSON.readTree("{\"id\": 1, \"title\": \"Waybound\", \"contributions\": []}"));
+        assertThat(book.isbns()).isEmpty();
+        assertThat(book.asins()).isEmpty();
+        assertThat(book.editionTitles()).isEmpty();
+    }
+
+    @Test
     void classifiesEditionsByFormat() {
         List<Edition> editions = HardcoverMapper.searchDocuments(fixture("editions").path("data").path("editions"))
                 .stream().map(HardcoverMapper::edition).toList();
@@ -143,5 +167,18 @@ class HardcoverMapperTest {
                   {"position": 2, "details": "2", "book": {"id": 3, "title": "Forever Free"}}]}"""));
         assertThat(d.entries()).extracting(e -> e.book().title()).containsExactly("The Forever War", "Forever Free");
         assertThat(d.entries().getFirst().book().series().getFirst().authorId()).isEqualTo("hardcover:7");
+    }
+
+    @Test
+    void aBooksLanguagesComeFromItsEditionsTwoLetterCodesFirst() {
+        JsonNode b = JSON.readTree("""
+                {"id": 1, "title": "Hyperion", "langs": [
+                  {"language": {"code2": "en", "code3": "eng"}},
+                  {"language": {"code2": "FR", "code3": "fra"}},
+                  {"language": {"code2": null, "code3": "haw"}},
+                  {"language": null},
+                  {"language": {"code2": "en", "code3": "eng"}}]}""");
+        assertThat(HardcoverMapper.book(b).languages()).containsExactly("en", "fr", "haw");
+        assertThat(HardcoverMapper.book(JSON.readTree("{\"id\": 2, \"title\": \"X\"}")).languages()).isEmpty();
     }
 }

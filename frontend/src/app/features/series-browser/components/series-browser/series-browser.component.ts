@@ -77,6 +77,8 @@ export class SeriesBrowserComponent implements OnInit {
   private readonly booksQuery = injectQuery(() => this.bookService.booksQueryOptions());
   readonly isBooksLoading = computed(() => this.booksQuery.isPending());
   private readonly allSeries = computed(() => buildSeriesSummaries(this.booksQuery.data() ?? []));
+  // TSUNDOKU: with no series at all, the empty page says so instead of blaming the search (hl-67n.74)
+  readonly noSeriesAtAll = computed(() => this.booksQuery.data() !== undefined && this.allSeries().length === 0);
   // TSUNDOKU: series sizes for "own 5 of 8" (hl-67n.37)
   readonly seriesSizes = this.seriesSizeService.sizes;
   private readonly loadSizes = effect(() => this.seriesSizeService.load(this.allSeries().map(s => s.seriesName)));

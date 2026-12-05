@@ -10,7 +10,7 @@ import {AuthorCatalogComponent} from './author-catalog.component';
   selector: 'app-discover-author-page',
   imports: [AuthorCatalogComponent],
   template: `<div class="discover-sub-page"><app-author-catalog [catalogId]="catalogId()" [showHeader]="true" /></div>`,
-  styles: [`.discover-sub-page { padding: 1rem; max-width: 1100px; }`],
+  styles: [`:host { overflow-y: auto; } .discover-sub-page { padding: 1rem; max-width: 1100px; }`],
 })
 export class DiscoverAuthorPageComponent {
   private readonly route = inject(ActivatedRoute);

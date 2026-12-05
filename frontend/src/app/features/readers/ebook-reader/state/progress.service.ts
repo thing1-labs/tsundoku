@@ -36,6 +36,7 @@ interface ProgressTime {
 }
 
 export interface RelocateProgressData {
+  reason?: string | null;
   cfi?: string | null;
   pageItem?: ProgressNavigationItem;
   tocItem?: ProgressNavigationItem;
@@ -59,6 +60,7 @@ export class ReaderProgressService {
   private bookFileId?: number;
   private hasStartedSession = false;
 
+  private kept: {cfi: string; percentage: number} | null = null;
   private _currentCfi: string | null = null;
   private _currentChapterName: string | null = null;
   private _currentChapterHref: string | null = null;
@@ -95,7 +97,8 @@ export class ReaderProgressService {
     this.hasStartedSession = false;
   }
 
-  handleRelocateEvent(detail: RelocateProgressData): void {
+  /** Tsundoku: with `hold` the saved place stays where it was (hl-67n.78). */
+  handleRelocateEvent(detail: RelocateProgressData, hold = false): void {
     this._currentProgressData = detail;
 
     const cfi = detail?.cfi ?? null;
@@ -107,7 +110,8 @@ export class ReaderProgressService {
       this.readingSessionService.startSession(this.bookId, this.bookType, cfi, percentage);
     }
 
-    if (cfi && percentage !== null) {
+    if (cfi && percentage !== null && !hold) {
+      this.kept = {cfi, percentage};
       this.bookPatchService.saveEpubProgress(this.bookId, cfi, href ?? '', percentage, this.bookFileId);
       this.readingSessionService.updateProgress(cfi, percentage);
     }
@@ -185,14 +189,13 @@ export class ReaderProgressService {
 
   endSession(): void {
     if (this.readingSessionService.isSessionActive()) {
-      const progress = typeof this._currentProgressData?.fraction === 'number'
-        ? Math.round(this._currentProgressData.fraction * 100 * 100) / 100
-        : undefined;
-      this.readingSessionService.endSession(this._currentCfi || undefined, progress);
+      const progress = this.kept ? Math.round(this.kept.percentage * 100) / 100 : undefined;
+      this.readingSessionService.endSession(this.kept?.cfi, progress);
     }
   }
 
   reset(): void {
+    this.kept = null;
     this._currentCfi = null;
     this._currentChapterName = null;
     this._currentChapterHref = null;

@@ -29,6 +29,15 @@ describe('ExternalDocLinkComponent', () => {
     expect(openSpy).toHaveBeenCalledWith('https://grimmory.org/docs/tools/task-manager', '_blank');
   });
 
+  it('opens the ComicVine key page for comicvineKey (hl-67n.60)', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    component.docType = 'comicvineKey';
+
+    component.openLink();
+
+    expect(openSpy).toHaveBeenCalledWith('https://comicvine.gamespot.com/api/', '_blank');
+  });
+
   it('does nothing when the doc type is unknown at runtime', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     (component as unknown as {docType: string}).docType = 'unknown';

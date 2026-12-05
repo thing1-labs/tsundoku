@@ -59,6 +59,7 @@
     <p-tabpanel value="notes">
       <ng-template #content>
         <app-book-notes-component [bookId]="currentBook.id" />
+        <app-reader-notes [bookId]="currentBook.id" />
       </ng-template>
     </p-tabpanel>
     <p-tabpanel value="sessions">
@@ -168,14 +169,16 @@
           } @else {
             @if (currentFileState.hasMultipleContentFiles) {
               <div class="files-section download-all-section">
-                <p-button
-                  [label]="t('downloadAll', { count: currentFileState.totalContentFiles })"
-                  icon="pi pi-download"
-                  severity="info"
-                  outlined
-                  (onClick)="downloadAll(currentBook)"
-                  [pTooltip]="t('downloadAllTooltip')"
-                  tooltipPosition="top" />
+                @if (fileRights().download) {
+                  <p-button
+                    [label]="t('downloadAll', { count: currentFileState.totalContentFiles })"
+                    icon="pi pi-download"
+                    severity="info"
+                    outlined
+                    (onClick)="downloadAll(currentBook)"
+                    [pTooltip]="t('downloadAllTooltip')"
+                    tooltipPosition="top" />
+                }
               </div>
             }
             @if (currentBook.primaryFile) {
@@ -233,15 +236,17 @@
                           tooltipPosition="top"
                           (onClick)="readBook(currentBook)" />
                       }
-                      <p-button
-                        icon="pi pi-download"
-                        size="small"
-                        text
-                        severity="success"
-                        [pTooltip]="t('downloadTooltip')"
-                        tooltipPosition="top"
-                        (onClick)="download(currentBook)" />
-                      @if (currentFileState.canDetach) {
+                      @if (fileRights().download) {
+                        <p-button
+                          icon="pi pi-download"
+                          size="small"
+                          text
+                          severity="success"
+                          [pTooltip]="t('downloadTooltip')"
+                          tooltipPosition="top"
+                          (onClick)="download(currentBook)" />
+                      }
+                      @if (currentFileState.canDetach && fileRights().manage) {
                         <p-button
                           icon="pi pi-external-link"
                           size="small"
@@ -251,14 +256,16 @@
                           tooltipPosition="top"
                           (onClick)="detachFile(currentBook, currentBook.primaryFile!.id, currentBook.primaryFile!.fileName || 'file')" />
                       }
-                      <p-button
-                        icon="pi pi-trash"
-                        size="small"
-                        text
-                        severity="danger"
-                        [pTooltip]="t('deleteTooltip')"
-                        tooltipPosition="top"
-                        (onClick)="deleteFile(currentBook, currentBook.primaryFile!.id, currentBook.primaryFile!.fileName || 'file', true)" />
+                      @if (fileRights().delete) {
+                        <p-button
+                          icon="pi pi-trash"
+                          size="small"
+                          text
+                          severity="danger"
+                          [pTooltip]="t('deleteTooltip')"
+                          tooltipPosition="top"
+                          (onClick)="deleteFile(currentBook, currentBook.primaryFile!.id, currentBook.primaryFile!.fileName || 'file', true)" />
+                      }
                     </div>
                   </div>
                 </div>
@@ -318,15 +325,17 @@
                             tooltipPosition="top"
                             (onClick)="readBook(currentBook, {bookType: format.bookType})" />
                         }
-                        <p-button
-                          icon="pi pi-download"
-                          size="small"
-                          text
-                          severity="success"
-                          [pTooltip]="t('downloadTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="downloadAdditionalFile(currentBook, format.id)" />
-                        @if (currentFileState.canDetach) {
+                        @if (fileRights().download) {
+                          <p-button
+                            icon="pi pi-download"
+                            size="small"
+                            text
+                            severity="success"
+                            [pTooltip]="t('downloadTooltip')"
+                            tooltipPosition="top"
+                            (onClick)="downloadAdditionalFile(currentBook, format.id)" />
+                        }
+                        @if (currentFileState.canDetach && fileRights().manage) {
                           <p-button
                             icon="pi pi-external-link"
                             size="small"
@@ -336,14 +345,16 @@
                             tooltipPosition="top"
                             (onClick)="detachFile(currentBook, format.id, format.fileName || 'file')" />
                         }
-                        <p-button
-                          icon="pi pi-trash"
-                          size="small"
-                          text
-                          severity="danger"
-                          [pTooltip]="t('deleteTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="deleteFile(currentBook, format.id, format.fileName || 'file', false)" />
+                        @if (fileRights().delete) {
+                          <p-button
+                            icon="pi pi-trash"
+                            size="small"
+                            text
+                            severity="danger"
+                            [pTooltip]="t('deleteTooltip')"
+                            tooltipPosition="top"
+                            (onClick)="deleteFile(currentBook, format.id, format.fileName || 'file', false)" />
+                        }
                       </div>
                     </div>
                   }
@@ -366,15 +377,17 @@
                       }
                       <div class="file-actions">
                         <p-button icon="pi pi-info-circle" size="small" text severity="secondary" [pTooltip]="t('fileDetailsTooltip')" tooltipPosition="top" [ariaLabel]="t('fileDetailsTooltip')" (onClick)="toggleFileDetails(file.id)" />
-                        <p-button
-                          icon="pi pi-download"
-                          size="small"
-                          text
-                          severity="success"
-                          [pTooltip]="t('downloadTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="downloadAdditionalFile(currentBook, file.id)" />
-                        @if (currentFileState.canDetach) {
+                        @if (fileRights().download) {
+                          <p-button
+                            icon="pi pi-download"
+                            size="small"
+                            text
+                            severity="success"
+                            [pTooltip]="t('downloadTooltip')"
+                            tooltipPosition="top"
+                            (onClick)="downloadAdditionalFile(currentBook, file.id)" />
+                        }
+                        @if (currentFileState.canDetach && fileRights().manage) {
                           <p-button
                             icon="pi pi-external-link"
                             size="small"
@@ -384,14 +397,16 @@
                             tooltipPosition="top"
                             (onClick)="detachFile(currentBook, file.id, file.fileName || 'file')" />
                         }
-                        <p-button
-                          icon="pi pi-trash"
-                          size="small"
-                          text
-                          severity="danger"
-                          [pTooltip]="t('deleteTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="deleteSupplementary(currentBook.id, file.id, file.fileName || 'file')" />
+                        @if (fileRights().delete) {
+                          <p-button
+                            icon="pi pi-trash"
+                            size="small"
+                            text
+                            severity="danger"
+                            [pTooltip]="t('deleteTooltip')"
+                            tooltipPosition="top"
+                            (onClick)="deleteSupplementary(currentBook.id, file.id, file.fileName || 'file')" />
+                        }
                       </div>
                     </div>
                   }

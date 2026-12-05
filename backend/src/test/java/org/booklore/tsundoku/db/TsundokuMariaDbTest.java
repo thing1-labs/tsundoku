@@ -1,5 +1,12 @@
 package org.booklore.tsundoku.db;
 
+import java.util.Set;
+import org.booklore.model.enums.MetadataProvider;
+import org.booklore.model.dto.BookMetadata;
+import org.booklore.tsundoku.matching.MatchReviewService;
+import org.booklore.tsundoku.matching.MatchRejections;
+import org.booklore.tsundoku.catalog.CatalogService;
+import org.booklore.tsundoku.catalog.Catalog;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.booklore.BookloreApplication;
@@ -30,6 +37,8 @@ import org.booklore.model.enums.ContentRestrictionMode;
 import org.booklore.model.enums.ContentRestrictionType;
 import org.booklore.tsundoku.discovery.LocalLibrary;
 import org.booklore.tsundoku.editions.EditionDismissalEntity;
+import org.booklore.tsundoku.integration.AcquisitionService;
+import org.booklore.tsundoku.integration.IntegrationDtos;
 import org.booklore.tsundoku.editions.EditionDismissalRepository;
 import org.booklore.tsundoku.editions.EditionMergeService;
 import org.booklore.tsundoku.state.TsundokuState;
@@ -70,6 +79,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 /**
  * The fork against a real MariaDB: upstream's migrations and ours on an empty database, then the
@@ -137,6 +149,8 @@ class TsundokuMariaDbTest {
     private TsundokuState state;
     @Autowired
     private LocalLibrary localLibrary;
+    @Autowired
+    private AcquisitionService acquisition;
     @Autowired
     private EditionMergeService mergeService;
     @Autowired
@@ -454,6 +468,34 @@ class TsundokuMariaDbTest {
         assertThat(ids(localLibrary.booksFor(dtoUser(false, f.library())))).contains(f.plain(), f.horror());
     }
 
+    @Test
+    void theAcquisitionQueueJudgesEachRequesterByTheirOwnLibraries(@TempDir Path folder) {
+        // Jarod, 11-30: a book in Library B that a Library A user cannot see is not theirs, but it
+        // is not a download either: the admin approves a local copy instead (hl-67n.44)
+        long n = Math.abs(UUID.randomUUID().getMostSignificantBits() % 1_000_000_000L);
+        String inB = "hardcover:" + n, inA = "hardcover:" + (n + 1), nowhere = "hardcover:" + (n + 2);
+        inTransaction(() -> {
+            LibraryEntity a = library("queue A", folder.resolve("a"));
+            LibraryEntity b = library("queue B", folder.resolve("b"));
+            book(b, "Only In B", BookFileType.EPUB, "b.epub").getMetadata().setHardcoverBookId(String.valueOf(n));
+            book(a, "Already In A", BookFileType.EPUB, "a.epub").getMetadata().setHardcoverBookId(String.valueOf(n + 1));
+            BookLoreUserEntity alice = user("queue-alice");
+            alice.getLibraries().add(a);
+            for (String id : List.of(inB, inA, nowhere)) {
+                entityManager.persist(WantEntity.builder().userId(alice.getId()).catalogId(id).title("Wanted " + id)
+                        .formats(WantEntity.Formats.EBOOK).status(WantEntity.Status.QUEUED).decidedAt(Instant.now()).build());
+            }
+            entityManager.flush();
+            return null;
+        });
+        localLibrary.invalidate();
+
+        assertThat(acquisition.feed().books()).extracting(IntegrationDtos.QueuedBook::id)
+                .contains(nowhere)
+                .as("in a library Alice can see: done; in one she cannot: a copy, not a download")
+                .doesNotContain(inA, inB);
+    }
+
     private static BookLoreUser withId(BookLoreUser user, long id) {
         user.setId(id);
         return user;
@@ -525,6 +567,61 @@ class TsundokuMariaDbTest {
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // ---- Review Matches (hl-67n.22) ------------------------------------------------------------
+
+    @Test
+    void reviewMatchesListsSuspectUnmatchedAndRejectedBooks(@TempDir Path folder) {
+        record Fixture(long right, long wrong, long gone, long none, long locked) {
+        }
+        Fixture f = inTransaction(() -> {
+            LibraryEntity library = library("review", folder);
+            BookEntity right = book(library, "Mort", BookFileType.EPUB, "mort.epub");
+            right.getMetadata().setHardcoverBookId("101");
+            BookEntity wrong = book(library, "Guards! Guards!", BookFileType.EPUB, "guards.epub");
+            wrong.getMetadata().setHardcoverBookId("102");
+            BookEntity gone = book(library, "Eric", BookFileType.EPUB, "eric.epub");
+            gone.getMetadata().setHardcoverBookId("103");
+            BookEntity none = book(library, "Sourcery", BookFileType.EPUB, "sourcery.epub");
+            BookEntity locked = book(library, "Pyramids", BookFileType.EPUB, "pyramids.epub");
+            locked.getMetadata().setHardcoverBookId("104");
+            locked.getMetadata().setHardcoverBookIdLocked(true);
+            entityManager.flush();
+            return new Fixture(right.getId(), wrong.getId(), gone.getId(), none.getId(), locked.getId());
+        });
+        CatalogService catalog = mock(CatalogService.class);
+        when(catalog.booksByHardcoverIds(any())).thenReturn(List.of(
+                hardcoverBook(101, "Mort"), hardcoverBook(102, "Small Gods"), hardcoverBook(104, "Something Else")));
+        when(catalog.status()).thenReturn(new CatalogService.Status("hardcover", true, null, null));
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        MatchReviewService review = new MatchReviewService(jdbc, tx, catalog, state);
+        MatchRejections rejections = new MatchRejections(jdbc, tx);
+        Set<Long> ours = Set.of(f.right(), f.wrong(), f.gone(), f.none(), f.locked());
+
+        review.checkSuspects();
+        org.booklore.model.dto.Book sourcery = org.booklore.model.dto.Book.builder().id(f.none()).build();
+        rejections.rejected(sourcery, BookMetadata.builder().provider(MetadataProvider.GoodReads)
+                .title("Study Guide: Sourcery").build(), "a book about it (summary, guide...)");
+        MatchReviewService.Review r = review.review();
+
+        assertThat(r.suspects()).filteredOn(row -> ours.contains(row.bookId()))
+                .extracting(MatchReviewService.Row::bookId, MatchReviewService.Row::theirTitle)
+                .containsExactlyInAnyOrder(tuple(f.wrong(), "Small Gods"), tuple(f.gone(), null));
+        assertThat(r.unmatched()).extracting(MatchReviewService.Row::bookId)
+                .filteredOn(ours::contains).containsExactly(f.none());
+        assertThat(r.rejected()).filteredOn(row -> ours.contains(row.bookId()))
+                .extracting(MatchReviewService.Row::bookId, MatchReviewService.Row::provider, MatchReviewService.Row::theirTitle)
+                .containsExactly(tuple(f.none(), "GoodReads", "Study Guide: Sourcery"));
+        assertThat(r.suspectsCheckedAt()).isNotNull();
+
+        rejections.accepted(sourcery, BookMetadata.builder().provider(MetadataProvider.GoodReads).title("Sourcery").build());
+        assertThat(review.review().rejected()).noneMatch(row -> row.bookId() == f.none());
+    }
+
+    private static Catalog.Book hardcoverBook(long id, String title) {
+        return new Catalog.Book("hardcover:" + id, title, null, null, null, null, null, null, List.of(), List.of(),
+                false, null, null, List.of(), null, List.of(), List.of(), List.of());
     }
 
     private <T> T inTransaction(Supplier<T> work) {

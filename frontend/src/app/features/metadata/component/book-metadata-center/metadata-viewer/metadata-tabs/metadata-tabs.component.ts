@@ -24,6 +24,8 @@ import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {AudiobookService} from '../../../../../readers/audiobook-player/audiobook.service';
 import {AudiobookInfo} from '../../../../../readers/audiobook-player/audiobook.model';
 import {finalize} from 'rxjs/operators';
+import {ReaderNotesComponent} from '../../../../../tsundoku/notes/reader-notes.component';
+import {UserService} from '../../../../../settings/user-management/user.service';
 
 export interface DownloadEvent {
   book: Book;
@@ -90,7 +92,8 @@ const ROW_SIZE = 24;
     UpperCasePipe,
     TranslocoDirective,
     CoverComponent,
-    FileDetailsComponent
+    FileDetailsComponent,
+    ReaderNotesComponent
   ],
   templateUrl: './metadata-tabs.component.html',
   styleUrl: './metadata-tabs.component.scss'
@@ -104,6 +107,17 @@ export class MetadataTabsComponent {
   private readonly audiobookService = inject(AudiobookService);
   private readonly t = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly userService = inject(UserService);
+
+  // Tsundoku: only what the server lets this user do (hl-67n.72)
+  protected readonly fileRights = computed(() => {
+    const p = this.userService.currentUser()?.permissions;
+    return {
+      download: !!(p?.admin || p?.canDownload),
+      delete: !!(p?.admin || p?.canDeleteBook),
+      manage: !!(p?.admin || p?.canManageLibrary),
+    };
+  });
   readonly book = input.required<Book>();
 
   readonly audiobookInfo = linkedSignal<number, AudiobookInfo | null>({

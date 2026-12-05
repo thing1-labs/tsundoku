@@ -1,6 +1,7 @@
 <div
   class="reader"
   [class.immersive]="immersiveMode()"
+  [class.bars-beside-text]="barsBesideText()"
   [style.background-color]="readerState().theme.bg ?? ''">
 
   @for (color of [readerState().theme.bg]; track color) {
@@ -46,6 +47,23 @@
     [sectionFractions]="sectionFractions()"
     (progressChange)="onProgressChange($event)"
     (hoverChange)="onFooterHovered($event)" />
+
+  @if (place.back(); as back) {
+    <div class="place-back" [class.above-bar]="forceNavbarVisible()">
+      <button type="button" (click)="goBack()">
+        <app-reader-icon name="chevron-left" [size]="16" />
+        {{ 'readerEbook.reader.backTo' | transloco: {percent: (back.fraction * 100).toFixed(0)} }}
+      </button>
+      <button type="button" (click)="stayHere()" [title]="'readerEbook.reader.stayHere' | transloco" [attr.aria-label]="'readerEbook.reader.stayHere' | transloco">
+        <app-reader-icon name="close" [size]="14" />
+      </button>
+    </div>
+  }
+
+  @if (storyEnd.shown()) {
+    <app-finished-card class="finished" [class.above-bar]="forceNavbarVisible()" [rating]="book()?.personalRating"
+                       (rated)="rateBook($event)" (closed)="storyEnd.dismiss()" />
+  }
 
   <app-reader-sidebar />
   <app-reader-left-sidebar />

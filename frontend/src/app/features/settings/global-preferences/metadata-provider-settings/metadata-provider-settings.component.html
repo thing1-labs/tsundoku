@@ -96,7 +96,15 @@
                   @case ('Comicvine') {
                     <div class="setting-options">
                       <div class="config-field">
-                        <span class="config-label">{{ t('apiToken') }}</span>
+                        <!-- TSUNDOKU (hl-67n.60): link to where the key is made -->
+                        <div class="config-label-row">
+                          <span class="config-label">{{ t('apiToken') }}</span>
+                          <app-external-doc-link docType="comicvineKey" [tooltip]="t('comicvineKeyLink')" />
+                        </div>
+                        <p class="config-description">
+                          {{ t('comicvineKeyDesc') }}
+                          <a href="https://comicvine.gamespot.com/api/" target="_blank" rel="noopener noreferrer">comicvine.gamespot.com/api</a>
+                        </p>
                         <input
                           type="text"
                           pInputText

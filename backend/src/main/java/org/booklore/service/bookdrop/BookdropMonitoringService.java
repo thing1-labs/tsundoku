@@ -1,6 +1,7 @@
 package org.booklore.service.bookdrop;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.booklore.config.AppProperties;
 import org.booklore.model.enums.BookFileExtension;
 import org.booklore.repository.BookdropFileRepository;
@@ -288,7 +289,9 @@ public class BookdropMonitoringService implements SmartLifecycle {
         scanExistingBookdropFiles();
     }
 
+    @RequiredArgsConstructor
     private static class BookdropFileVisitor implements FileVisitor<Path> {
+        private final Path bookdrop;
         @Getter
         private final Set<Path> visitedFiles = new HashSet<>();
 
@@ -296,6 +299,10 @@ public class BookdropMonitoringService implements SmartLifecycle {
         @NotNull
         public FileVisitResult preVisitDirectory(Path path, @NotNull BasicFileAttributes basicFileAttributes) {
             if (!Files.isReadable(path)) {
+                return FileVisitResult.SKIP_SUBTREE;
+            }
+            // TSUNDOKU: a hidden folder is one still being copied (hl-67n.62.2)
+            if (!path.equals(bookdrop) && FileUtils.shouldIgnore(path)) {
                 return FileVisitResult.SKIP_SUBTREE;
             }
 
@@ -346,7 +353,7 @@ public class BookdropMonitoringService implements SmartLifecycle {
         // Given that individual folders may have permissions issues, we can't use the `Files.walk` helper.
         // Instead, we can use a file visitor that ignores exceptions and tracks files.
         log.info("New directory detected, scanning recursively: {}", path);
-        var visitor = new BookdropFileVisitor();
+        var visitor = new BookdropFileVisitor(bookdrop);
 
         if (Files.isDirectory(path)) {
             try {
@@ -359,7 +366,8 @@ public class BookdropMonitoringService implements SmartLifecycle {
             visitor.visitFile(path);
         }
 
-        return List.copyOf(visitor.getVisitedFiles());
+        // TSUNDOKU: an audiobook of several files is one item (hl-67n.62.2)
+        return org.booklore.tsundoku.bookdrop.AudiobookFolder.collapse(List.copyOf(visitor.getVisitedFiles()), bookdrop);
     }
 
     private void scanExistingBookdropFiles() {

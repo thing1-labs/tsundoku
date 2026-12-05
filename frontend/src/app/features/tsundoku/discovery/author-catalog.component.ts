@@ -9,13 +9,14 @@ import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 
 import {UserService} from '../../settings/user-management/user.service';
 import {injectBookActionFeedback} from '../../book/service/book-action-feedback';
-import {AuthorPage, BookView, CatalogAuthor, DiscoveryProblem} from './discovery.models';
+import {AuthorPage, BookView, CatalogAuthor, DiscoveryProblem, LanguageParams} from './discovery.models';
 import {DiscoveryService, discoveryProblem} from './discovery.service';
 import {CatalogBookCardComponent} from './catalog-book-card.component';
 import {ProviderNoticeComponent} from './provider-notice.component';
 import {CatalogCoverCardComponent} from './catalog-cover-card.component';
 import {isOwnedItem, LibraryBookRef, MergedItem, placeOwned} from './series-merge';
 import {LatestRequest} from './latest-request';
+import {LanguageChoice, LanguageChoiceComponent} from './language-choice.component';
 
 /**
  * Every book by an author, owned or not, grouped by series (Tsundoku F2). Give it a library
@@ -29,7 +30,7 @@ import {LatestRequest} from './latest-request';
 @Component({
   selector: 'app-author-catalog',
   imports: [RouterLink, FormsModule, NgTemplateOutlet, TranslocoDirective, Button, Checkbox, ProgressSpinner,
-    CatalogBookCardComponent, CatalogCoverCardComponent, ProviderNoticeComponent],
+    CatalogBookCardComponent, CatalogCoverCardComponent, ProviderNoticeComponent, LanguageChoiceComponent],
   templateUrl: './author-catalog.component.html',
   styleUrls: ['./author-catalog.component.scss'],
 })
@@ -57,6 +58,8 @@ export class AuthorCatalogComponent {
   readonly showCollections = signal(false);
   readonly showRarelyRead = signal(false);
   readonly candidates = signal<CatalogAuthor[] | null>(null);
+  /** The language picked on this page; until then the user's saved choice applies (hl-67n.25). */
+  private readonly lang = signal<LanguageParams | undefined>(undefined);
 
   readonly canManage = computed(() => {
     const p = this.userService.currentUser()?.permissions;
@@ -103,7 +106,8 @@ export class AuthorCatalogComponent {
 
   async load(local: number | null, catalog: string | null): Promise<void> {
     const current = this.latest.begin();
-    const request = local != null ? this.discovery.libraryAuthor(local) : catalog ? this.discovery.author(catalog) : null;
+    const lang = this.lang();
+    const request = local != null ? this.discovery.libraryAuthor(local, lang) : catalog ? this.discovery.author(catalog, lang) : null;
     if (!request) return;
     this.loading.set(true);
     this.problem.set(null);
@@ -125,6 +129,11 @@ export class AuthorCatalogComponent {
     } finally {
       if (current()) this.loading.set(false);
     }
+  }
+
+  onLanguage(choice: LanguageChoice): void {
+    this.lang.set(choice);
+    void this.load(this.localAuthorId(), this.catalogId());
   }
 
   // Candidates and a chosen link belong to the author they were asked for; drop them if the

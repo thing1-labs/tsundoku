@@ -19,6 +19,29 @@ public final class MatchRefresh {
     private MatchRefresh() {
     }
 
+    /**
+     * Told what each plausibility check decided, for the Review Matches page (hl-67n.22). A static
+     * hook because the checks are called from upstream code that has no Spring bean at hand;
+     * {@link MatchRejections} registers itself here.
+     */
+    public interface Outcome {
+        void accepted(Book book, BookMetadata fetched);
+
+        void rejected(Book book, BookMetadata fetched, String reason);
+    }
+
+    private static volatile Outcome outcome;
+
+    static void reportTo(Outcome o) {
+        outcome = o;
+    }
+
+    static void stopReportingTo(Outcome o) {
+        if (outcome == o) {
+            outcome = null;
+        }
+    }
+
     /** The same options with another replace mode (and no review step, covers included); unchanged when {@code mode} is null. */
     public static MetadataRefreshOptions withReplaceMode(MetadataRefreshOptions options, MetadataReplaceMode mode) {
         if (mode == null || options == null) {
@@ -45,7 +68,11 @@ public final class MatchRefresh {
     public static boolean isPlausible(Book book, BookMetadata fetched) {
         BookMetadata ours = book == null ? null : book.getMetadata();
         String ourTitle = ours != null && ours.getTitle() != null ? ours.getTitle() : (book == null ? null : book.getTitle());
-        if (fetched == null || isPinned(ours, fetched)) {
+        if (fetched == null) {
+            return true;
+        }
+        if (isPinned(ours, fetched)) {
+            report(book, fetched, null);
             return true;
         }
         String reason = null;
@@ -58,12 +85,30 @@ public final class MatchRefresh {
         } else if (book != null && book.getFileIdentity() != null) {
             reason = book.getFileIdentity().conflictWith(fetched); // the record may already hold a wrong match (hl-67n.45)
         }
+        report(book, fetched, reason);
         if (reason == null) {
             return true;
         }
         log.warn("Metadata fetch: ignoring {} result '{}' for book {} '{}': {}",
                 fetched.getProvider(), fetched.getTitle(), book == null ? null : book.getId(), ourTitle, reason);
         return false;
+    }
+
+    private static void report(Book book, BookMetadata fetched, String reason) {
+        Outcome o = outcome;
+        if (o == null || book == null || book.getId() == null) {
+            return;
+        }
+        try {
+            if (reason == null) {
+                o.accepted(book, fetched);
+            } else {
+                o.rejected(book, fetched, reason);
+            }
+        } catch (RuntimeException e) {
+            // Bookkeeping for a review page must never break a fetch.
+            log.warn("Match review: could not record the outcome for book {}: {}", book.getId(), e.getClass().getSimpleName());
+        }
     }
 
     /**

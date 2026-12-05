@@ -88,15 +88,73 @@ public class LocalLibrary {
      */
     public OwnershipIndex indexForCurrentUser() {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
+        return indexFor(user == null ? null : user.getId(), visibleLibraries(user));
+    }
+
+    /**
+     * What one user may see, for callers that are not that user: the acquisition queue judges each
+     * requester by their own libraries and restrictions (hl-67n.44), so a book in a library the
+     * requester cannot see does not count as theirs.
+     */
+    public record UserScope(long userId, boolean admin, Set<Long> libraries) {
+        Optional<Set<Long>> visible() {
+            return admin ? Optional.empty() : Optional.of(libraries);
+        }
+    }
+
+    /** The scope of each of these users; users that do not exist are left out. */
+    public Map<Long, UserScope> scopesOf(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> ids = new HashSet<>(userIds);
+        return readOnlyTx.execute(status -> {
+            Map<Long, Boolean> admin = new HashMap<>();
+            for (Object[] r : em.createQuery("SELECT u.id, p.permissionAdmin FROM BookLoreUserEntity u LEFT JOIN u.permissions p"
+                    + " WHERE u.id IN :ids", Object[].class).setParameter("ids", ids).getResultList()) {
+                admin.put((Long) r[0], Boolean.TRUE.equals(r[1]));
+            }
+            Map<Long, Set<Long>> libraries = new HashMap<>();
+            for (Object[] r : em.createQuery("SELECT u.id, l.id FROM BookLoreUserEntity u JOIN u.libraries l WHERE u.id IN :ids",
+                    Object[].class).setParameter("ids", ids).getResultList()) {
+                libraries.computeIfAbsent((Long) r[0], k -> new HashSet<>()).add((Long) r[1]);
+            }
+            Map<Long, UserScope> out = new HashMap<>();
+            admin.forEach((id, isAdmin) -> out.put(id, new UserScope(id, isAdmin, libraries.getOrDefault(id, Set.of()))));
+            return out;
+        });
+    }
+
+    public OwnershipIndex indexFor(UserScope scope) {
+        return indexFor(scope.userId(), scope.visible());
+    }
+
+    private OwnershipIndex indexFor(Long userId, Optional<Set<Long>> libraries) {
         Instant now = clock.instant();
-        Restrictions restrictions = restrictionsFor(user, now);
-        String key = scopeKey(visibleLibraries(user)) + restrictions.key();
+        Restrictions restrictions = restrictionsFor(userId, libraries, now);
+        String key = scopeKey(libraries) + restrictions.key();
         Built hit = indexes.get(key);
         if (hit != null && hit.at().plus(INDEX_TTL).isAfter(now)) {
             return hit.index();
         }
         // Two requests missing at once both build; harmless, and simpler than a lock.
-        OwnershipIndex built = readOnlyTx.execute(status -> new OwnershipIndex(booksFor(user, restrictions.list())));
+        OwnershipIndex built = readOnlyTx.execute(status -> new OwnershipIndex(booksIn(libraries, restrictions.list()), true));
+        indexes.put(key, new Built(built, now));
+        return built;
+    }
+
+    /**
+     * Every library, no restrictions: for callers that are not a user, such as an acquisition tool
+     * asking which queued books are already here (hl-67n.44). Shares the admins' cached index.
+     */
+    public OwnershipIndex indexForAllLibraries() {
+        Instant now = clock.instant();
+        String key = scopeKey(Optional.empty());
+        Built hit = indexes.get(key);
+        if (hit != null && hit.at().plus(INDEX_TTL).isAfter(now)) {
+            return hit.index();
+        }
+        OwnershipIndex built = readOnlyTx.execute(status -> new OwnershipIndex(booksIn(Optional.empty(), List.of()), true));
         indexes.put(key, new Built(built, now));
         return built;
     }
@@ -117,17 +175,17 @@ public class LocalLibrary {
     }
 
     /** Upstream exempts admins from content restrictions; so does this. */
-    private Restrictions restrictionsFor(BookLoreUser user, Instant now) {
-        if (user == null || user.getId() == null || visibleLibraries(user).isEmpty()) {
+    private Restrictions restrictionsFor(Long userId, Optional<Set<Long>> libraries, Instant now) {
+        if (userId == null || libraries.isEmpty()) {
             return new Restrictions(List.of(), "", now);
         }
-        Restrictions hit = restrictionsByUser.get(user.getId());
+        Restrictions hit = restrictionsByUser.get(userId);
         if (hit != null && hit.at().plus(INDEX_TTL).isAfter(now)) {
             return hit;
         }
-        List<UserContentRestrictionEntity> list = readOnlyTx.execute(status -> restrictionRepository.findByUserId(user.getId()));
+        List<UserContentRestrictionEntity> list = readOnlyTx.execute(status -> restrictionRepository.findByUserId(userId));
         Restrictions fresh = new Restrictions(list, restrictionKey(list), now);
-        restrictionsByUser.put(user.getId(), fresh);
+        restrictionsByUser.put(userId, fresh);
         return fresh;
     }
 
@@ -152,7 +210,10 @@ public class LocalLibrary {
     }
 
     private List<LocalBook> booksFor(BookLoreUser user, List<UserContentRestrictionEntity> restrictions) {
-        Optional<Set<Long>> libraries = visibleLibraries(user);
+        return booksIn(visibleLibraries(user), restrictions);
+    }
+
+    private List<LocalBook> booksIn(Optional<Set<Long>> libraries, List<UserContentRestrictionEntity> restrictions) {
         if (libraries.isPresent() && libraries.get().isEmpty()) {
             return List.of();
         }
@@ -160,7 +221,7 @@ public class LocalLibrary {
         String scope = libraries.isPresent() ? " AND b.library.id IN :libs" : "";
         String alive = " AND (b.deleted IS NULL OR b.deleted = false)";
 
-        var rows = em.createQuery("SELECT b.id, m.title, m.seriesName, m.seriesNumber, m.isbn13, m.isbn10, m.hardcoverBookId"
+        var rows = em.createQuery("SELECT b.id, m.title, m.seriesName, m.seriesNumber, m.isbn13, m.isbn10, m.hardcoverBookId, m.asin"
                 + " FROM BookEntity b JOIN b.metadata m WHERE 1 = 1" + scope + alive, Object[].class);
         var authors = em.createQuery("SELECT b.id, a.name FROM BookEntity b JOIN b.metadata m JOIN m.authors a WHERE 1 = 1"
                 + scope + alive, Object[].class);
@@ -191,7 +252,7 @@ public class LocalLibrary {
             if (r[4] != null) isbns.add((String) r[4]);
             if (r[5] != null) isbns.add((String) r[5]);
             out.add(new LocalBook(id, (String) r[1], authorsByBook.getOrDefault(id, List.of()), (String) r[2], (Float) r[3],
-                    isbns, (String) r[6], formatsByBook.getOrDefault(id, Set.of())));
+                    isbns, (String) r[6], formatsByBook.getOrDefault(id, Set.of()), (String) r[7]));
         }
         return out;
     }

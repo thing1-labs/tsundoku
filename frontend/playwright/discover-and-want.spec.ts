@@ -34,4 +34,21 @@ test.describe('discover and want (Tsundoku)', () => {
     await page.goto('/wanted');
     await expect(page.getByText('The Jennifer Morgue')).toBeVisible();
   });
+
+  for (const path of ['/discover', '/discover/author/hardcover:43', '/wanted']) {
+    test(`${path} scrolls when its content is taller than the window`, async ({page}) => {
+      await seedAuthenticatedSession(page);
+      await installDiscoverAndWantRoutes(page, createDiscoverAndWantScenario());
+      await page.setViewportSize({width: 1200, height: 120});
+
+      await page.goto(path);
+      const host = page.locator('main.layout-main > router-outlet + *');
+      await expect(host).toBeVisible();
+
+      await expect.poll(() => host.evaluate(el => {
+        el.scrollTop = 1000;
+        return el.scrollTop;
+      })).toBeGreaterThan(0);
+    });
+  }
 });

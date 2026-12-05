@@ -46,6 +46,10 @@
           <span>
             {{ t('savingMessage') }}
           </span>
+          @let progress = importProgress();
+          @if (progress && progress.total > 1) {
+            <span class="saving-progress">{{ t('importProgress', {done: progress.done, total: progress.total}) }}</span>
+          }
           </div>
         </div>
       }
@@ -181,6 +185,9 @@
                 (click)="file.showDetails = !file.showDetails"
                 (keydown.enter)="file.showDetails = !file.showDetails">
                 {{ file.file.fileName }}
+                @if (deliveredBy()[file.file.fileName]; as tool) {
+                  <small class="delivered-by">{{ t('deliveredBy', {tool}) }}</small>
+                }
               </div>
 
               <div class="file-library">

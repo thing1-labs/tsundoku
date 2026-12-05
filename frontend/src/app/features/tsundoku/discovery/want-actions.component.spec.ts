@@ -104,6 +104,16 @@ describe('WantActionsComponent', () => {
     expect(host.querySelector('p-button[icon="pi pi-plus"]')).not.toBeNull();
   });
 
+  it('offers Get to an admin for a wanted audiobook when only the ebook is owned', () => {
+    const owned = {bookIds: [7], formats: ['EBOOK']};
+    const audiobook: MyWant = {id: 5, status: 'WANTED', formats: 'AUDIOBOOK', note: null};
+    expect(splitButtonIcons(render(view({owned, want: audiobook}), true))).toEqual(['pi pi-download']);
+    TestBed.resetTestingModule();
+
+    const ebook: MyWant = {...audiobook, formats: 'EBOOK'};
+    expect(splitButtonIcons(render(view({owned, want: ebook}), true))).toEqual([]);
+  });
+
   it('sends a Want with the chosen format and reports the new state', async () => {
     discovery.want.mockResolvedValue({id: 9, status: 'WANTED', formats: 'AUDIOBOOK', note: null});
     const fixture = render(view(), false);
@@ -114,5 +124,17 @@ describe('WantActionsComponent', () => {
 
     expect(discovery.want).toHaveBeenCalledWith('hardcover:1', 'AUDIOBOOK');
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({want: {id: 9, status: 'WANTED', formats: 'AUDIOBOOK', note: null}}));
+  });
+
+  it('lets a request for one format become one for both', () => {
+    const ask = (want: MyWant, owned: BookView['owned'] = null) => {
+      const can = render(view({want, owned}), false).componentInstance.canAskBoth();
+      TestBed.resetTestingModule();
+      return can;
+    };
+    expect(ask({id: 5, status: 'WANTED', formats: 'EBOOK', note: null})).toBe(true);
+    expect(ask({id: 5, status: 'QUEUED', formats: 'AUDIOBOOK', note: null})).toBe(true);
+    expect(ask({id: 5, status: 'WANTED', formats: 'BOTH', note: null})).toBe(false);
+    expect(ask({id: 5, status: 'WANTED', formats: 'AUDIOBOOK', note: null}, {bookIds: [7], formats: ['EBOOK']})).toBe(false);
   });
 });

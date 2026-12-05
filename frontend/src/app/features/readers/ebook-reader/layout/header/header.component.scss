@@ -14,12 +14,15 @@
   border-bottom: 1px solid rgb(0 0 0 / 13%);
   box-shadow: 0 2px 8px 0 rgb(0 0 0 / 13%);
   opacity: 0;
+  visibility: hidden; // Tsundoku: nor by keyboard (hl-67n.81)
   pointer-events: none;
   transform: translateY(-100%);
-  transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+  transition: opacity 0.25s ease-out, transform 0.25s ease-out, visibility 0s linear 250ms;
 
   &.is-visible {
     opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
     pointer-events: auto;
     transform: translateY(0);
   }

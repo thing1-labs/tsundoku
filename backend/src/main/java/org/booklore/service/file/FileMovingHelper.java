@@ -41,7 +41,11 @@ public class FileMovingHelper {
     }
 
     public Path generateNewFilePath(String libraryRootPath, BookMetadata metadata, String pattern, String fileName) {
-        String relativePath = PathPatternResolver.resolvePattern(metadata, pattern, FilenameUtils.getName(fileName));
+        return generateNewFilePath(libraryRootPath, metadata, pattern, fileName, false);
+    }
+
+    public Path generateNewFilePath(String libraryRootPath, BookMetadata metadata, String pattern, String fileName, boolean folderBased) {
+        String relativePath = PathPatternResolver.resolvePattern(metadata, pattern, FilenameUtils.getName(fileName), folderBased);
         return Paths.get(libraryRootPath, relativePath);
     }
 }

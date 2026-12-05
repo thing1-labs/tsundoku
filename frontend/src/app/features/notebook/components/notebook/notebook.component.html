@@ -145,7 +145,7 @@
                 [title]="group.bookTitle"
                 size="sm" />
               <div class="book-info">
-                <span class="book-title">{{ group.bookTitle }}</span>
+                <a class="book-title" [routerLink]="['/book', group.bookId]" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">{{ group.bookTitle }}</a>
                 <span class="book-entry-count">
                   {{ group.entries.length }} {{ group.entries.length === 1 ? t('notebook.annotation') : t('notebook.annotations') }}
                 </span>

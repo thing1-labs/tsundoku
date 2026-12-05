@@ -1,0 +1,15 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.wants.settings'">
+  @if (settings(); as s) {
+    <div class="request-settings">
+      <div class="setting">
+        <div>
+          <span class="name">{{ t('lateJoiners') }}</span>
+          <span class="meta">{{ t('lateJoinersHelp') }}</span>
+        </div>
+        <p-toggleswitch [ngModel]="s.approveLateJoiners" (ngModelChange)="change({approveLateJoiners: $event})"
+                        [ariaLabel]="t('lateJoiners')" />
+      </div>
+      <!-- the copy method between libraries (ebookCopy, audiobookCopy) gets its place here with the copy itself (hl-67n.44) -->
+    </div>
+  }
+</ng-container>

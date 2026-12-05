@@ -35,7 +35,7 @@ class CatalogServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CatalogService(hardcover, cache);
+        service = new CatalogService(hardcover, mock(ComicVineCatalogClient.class), cache);
     }
 
     /** The cache answers by running the loader, as on a miss. */
@@ -108,7 +108,7 @@ class CatalogServiceTest {
         assertThat(service.author("hardcover:5")).isPresent();
         assertThat(service.authorProfile("hardcover:5")).get().extracting(c -> c.value().id()).isEqualTo("hardcover:5");
 
-        verify(cache).get(eq("hc:author:5"), eq(CatalogService.AUTHOR_TTL), eq(AuthorDetail.class), any());
+        verify(cache).get(eq("hc:author:v2:5"), eq(CatalogService.AUTHOR_TTL), eq(AuthorDetail.class), any());
         verify(cache).get(eq("hc:author-profile:5"), eq(CatalogService.AUTHOR_TTL), eq(Author.class), any());
     }
 

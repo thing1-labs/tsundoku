@@ -47,7 +47,7 @@ public enum ApiError {
     FORBIDDEN(HttpStatus.FORBIDDEN, "%s"),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "%s"),
     PASSWORD_INCORRECT(HttpStatus.UNAUTHORIZED, "Incorrect current password"),
-    PASSWORD_TOO_SHORT(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters long"),
+    PASSWORD_TOO_SHORT(HttpStatus.BAD_REQUEST, "Password must have 8 to 72 characters and not be only spaces"),
     PASSWORD_SAME_AS_CURRENT(HttpStatus.BAD_REQUEST, "New password cannot be the same as the current password"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid credentials"),
     REMOTE_AUTH_DISABLED(HttpStatus.NON_AUTHORITATIVE_INFORMATION, "Remote login is disabled"),

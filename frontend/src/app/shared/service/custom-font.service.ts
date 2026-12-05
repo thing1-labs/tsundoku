@@ -4,6 +4,7 @@ import {lastValueFrom, Observable, tap} from 'rxjs';
 import {CustomFont} from '../model/custom-font.model';
 import {API_CONFIG} from '../../core/config/api-config';
 import {AuthService} from './auth.service';
+import {UserService} from '../../features/settings/user-management/user.service';
 import {injectQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
 import {mitigateWebkitUploadBug} from '../util/mitigate-webkit-upload-bug';
 import {filter, map} from 'rxjs/operators';
@@ -14,6 +15,7 @@ const CUSTOM_FONTS_QUERY_KEY = ['customFonts'] as const;
 export class CustomFontService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
   private readonly queryClient = inject(QueryClient);
   private readonly apiUrl = `${API_CONFIG.BASE_URL}/api/v1/custom-fonts`;
   private loadAllFontsRunId = 0;
@@ -44,8 +46,14 @@ export class CustomFontService {
   private getFontsQueryOptions() {
     return queryOptions({
       queryKey: CUSTOM_FONTS_QUERY_KEY,
-      queryFn: () => lastValueFrom(this.http.get<CustomFont[]>(this.apiUrl))
+      queryFn: async () => await this.mayUseFonts() ? lastValueFrom(this.http.get<CustomFont[]>(this.apiUrl)) : []
     });
+  }
+
+  /** Tsundoku: only users who may manage fonts can list them; others get none instead of a 403 (hl-67n.83). */
+  private async mayUseFonts(): Promise<boolean> {
+    const user = this.userService.currentUser() ?? await lastValueFrom(this.userService.getMyself());
+    return user.permissions.admin || user.permissions.canManageFonts;
   }
 
   ensureFonts(): Promise<CustomFont[]> {

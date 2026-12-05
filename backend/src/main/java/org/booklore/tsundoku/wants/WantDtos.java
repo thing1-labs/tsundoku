@@ -1,6 +1,7 @@
 package org.booklore.tsundoku.wants;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -54,6 +55,15 @@ public final class WantDtos {
     }
 
     public record WantRequest(@NotBlank @Size(max = 64) String catalogId, WantEntity.Formats formats) {
+    }
+
+    /** The books of a series to want: the ones the reader saw as missing, so hidden duplicates are not asked for. */
+    public record SeriesWantRequest(@NotBlank @Size(max = 64) String seriesId,
+                                    @NotEmpty @Size(max = 300) Set<@NotBlank @Size(max = 64) String> catalogIds,
+                                    WantEntity.Formats formats) {
+    }
+
+    public record ApproveRequest(@NotEmpty @Size(max = 300) Set<@NotBlank @Size(max = 64) String> catalogIds) {
     }
 
     public record DeclineRequest(@NotBlank @Size(max = 64) String catalogId, @Size(max = 500) String note) {

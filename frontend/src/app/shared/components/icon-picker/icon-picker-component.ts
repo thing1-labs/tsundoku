@@ -134,12 +134,13 @@ export class IconPickerComponent implements OnInit {
 
   filteredIcons(): string[] {
     if (!this.searchText) return this.icons;
-    return this.icons.filter(icon => icon.toLowerCase().includes(this.searchText.toLowerCase()));
+    const q = iconQuery(this.searchText);
+    return this.icons.filter(icon => icon.toLowerCase().includes(q));
   }
 
   readonly filteredSvgIcons = computed(
     () => this.svgIcons().filter(
-      icon => icon.toLowerCase().includes(this.svgSearchText().toLowerCase())
+      icon => icon.toLowerCase().includes(iconQuery(this.svgSearchText()))
     )
   );
 
@@ -441,4 +442,9 @@ export class IconPickerComponent implements OnInit {
       this.draggedSvgIcon = null;
     }
   }
+}
+
+/** TSUNDOKU: "book open" finds the icon labelled so, whose name is "book-open" (hl-67n.74). */
+export function iconQuery(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, '-');
 }

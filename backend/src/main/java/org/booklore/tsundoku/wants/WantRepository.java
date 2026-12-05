@@ -17,4 +17,8 @@ public interface WantRepository extends JpaRepository<WantEntity, Long> {
     List<WantEntity> findByCatalogIdIn(Collection<String> catalogIds);
 
     List<WantEntity> findAllByOrderByCreatedAtDesc();
+
+    List<WantEntity> findByStatus(WantEntity.Status status);
+
+    List<WantEntity> findByCatalogIdAndStatus(String catalogId, WantEntity.Status status);
 }

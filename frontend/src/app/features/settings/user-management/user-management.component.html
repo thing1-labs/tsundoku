@@ -452,10 +452,10 @@
           [toggleMask]="true"
           fluid />
       </div>
-      @if (passwordError) {
+      @if (passwordError()) {
         <div class="error-message">
           <i class="pi pi-exclamation-triangle"></i>
-          <span>{{ passwordError }}</span>
+          <span>{{ passwordError() }}</span>
         </div>
       }
     </div>
@@ -465,7 +465,7 @@
           [label]="'common.cancel' | transloco"
           severity="secondary"
           outlined="true"
-          (onClick)="isPasswordDialogVisible = false" />
+          (onClick)="isPasswordDialogVisible.set(false)" />
         <p-button
           [label]="t('passwordDialog.changeBtn')"
           severity="success"

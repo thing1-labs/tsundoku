@@ -10,7 +10,7 @@ import {SeriesCatalogComponent} from './series-catalog.component';
   selector: 'app-discover-series-page',
   imports: [SeriesCatalogComponent],
   template: `<div class="discover-sub-page"><app-series-catalog [catalogId]="catalogId()" [showHeader]="true" /></div>`,
-  styles: [`.discover-sub-page { padding: 1rem; max-width: 1100px; }`],
+  styles: [`:host { overflow-y: auto; } .discover-sub-page { padding: 1rem; max-width: 1100px; }`],
 })
 export class DiscoverSeriesPageComponent {
   private readonly route = inject(ActivatedRoute);

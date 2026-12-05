@@ -51,10 +51,11 @@ public class WantService {
     private final UserRepository users;
     private final HardcoverSyncSettingsService hardcoverSyncSettings;
     private final TransactionTemplate tx;
+    private final RequestSettings requestSettings;
 
     public WantService(WantRepository wants, CatalogService catalog, AuthenticationService authenticationService,
                        LocalLibrary localLibrary, UserRepository users, HardcoverSyncSettingsService hardcoverSyncSettings,
-                       TransactionTemplate tx) {
+                       TransactionTemplate tx, RequestSettings requestSettings) {
         this.wants = wants;
         this.catalog = catalog;
         this.authenticationService = authenticationService;
@@ -62,6 +63,7 @@ public class WantService {
         this.users = users;
         this.hardcoverSyncSettings = hardcoverSyncSettings;
         this.tx = tx;
+        this.requestSettings = requestSettings;
     }
 
     /** The current user's want per catalogue id, plus (admins) how many others want each book. */
@@ -134,8 +136,59 @@ public class WantService {
         }));
     }
 
+    /**
+     * Wants the given books of a series (hl-67n.54). Only books of that series, and only where there is something to
+     * ask: a book owned in this format, already wanted or queued, or declined is left as it is. Returns the new wants.
+     */
+    // Not @Transactional, for the same reason as want().
+    public List<WantView> wantSeries(String seriesId, Set<String> catalogIds, Formats formats) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        Formats asked = formats == null ? Formats.ANY : formats;
+        List<Catalog.Book> books = catalog.series(seriesId)
+                .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Series not found in the catalogue"))
+                .value().entries().stream().map(Catalog.SeriesEntry::book)
+                .filter(b -> catalogIds.contains(b.id())).toList();
+        Map<String, OwnershipIndex.Owned> owned = localLibrary.indexForCurrentUser().match(books);
+        return onceMoreIfDuplicate(() -> tx.execute(status -> {
+            List<WantView> out = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            for (Catalog.Book b : books) {
+                WantEntity existing = wants.findByUserIdAndCatalogId(user.getId(), b.id()).orElse(null);
+                if (!seen.add(b.id()) || answers(owned.get(b.id()), asked)
+                        || (existing != null && existing.getStatus() != Status.LISTED)) {
+                    continue;
+                }
+                WantEntity w = existing == null ? fromBook(user.getId(), b) : existing;
+                w.setFormats(asked);
+                w.setStatus(Status.WANTED);
+                approveIfAlreadyApproved(w, b.id());
+                out.add(view(wants.save(w), owned.get(b.id())));
+            }
+            return out;
+        }));
+    }
+
+    /** Whether what the library has is what was asked for: an ebook does not answer a request for the audiobook. */
+    private static boolean answers(OwnershipIndex.Owned owned, Formats asked) {
+        if (owned == null) {
+            return false;
+        }
+        return switch (asked) {
+            case ANY -> true;
+            case BOTH -> owned.formats().containsAll(Set.of("EBOOK", "AUDIOBOOK"));
+            default -> owned.formats().contains(asked.name());
+        };
+    }
+
     private WantView saveWant(WantEntity w, String catalogId, Formats formats) {
-        w.setFormats(formats == null ? Formats.ANY : formats);
+        Formats asked = formats == null ? Formats.ANY : formats;
+        if (w.getStatus() == Status.QUEUED && !covers(w.getFormats(), asked) && !isAdmin(authenticationService.getAuthenticatedUser())) {
+            // the approval was for another format: the new one has to be approved too
+            w.setStatus(Status.WANTED);
+            w.setDecidedAt(null);
+            w.setDecidedBy(null);
+        }
+        w.setFormats(asked);
         if (w.getStatus() == Status.LISTED) {
             w.setStatus(Status.WANTED); // Want on a list-only entry makes it a request
         } else if (w.getStatus() == Status.DECLINED) {
@@ -145,8 +198,37 @@ public class WantService {
             w.setDecidedBy(null);
             w.setNote(null);
         }
+        if (w.getStatus() == Status.WANTED) {
+            approveIfAlreadyApproved(w, catalogId);
+        }
         w = wants.save(w);
         return view(w, owned(List.of(w)).get(catalogId));
+    }
+
+    /**
+     * A late joiner: the book is already approved for someone else. If the admins allow it (on by default), the
+     * new request is approved too, but only when that approval already covers the format asked for. Otherwise the
+     * tool would fetch something no admin agreed to (an audiobook when only the ebook was approved).
+     */
+    private void approveIfAlreadyApproved(WantEntity w, String catalogId) {
+        if (!requestSettings.approveLateJoiners()) {
+            return;
+        }
+        wants.findByCatalogIdAndStatus(catalogId, Status.QUEUED).stream()
+                .filter(q -> !q.getUserId().equals(w.getUserId()))
+                .filter(q -> covers(q.getFormats(), w.getFormats()))
+                .findFirst()
+                .ifPresent(q -> {
+                    w.setStatus(Status.QUEUED);
+                    w.setDecidedBy(q.getDecidedBy());
+                    w.setDecidedAt(Instant.now());
+                    w.setNote(null);
+                });
+    }
+
+    /** Whether an approval for {@code approved} already gets someone who asked for {@code asked} their book. */
+    static boolean covers(Formats approved, Formats asked) {
+        return asked == Formats.ANY || approved == Formats.BOTH || approved == asked;
     }
 
     @Transactional
@@ -185,6 +267,27 @@ public class WantService {
             }
         }
         return view(mine, owned(List.of(mine)).get(catalogId));
+    }
+
+    /**
+     * Admins: approve the open requests for several books (hl-67n.57). Unlike Get this adds nothing to the admin's
+     * own list, and every requester keeps the format they asked for. Returns how many books had an open request.
+     */
+    @Transactional
+    public int approve(Set<String> catalogIds) {
+        BookLoreUser admin = requireAdmin();
+        Instant now = Instant.now();
+        Set<String> approved = new HashSet<>();
+        for (WantEntity w : wants.findByCatalogIdIn(catalogIds)) {
+            if (w.getStatus() == Status.WANTED) {
+                w.setStatus(Status.QUEUED);
+                w.setDecidedBy(admin.getId());
+                w.setDecidedAt(now);
+                w.setNote(null);
+                approved.add(w.getCatalogId());
+            }
+        }
+        return approved.size();
     }
 
     /** Admins: decline the open requests for a book, with an optional note the requesters see. */

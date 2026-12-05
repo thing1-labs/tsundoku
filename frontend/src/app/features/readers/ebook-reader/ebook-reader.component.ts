@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, HostListener, inject, OnInit, signal, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, effect, HostListener, inject, OnInit, signal, ViewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {forkJoin, from, Observable, of, throwError} from 'rxjs';
 import {catchError, map, switchMap, tap} from 'rxjs/operators';
@@ -18,7 +18,7 @@ import {ReaderNoteService} from './features/notes/note.service';
 import {BookService} from '../../book/service/book.service';
 import {BookFileService} from '../../book/service/book-file.service';
 import {ActivatedRoute} from '@angular/router';
-import {AdditionalFile, Book, BookType} from '../../book/model/book.model';
+import {AdditionalFile, Book, BookType, ReadStatus} from '../../book/model/book.model';
 import {ReaderHeaderComponent} from './layout/header/header.component';
 import {ReaderSidebarComponent} from './layout/sidebar/sidebar.component';
 import {ReaderLeftSidebarComponent} from './layout/panel/panel.component';
@@ -36,6 +36,10 @@ import {RelocateProgressData} from './state/progress.service';
 import {WakeLockService} from '../../../shared/service/wake-lock.service';
 import {ViewEvent} from './core/view-manager.service';
 import {PageTitleService} from '../../../shared/service/page-title.service';
+import {ReaderIconComponent} from './shared/icon.component';
+import {PlaceKeeper} from '../../tsundoku/reader/place-keeper';
+import {StoryEndWatcher} from '../../tsundoku/reader/story-end';
+import {FinishedCardComponent} from '../../tsundoku/reader/finished-card.component';
 import {isTouchScreen, setupReaderEdges} from '../shared/reader-edges.util';
 
 interface PendingInitialChapterRestore {
@@ -58,6 +62,8 @@ interface PendingInitialChapterRestore {
     TextSelectionPopupComponent,
     ReaderNoteDialogComponent,
     EbookShortcutsHelpComponent,
+    ReaderIconComponent,
+    FinishedCardComponent,
     TranslocoPipe
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -130,6 +136,12 @@ export class EbookReaderComponent implements OnInit {
   readonly isFullscreen = signal(false);
   readonly showShortcutsHelp = signal(false);
   readonly immersiveMode = signal(false);
+  // Tsundoku: bars opened to stay push scrolled text aside instead of covering it (hl-67n.80)
+  readonly barsBesideText = computed(() => this.headerVisible() && this.forceNavbarVisible()
+    && !this.immersiveMode() && this.readerState().flow === 'scrolled');
+  protected readonly place = new PlaceKeeper(); // Tsundoku (hl-67n.78)
+  // Tsundoku: the story's end marks the book Read and offers a rating (hl-67n.84, hl-67n.86)
+  protected readonly storyEnd = new StoryEndWatcher(() => this.markFinished());
   private immersiveAutoHideTimer?: ReturnType<typeof setTimeout>;
   protected readonly progressData = signal<RelocateProgressData | null>(null);
 
@@ -320,6 +332,8 @@ export class EbookReaderComponent implements OnInit {
             break;
           case 'relocate':
             this.requestAutoFullscreen();
+            this.place.located(event.detail.reason, event.detail.cfi);
+            this.storyEnd.located(event.detail.reason, event.detail.range, event.detail.fraction);
             if (this.handlePendingInitialChapterRestore(event.detail)) {
               break;
             }
@@ -334,6 +348,11 @@ export class EbookReaderComponent implements OnInit {
               this.updateSectionFractions();
             }, 500);
             break;
+          case 'jump': {
+            const cfi = this.progressService.currentCfi;
+            this.place.jumped(cfi ? {cfi, fraction: this.progressService.currentProgressData?.fraction ?? 0} : null);
+            break;
+          }
           case 'middle-single-tap':
             this.requestAutoFullscreen();
             if (this.immersiveMode()) {
@@ -387,6 +406,10 @@ export class EbookReaderComponent implements OnInit {
               this.showQuickSettings.set(false);
             } else if (this.showMetadata()) {
               this.showMetadata.set(false);
+            } else if (this.sidebarService.isOpen()) {
+              this.sidebarService.close();
+            } else if (this.leftSidebarService.isOpen()) {
+              this.leftSidebarService.close();
             } else if (this.isFullscreen()) {
               this.exitFullscreen();
             }
@@ -487,8 +510,31 @@ export class EbookReaderComponent implements OnInit {
     return true;
   }
 
+  private markFinished(): void {
+    const book = this.book();
+    if (!book || book.readStatus === ReadStatus.READ) {
+      return;
+    }
+    this.bookService.updateBookReadStatus(this.bookId, ReadStatus.READ).subscribe({
+      next: () => this.book.set({...book, readStatus: ReadStatus.READ}),
+      error: (err: unknown) => console.error('Failed to mark the book as read:', err),
+    });
+  }
+
+  protected rateBook(rating: number): void {
+    const book = this.book();
+    this.bookService.updatePersonalRating(this.bookId, rating).subscribe({
+      next: () => {
+        if (book) {
+          this.book.set({...book, personalRating: rating});
+        }
+      },
+      error: (err: unknown) => console.error('Failed to save the rating:', err),
+    });
+  }
+
   private handleRelocateProgress(detail: RelocateProgressData): void {
-    this.progressService.handleRelocateEvent(detail);
+    this.progressService.handleRelocateEvent(detail, this.place.holding);
     this.progressData.set(this.progressService.currentProgressData);
     this.updateBookmarkIndicator();
   }
@@ -572,6 +618,20 @@ export class EbookReaderComponent implements OnInit {
         catchError(() => of(undefined))
       )
       .subscribe();
+  }
+
+  goBack(): void {
+    const cfi = this.place.take();
+    if (!cfi) return;
+    this.viewManager.goTo(cfi)
+      .pipe(takeUntilDestroyed(this.destroyRef), catchError(() => of(undefined)))
+      .subscribe();
+  }
+
+  stayHere(): void {
+    this.place.stay();
+    const here = this.progressService.currentProgressData;
+    if (here) this.handleRelocateProgress(here);
   }
 
   private toggleHeaderNavbarPinned(): void {

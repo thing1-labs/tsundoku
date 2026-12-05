@@ -6,7 +6,7 @@ import {Book} from "../../features/book/model/book.model";
 export class PageTitleService {
     protected titleService = inject(Title)
 
-    private readonly appName = 'Grimmory'
+    private readonly appName = 'Tsundoku'
 
     setBookPageTitle(book: Book) {
         const title = [

@@ -530,6 +530,12 @@ public class KoboReadingStateService {
         double koboProgressPercent = userProgress.getKoboProgressPercent();
 
         ReadStatus derivedStatus = deriveStatusFromProgress(koboProgressPercent);
+        // TSUNDOKU: a finished book stays Read when the reader looks back into it, as in our own
+        // readers (hl-67n.79); re-reading is marked by hand. Jarod chose one rule everywhere (hl-67n.89).
+        ReadStatus current = userProgress.getReadStatus();
+        if (derivedStatus != ReadStatus.READ && (current == ReadStatus.READ || current == ReadStatus.RE_READING)) {
+            return;
+        }
         userProgress.setReadStatus(derivedStatus);
 
         if (derivedStatus == ReadStatus.READ && userProgress.getDateFinished() == null) {

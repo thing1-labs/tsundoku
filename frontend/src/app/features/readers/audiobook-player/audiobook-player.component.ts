@@ -33,7 +33,11 @@ import {BookMark, BookMarkService, CreateBookMarkRequest} from '../../../shared/
 import {AudiobookSessionService} from '../../../shared/service/audiobook-session.service';
 import {PageTitleService} from '../../../shared/service/page-title.service';
 import {AuthService} from '../../../shared/service/auth.service';
+import {LocalStorageService} from '../../../shared/service/local-storage.service';
 import {API_CONFIG} from '../../../core/config/api-config';
+
+// Tsundoku: the listening speed is remembered in this browser (hl-67n.83)
+const PLAYBACK_RATE_KEY = 'tsundoku.audiobook.playbackRate';
 
 @Component({
   selector: 'app-audiobook-player',
@@ -65,6 +69,7 @@ export class AudiobookPlayerComponent implements OnInit, OnDestroy {
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly storage = inject(LocalStorageService);
   @ViewChild('audioElement') audioElement!: ElementRef<HTMLAudioElement>;
 
   private loadRequestId = 0;
@@ -83,7 +88,7 @@ export class AudiobookPlayerComponent implements OnInit, OnDestroy {
   volume = 1;
   previousVolume = 1;
   isMuted = false;
-  playbackRate = 1;
+  playbackRate = this.restoredPlaybackRate();
   buffered = 0;
 
   private savedPosition = 0;
@@ -626,10 +631,16 @@ export class AudiobookPlayerComponent implements OnInit, OnDestroy {
     }
   }
 
+  private restoredPlaybackRate(): number {
+    const saved = this.storage.get<number>(PLAYBACK_RATE_KEY);
+    return typeof saved === 'number' && saved >= 0.5 && saved <= 2 ? saved : 1;
+  }
+
   setPlaybackRate(rate: number): void {
     if (rate === undefined || rate === null) return;
     const audio = this.audioElement?.nativeElement;
     this.playbackRate = rate;
+    this.storage.set(PLAYBACK_RATE_KEY, rate);
     if (audio) {
       audio.playbackRate = rate;
     }

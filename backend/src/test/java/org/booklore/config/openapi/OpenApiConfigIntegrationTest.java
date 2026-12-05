@@ -22,7 +22,7 @@ class OpenApiConfigIntegrationTest {
                     assertThat(context.getBeansOfType(OpenAPI.class)).hasSize(1);
 
                     OpenAPI openAPI = context.getBean(OpenAPI.class);
-                    assertThat(openAPI.getInfo().getTitle()).isEqualTo("Grimmory API");
+                    assertThat(openAPI.getInfo().getTitle()).isEqualTo("Tsundoku API");
                     assertThat(openAPI.getInfo().getDescription())
                             .startsWith("> [!warning]\n> This documentation is auto-generated and public, but the API is unstable")
                             .contains("https://github.com/grimmory-tools/grimmory")

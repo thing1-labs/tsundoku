@@ -506,7 +506,7 @@
           [label]="t('createDialog.createUser')"
           icon="pi pi-check"
           severity="success"
-          [disabled]="userForm.invalid"
+          [disabled]="userForm.invalid || saving()"
           type="submit"
         />
       </div>

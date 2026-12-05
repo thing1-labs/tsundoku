@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {InputText} from '@openng/optimus-ui/inputtext';
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -94,7 +94,10 @@ export class CreateUserDialogComponent implements OnInit {
     });
   }
 
+  readonly saving = signal(false); // Tsundoku: a double click sends once (hl-67n.71)
+
   createUser() {
+    if (this.saving()) return;
     if (this.userForm.invalid) {
       this.messageService.add({
         severity: 'warn',
@@ -112,6 +115,7 @@ export class CreateUserDialogComponent implements OnInit {
       selectedLibraries: formValue.selectedLibraries.map((lib: Library) => lib.id)
     };
 
+    this.saving.set(true);
     this.userService.createUser(userData).subscribe({
       next: () => {
         this.messageService.add({
@@ -122,6 +126,7 @@ export class CreateUserDialogComponent implements OnInit {
         this.ref.close(true);
       },
       error: (err) => {
+        this.saving.set(false);
         this.messageService.add({
           severity: 'error',
           summary: this.t.translate('common.error'),

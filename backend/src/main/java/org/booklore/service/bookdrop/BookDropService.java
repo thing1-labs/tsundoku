@@ -21,7 +21,6 @@ import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookdropFileEntity;
 import org.booklore.model.entity.LibraryEntity;
 import org.booklore.model.entity.LibraryPathEntity;
-import org.booklore.model.enums.BookFileExtension;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.MetadataReplaceMode;
 import org.booklore.model.websocket.Topic;
@@ -35,6 +34,7 @@ import org.booklore.service.fileprocessor.BookFileProcessor;
 import org.booklore.service.fileprocessor.BookFileProcessorRegistry;
 import org.booklore.service.metadata.MetadataRefreshService;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.tsundoku.bookdrop.AudiobookFolder;
 import org.booklore.util.FileUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.FileSystemResource;
@@ -42,7 +42,11 @@ import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.File;
@@ -79,6 +83,8 @@ public class BookDropService {
     private final FileMovingHelper fileMovingHelper;
     private final MonitoringRegistrationService monitoringRegistrationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final org.booklore.tsundoku.integration.DeliveryService tsundokuDeliveries;
+    private final TransactionTemplate transactionTemplate;
 
     private static final int CHUNK_SIZE = 100;
 
@@ -106,6 +112,8 @@ public class BookDropService {
         }
     }
 
+    /** Tsundoku: no transaction around the whole batch; each file gets its own (hl-67n.87). */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public BookdropFinalizeResult finalizeImport(BookdropFinalizeRequest request) {
         try {
             bookdropMonitoringService.pauseMonitoring();
@@ -238,18 +246,8 @@ public class BookDropService {
 
                 log.info("Processing chunk {}/{} ({} files): IDs={}", (i / CHUNK_SIZE + 1), (int) Math.ceil((double) ids.size() / CHUNK_SIZE), chunk.size(), chunk);
 
-                List<BookdropFileEntity> chunkFiles = bookdropFileRepository.findAllById(chunk);
-                Map<Long, BookdropFileEntity> fileMap = chunkFiles.stream().collect(Collectors.toMap(BookdropFileEntity::getId, Function.identity()));
-
                 for (Long id : chunk) {
-                    BookdropFileEntity file = fileMap.get(id);
-                    if (file == null) {
-                        log.warn("File ID {} missing in DB during finalizeImport chunk processing", id);
-                        failedCount.incrementAndGet();
-                        totalFilesProcessed.incrementAndGet();
-                        continue;
-                    }
-                    processFile(file, metadataById.get(id), defaultLibraryId, defaultPathId, results, failedCount);
+                    processFileInOwnTransaction(id, metadataById.get(id), defaultLibraryId, defaultPathId, results, failedCount);
                     totalFilesProcessed.incrementAndGet();
                 }
             }
@@ -264,7 +262,20 @@ public class BookDropService {
                                                Long defaultLibraryId,
                                                Long defaultPathId) {
         Set<Long> affectedLibraries = new HashSet<>();
+        transactionTemplate.execute(status -> {
+            collectLibraries(ids, metadataById, defaultLibraryId, defaultPathId, affectedLibraries);
+            return null;
+        });
 
+        log.info("Collected {} unique libraries for monitoring unregistration: {}", affectedLibraries.size(), affectedLibraries);
+        return affectedLibraries;
+    }
+
+    private void collectLibraries(List<Long> ids,
+                                  Map<Long, BookdropFinalizeRequest.BookdropFinalizeFile> metadataById,
+                                  Long defaultLibraryId,
+                                  Long defaultPathId,
+                                  Set<Long> affectedLibraries) {
         List<BookdropFileEntity> files = bookdropFileRepository.findAllById(ids);
 
         for (BookdropFileEntity fileEntity : files) {
@@ -275,9 +286,6 @@ public class BookDropService {
                 log.warn("Failed to determine library for file {}: {}", fileEntity.getId(), e.getMessage());
             }
         }
-
-        log.info("Collected {} unique libraries for monitoring unregistration: {}", affectedLibraries.size(), affectedLibraries);
-        return affectedLibraries;
     }
 
     private void unregisterAffectedLibraries(Set<Long> libraryIds) {
@@ -317,29 +325,57 @@ public class BookDropService {
                 results.getTotalFiles());
     }
 
-    private void processFile(BookdropFileEntity fileEntity,
-                             BookdropFinalizeRequest.BookdropFinalizeFile fileReq,
-                             Long defaultLibraryId,
-                             Long defaultPathId,
-                             BookdropFinalizeResult results,
-                             AtomicInteger failedCount) {
+    /**
+     * Tsundoku (hl-67n.87): one transaction per file. Each import shows up as soon as it is done, a
+     * failed commit undoes only its own file, and the file leaves BookDrop only after its commit.
+     */
+    private void processFileInOwnTransaction(Long id,
+                                             BookdropFinalizeRequest.BookdropFinalizeFile fileReq,
+                                             Long defaultLibraryId,
+                                             Long defaultPathId,
+                                             BookdropFinalizeResult results,
+                                             AtomicInteger failedCount) {
+        BookdropFileResult result;
+        try {
+            result = transactionTemplate.execute(status -> bookdropFileRepository.findById(id)
+                    .map(file -> processFile(file, fileReq, defaultLibraryId, defaultPathId))
+                    .orElse(null));
+        } catch (RuntimeException e) {
+            String msg = String.format("Error finalizing file [id=%s]: %s", id, e.getMessage());
+            log.error(msg, e);
+            notificationService.sendMessage(Topic.LOG, msg);
+            result = failureResult("BookDrop file " + id, "Import failed and was undone: " + e.getMessage());
+        }
+        if (result == null) {
+            log.warn("File ID {} missing in DB during finalizeImport", id);
+            failedCount.incrementAndGet();
+            return;
+        }
+        results.getResults().add(result);
+        if (!result.isSuccess()) {
+            failedCount.incrementAndGet();
+        }
+    }
+
+    private BookdropFileResult processFile(BookdropFileEntity fileEntity,
+                                           BookdropFinalizeRequest.BookdropFinalizeFile fileReq,
+                                           Long defaultLibraryId,
+                                           Long defaultPathId) {
         try {
             FileProcessingContext context = prepareFileProcessingContext(fileEntity, fileReq, defaultLibraryId, defaultPathId);
             BookdropFileResult result = moveFile(context.libraryId, context.pathId, context.metadata, fileEntity);
 
-            results.getResults().add(result);
             if (!result.isSuccess()) {
                 log.warn("Finalization failed (non-exception) for file id={}, name={}, message={}", fileEntity.getId(), fileEntity.getFileName(), result.getMessage());
-                failedCount.incrementAndGet();
             } else {
                 log.info("Successfully finalized file id={}, name={}", fileEntity.getId(), fileEntity.getFileName());
             }
-
+            return result;
         } catch (Exception e) {
-            failedCount.incrementAndGet();
             String msg = String.format("Error finalizing file [id=%s, name=%s]: %s", fileEntity.getId(), fileEntity.getFileName(), e.getMessage());
             log.error(msg, e);
             notificationService.sendMessage(Topic.LOG, msg);
+            return failureResult(fileEntity.getFileName(), e.getMessage());
         }
     }
 
@@ -371,6 +407,7 @@ public class BookDropService {
             log.debug("Processing fileId={}, fileName={} with default metadata, libraryId={}, pathId={}", fileEntity.getId(), fileEntity.getFileName(), libraryId, pathId);
         }
 
+        tsundokuDeliveries.addKnownId(fileEntity.getFileName(), metadata); // Tsundoku hl-67n.61
         return new FileProcessingContext(libraryId, pathId, metadata);
     }
 
@@ -383,8 +420,18 @@ public class BookDropService {
                 .findFirst()
                 .orElseThrow(() -> ApiError.INVALID_LIBRARY_PATH.createException(libraryId));
 
-        BookFileType fileType = BookFileExtension.fromFileName(bookdropFile.getFileName())
-                .map(BookFileExtension::getType)
+        Path source = Path.of(bookdropFile.getFilePath());
+        if (!Files.exists(source)) {
+            bookdropFileRepository.deleteById(bookdropFile.getId());
+            log.warn("Source file [id={}] not found at '{}'. Deleting entry from DB.", bookdropFile.getId(), source);
+            bookdropNotificationService.sendBookdropFileSummaryNotification();
+            return failureResult(bookdropFile.getFileName(), "Source file does not exist in bookdrop folder");
+        }
+        boolean folder = Files.isDirectory(source); // Tsundoku: an audiobook of several files (hl-67n.62.2)
+        if (folder && !AudiobookFolder.is(source)) {
+            return failureResult(bookdropFile.getFileName(), "The folder is no longer one audiobook: it was changed after it arrived");
+        }
+        BookFileType fileType = AudiobookFolder.typeOf(source)
                 .orElseThrow(() -> ApiError.INVALID_FILE_FORMAT.createException("Unsupported file extension"));
 
         if (!isFormatAllowed(library, fileType)) {
@@ -393,18 +440,12 @@ public class BookDropService {
         }
 
         String filePattern = fileMovingHelper.getFileNamingPattern(library);
-        Path source = Path.of(bookdropFile.getFilePath());
-        Path target = fileMovingHelper.generateNewFilePath(path.getPath(), metadata, filePattern, bookdropFile.getFilePath());
+        Path target = folder
+                ? fileMovingHelper.generateNewFilePath(path.getPath(), metadata, filePattern, bookdropFile.getFilePath(), true)
+                : fileMovingHelper.generateNewFilePath(path.getPath(), metadata, filePattern, bookdropFile.getFilePath());
         File targetFile = target.toFile();
 
         log.debug("Preparing to move file id={}, name={}, source={}, target={}, library={}, path={}", bookdropFile.getId(), bookdropFile.getFileName(), source, target, library.getName(), path.getPath());
-
-        if (!Files.exists(source)) {
-            bookdropFileRepository.deleteById(bookdropFile.getId());
-            log.warn("Source file [id={}] not found at '{}'. Deleting entry from DB.", bookdropFile.getId(), source);
-            bookdropNotificationService.sendBookdropFileSummaryNotification();
-            return failureResult(targetFile.getName(), "Source file does not exist in bookdrop folder");
-        }
 
         if (targetFile.exists()) {
             log.warn("Target file already exists: id={}, name={}, target={}", bookdropFile.getId(), bookdropFile.getFileName(), target);
@@ -424,6 +465,9 @@ public class BookDropService {
             // with 0 bytes.
             //
             // Instead, we are using `Files.copy` directly
+            if (Files.isDirectory(source)) {
+                return importFolder(bookdropFile, source, target, library, path, metadata);
+            }
             Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
 
             log.info("Copied file id={}, name={} from '{}' to '{}'", bookdropFile.getId(), bookdropFile.getFileName(), source, target);
@@ -437,12 +481,8 @@ public class BookDropService {
             }
 
             if (result.isSuccess()) {
-                try {
-                    Files.delete(source);
-                    log.info("Successfully deleted source file '{}' after successful import for file id={}", source, bookdropFile.getId());
-                } catch (IOException e) {
-                    log.warn("Failed to delete source file '{}' after successful import for file id={}: {}", source, bookdropFile.getId(), e.getMessage());
-                }
+                afterTransaction(() -> deleteSource(source, bookdropFile.getId()),
+                        () -> cleanupTargetFile(target, bookdropFile.getId(), "rolled back"));
             } else {
                 cleanupTargetFile(target, bookdropFile.getId(), "logical failure");
             }
@@ -456,15 +496,69 @@ public class BookDropService {
         }
     }
 
+    /** Tsundoku: the folder is copied, imported, and only then removed from BookDrop (hl-67n.62.2). */
+    private BookdropFileResult importFolder(BookdropFileEntity bookdropFile, Path source, Path target, LibraryEntity library,
+                                            LibraryPathEntity path, BookMetadata metadata) {
+        try {
+            AudiobookFolder.copy(source, target);
+        } catch (IOException e) {
+            log.error("Failed to copy folder id={} from '{}' to '{}'", bookdropFile.getId(), source, target, e);
+            return failureResult(bookdropFile.getFileName(), "Failed to copy folder: " + e.getMessage());
+        }
+        try {
+            BookdropFileResult result = processMovedFile(bookdropFile, target.toFile(), library, path, metadata);
+            afterTransaction(() -> deleteFolder(source), () -> deleteFolder(target));
+            return result;
+        } catch (Exception e) {
+            log.error("Failed to import folder id={}", bookdropFile.getId(), e);
+            deleteFolder(target);
+            return failureResult(bookdropFile.getFileName(), "Processing failed: " + e.getMessage());
+        }
+    }
+
+    private static void deleteSource(Path source, Long id) {
+        try {
+            Files.delete(source);
+            log.info("Successfully deleted source file '{}' after successful import for file id={}", source, id);
+        } catch (IOException e) {
+            log.warn("Failed to delete source file '{}' after successful import for file id={}: {}", source, id, e.getMessage());
+        }
+    }
+
+    /** Tsundoku: files change only once the database has kept the import, or undone it (hl-67n.87). */
+    private static void afterTransaction(Runnable committed, Runnable rolledBack) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            committed.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) {
+                    committed.run();
+                } else {
+                    rolledBack.run();
+                }
+            }
+        });
+    }
+
+    private void deleteFolder(Path folder) {
+        try {
+            AudiobookFolder.delete(folder);
+        } catch (IOException e) {
+            log.warn("Failed to remove folder '{}': {}", folder, e.getMessage());
+        }
+    }
+
     private BookdropFileResult processMovedFile(BookdropFileEntity bookdropFile,
                                                 File targetFile,
                                                 LibraryEntity library,
                                                 LibraryPathEntity path,
                                                 BookMetadata metadata) {
         FileProcessResult fileProcessResult = processFileInLibrary(targetFile.getName(), library, path, targetFile,
-                BookFileExtension.fromFileName(bookdropFile.getFileName())
-                        .orElseThrow(() -> ApiError.INVALID_FILE_FORMAT.createException("Unsupported file extension"))
-                        .getType());
+                AudiobookFolder.typeOf(targetFile.toPath())
+                        .orElseThrow(() -> ApiError.INVALID_FILE_FORMAT.createException("Unsupported file extension")));
 
         // Post-processing runs in the same transaction as processFile (which uses
         // PROPAGATION_REQUIRED and joins this TX).  The book entity is flushed but
@@ -504,7 +598,8 @@ public class BookDropService {
 
     private void cleanupBookdropData(BookdropFileEntity bookdropFile) {
         bookdropFileRepository.deleteById(bookdropFile.getId());
-        bookdropNotificationService.sendBookdropFileSummaryNotification();
+        // Tsundoku: counted after the commit, so the BookDrop page sees each file go (hl-67n.87)
+        afterTransaction(bookdropNotificationService::sendBookdropFileSummaryNotification, () -> { });
 
         Path cachedCoverPath = Paths.get(appProperties.getPathConfig(), "bookdrop_temp", bookdropFile.getId() + ".jpg");
         if (Files.exists(cachedCoverPath)) {
@@ -549,6 +644,7 @@ public class BookDropService {
                 .fileSubPath(FileUtils.getRelativeSubPath(path.getPath(), file.toPath()))
                 .bookFileType(type)
                 .fileName(fileName)
+                .folderBased(file.isDirectory())
                 .build();
 
         BookFileProcessor processor = processorRegistry.getProcessorOrThrow(type);
@@ -580,6 +676,10 @@ public class BookDropService {
                 } catch (IOException e) {
                     log.warn("Failed to delete file from disk for bookdropId={}: {}", entity.getId(), e.getMessage());
                 }
+            }
+            if (AudiobookFolder.is(filePath)) {
+                deleteFolder(filePath);
+                deletedFiles.incrementAndGet();
             }
             Path coverPath = Paths.get(appProperties.getPathConfig(), "bookdrop_temp", entity.getId() + ".jpg");
             if (Files.exists(coverPath)) {

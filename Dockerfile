@@ -10,12 +10,15 @@ RUN PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')
     ENV="/root/.shrc" SHELL="/bin/sh" npx --yes get-pnpm "$PNPM_VERSION"
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm fetch
+# The cache must not be mounted on /pnpm/store: newer pnpm (seen with 12.23.0) keeps its own files
+# there, and the mount would hide them ("pnpm: not found").
+RUN --mount=type=cache,target=/pnpm-cache \
+    pnpm fetch --store-dir /pnpm-cache
 
 COPY frontend/package.json ./frontend/
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --offline --frozen-lockfile --ignore-scripts
+# Not --offline: the release-age check (minimumReleaseAge) needs registry metadata here too.
+RUN --mount=type=cache,target=/pnpm-cache \
+    pnpm install --store-dir /pnpm-cache --prefer-offline --frozen-lockfile --ignore-scripts
 
 COPY frontend/ ./frontend/
 RUN --mount=type=cache,target=/workspace/frontend/.angular/cache \

@@ -19,6 +19,7 @@
     <!-- Header -->
     <header class="reader-header">
       <p-button
+        [ariaLabel]="t('header.backTooltip')"
         icon="pi pi-arrow-left"
         [rounded]="true"
         [text]="true"
@@ -33,6 +34,7 @@
       </div>
       <div class="header-actions">
         <p-button
+          [ariaLabel]="t('header.bookmarksTooltip')"
           icon="pi pi-bookmark"
           [rounded]="true"
           [text]="true"
@@ -42,6 +44,7 @@
           tooltipPosition="bottom"
         />
         <p-button
+          [ariaLabel]="t('header.chaptersTracksTooltip')"
           icon="pi pi-list"
           [rounded]="true"
           [text]="true"
@@ -114,6 +117,7 @@
       <div class="playback-controls">
         @if (audiobookInfo.folderBased) {
           <p-button
+            [ariaLabel]="t('controls.previousTrackTooltip')"
             icon="pi pi-step-backward"
             [rounded]="true"
             [text]="true"
@@ -126,6 +130,7 @@
           />
         } @else if (hasMultipleChapters()) {
           <p-button
+            [ariaLabel]="t('controls.previousChapterTooltip')"
             icon="pi pi-step-backward"
             [rounded]="true"
             [text]="true"
@@ -139,6 +144,7 @@
         }
 
         <p-button
+          [ariaLabel]="t('controls.rewindTooltip')"
           icon="pi pi-replay"
           [rounded]="true"
           [text]="true"
@@ -150,6 +156,7 @@
         />
 
         <p-button
+          [ariaLabel]="isPlaying ? t('controls.pause') : t('controls.play')"
           [icon]="isPlaying ? 'pi pi-pause' : 'pi pi-play'"
           [rounded]="true"
           severity="contrast"
@@ -160,6 +167,7 @@
         />
 
         <p-button
+          [ariaLabel]="t('controls.forwardTooltip')"
           icon="pi pi-forward"
           [rounded]="true"
           [text]="true"
@@ -172,6 +180,7 @@
 
         @if (audiobookInfo.folderBased) {
           <p-button
+            [ariaLabel]="t('controls.nextTrackTooltip')"
             icon="pi pi-step-forward"
             [rounded]="true"
             [text]="true"
@@ -184,6 +193,7 @@
           />
         } @else if (hasMultipleChapters()) {
           <p-button
+            [ariaLabel]="t('controls.nextChapterTooltip')"
             icon="pi pi-step-forward"
             [rounded]="true"
             [text]="true"
@@ -202,6 +212,7 @@
         <!-- Volume -->
         <div class="volume-control">
           <p-button
+            [ariaLabel]="isMuted ? t('controls.unmute') : t('controls.mute')"
             [icon]="getVolumeIcon()"
             [rounded]="true"
             [text]="true"
@@ -294,6 +305,7 @@
         <div class="sidebar-header">
           <h2>{{ audiobookInfo.folderBased ? t('sidebar.tracks') : t('sidebar.chapters') }}</h2>
           <p-button
+            [ariaLabel]="t('sidebar.close')"
             icon="pi pi-times"
             [rounded]="true"
             [text]="true"
@@ -357,6 +369,7 @@
         <div class="sidebar-header">
           <h2>{{ t('bookmarks.title') }}</h2>
           <p-button
+            [ariaLabel]="t('sidebar.close')"
             icon="pi pi-times"
             [rounded]="true"
             [text]="true"
@@ -387,6 +400,7 @@
                     <span class="track-duration">{{ formatBookmarkPosition(bookmark) }}</span>
                   </div>
                   <p-button
+                    [ariaLabel]="t('bookmarks.deleteTooltip')"
                     icon="pi pi-trash"
                     [rounded]="true"
                     [text]="true"

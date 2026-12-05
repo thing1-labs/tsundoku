@@ -57,6 +57,11 @@ class DiscoveryServiceTest {
                 compilation, true, false, List.of(), null);
     }
 
+    private static Catalog.Book inLanguages(String id, List<String> languages, Catalog.SeriesRef... series) {
+        return new Catalog.Book(id, "Title " + id, null, null, null, 2000, null, 100, List.of(), List.of(series),
+                false, true, false, List.of(), null, List.of(), List.of(), languages);
+    }
+
     private static Catalog.SeriesRef in(String seriesId, String name, Float position) {
         return new Catalog.SeriesRef(seriesId, name, position);
     }
@@ -279,5 +284,81 @@ class DiscoveryServiceTest {
         assertThat(DiscoveryService.group(views)).singleElement()
                 .satisfies(g -> assertThat(g.books()).extracting(v -> v.book().id())
                         .containsExactly("hardcover:2", "hardcover:4", "hardcover:3"));
+    }
+
+    // ---- languages (hl-67n.25) ----
+
+    private AuthorPage simmons(List<Catalog.Book> works, Map<String, OwnershipIndex.Owned> owned,
+                               String language, Boolean international) {
+        Catalog.Author dan = new Catalog.Author("hardcover:166124", "Dan Simmons", null, null, 99, List.of(), null);
+        when(catalog.author("hardcover:166124")).thenReturn(Optional.of(fresh(new Catalog.AuthorDetail(dan, works))));
+        when(links.localAuthorsFor(any())).thenReturn(Map.of());
+        marks(owned, Map.of(), Map.of());
+        return service.catalogAuthor("hardcover:166124", language, international);
+    }
+
+    private static List<String> ids(AuthorPage p) {
+        return p.groups().stream().flatMap(g -> g.books().stream()).map(v -> v.book().id()).toList();
+    }
+
+    private static final List<Catalog.Book> SIMMONS = List.of(
+            inLanguages("hardcover:1", List.of("en", "fr", "de")),   // Hyperion
+            inLanguages("hardcover:2", List.of("fr")),               // La Chute d'Hypérion
+            inLanguages("hardcover:3", List.of("fr", "cs")),         // L'Éveil d'Endymion, owned in French
+            inLanguages("hardcover:4", List.of()));                  // nobody recorded a language
+
+    @Test
+    void anAuthorPageShowsBooksInTheReadersLanguageUnknownOnesAndOwnedOnes() {
+        AuthorPage p = simmons(SIMMONS, Map.of("hardcover:3", owned(103)), null, null);
+
+        assertThat(ids(p)).containsExactlyInAnyOrder("hardcover:1", "hardcover:3", "hardcover:4");
+        assertThat(p.languages().language()).isEqualTo("en");
+        assertThat(p.languages().international()).isFalse();
+        assertThat(p.languages().hidden()).isEqualTo(1);
+        assertThat(p.languages().available()).containsExactly(
+                Map.entry("fr", 3), Map.entry("cs", 1), Map.entry("de", 1), Map.entry("en", 1));
+        assertThat(p.bookCount()).isEqualTo(3);
+    }
+
+    @Test
+    void theRequestCanAskForAnotherLanguageOrForEveryLanguage() {
+        assertThat(ids(simmons(SIMMONS, Map.of(), "fr-FR", null)))
+                .containsExactlyInAnyOrder("hardcover:1", "hardcover:2", "hardcover:3", "hardcover:4");
+        assertThat(ids(simmons(SIMMONS, Map.of(), "de", null))).containsExactlyInAnyOrder("hardcover:1", "hardcover:4");
+        AuthorPage all = simmons(SIMMONS, Map.of(), null, true);
+        assertThat(ids(all)).hasSize(4);
+        assertThat(all.languages().hidden()).isZero();
+        assertThat(all.languages().international()).isTrue();
+    }
+
+    @Test
+    void withoutARequestChoiceTheUsersSavedLanguageApplies() {
+        BookLoreUser user = new BookLoreUser();
+        BookLoreUser.UserSettings settings = new BookLoreUser.UserSettings();
+        settings.setTsundokuLanguage("cs");
+        user.setUserSettings(settings);
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
+        AuthorPage p = simmons(SIMMONS, Map.of(), null, null);
+
+        assertThat(p.languages().language()).isEqualTo("cs");
+        assertThat(ids(p)).containsExactlyInAnyOrder("hardcover:3", "hardcover:4");
+    }
+
+    @Test
+    void aSeriesPageLeavesOutTranslationsAndSaysHowManyItHid() {
+        Catalog.Series hyperion = new Catalog.Series("hardcover:70", "Hyperion Cantos", "Dan Simmons", 4, 4, null);
+        List<Catalog.SeriesEntry> entries = List.of(
+                new Catalog.SeriesEntry(1f, inLanguages("hardcover:1", List.of("en", "fr"))),
+                new Catalog.SeriesEntry(1f, inLanguages("hardcover:5", List.of("it"))),
+                new Catalog.SeriesEntry(2f, inLanguages("hardcover:2", List.of("fr"))));
+        when(catalog.series("hardcover:70")).thenReturn(Optional.of(fresh(new Catalog.SeriesDetail(hyperion, entries))));
+        noMarks();
+
+        SeriesPage p = service.catalogSeries("hardcover:70", null, null);
+
+        assertThat(p.entries()).extracting(e -> e.book().book().id()).containsExactly("hardcover:1");
+        assertThat(p.numbered()).isEqualTo(1);
+        assertThat(p.languages().hidden()).isEqualTo(2);
     }
 }

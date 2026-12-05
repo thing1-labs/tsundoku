@@ -61,6 +61,8 @@ describe('nav-catalog', () => {
     expect(findPageNavItem('bookdrop', translate, { canAccessBookdrop: true })?.id).toBe('bookdrop');
     expect(findPageNavItem('metadataManager', translate, { canManageLibrary: true })).toBeNull();
     expect(findPageNavItem('metadataManager', translate, { canEditMetadata: true })?.id).toBe('metadataManager');
+    expect(findPageNavItem('reviewMatches', translate, { canEditMetadata: true, canManageLibrary: true })).toBeNull();
+    expect(findPageNavItem('reviewMatches', translate, { admin: true })?.id).toBe('reviewMatches');
     expect(findPageNavItem('unknown', translate, {})).toBeNull();
   });
 

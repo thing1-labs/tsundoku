@@ -53,6 +53,7 @@
 }
 
 .title {
+  align-self: flex-start; // as wide as its text, so the space beside it is not clickable
   font-weight: 600;
   color: var(--p-text-color, var(--text-color));
   text-decoration: none;

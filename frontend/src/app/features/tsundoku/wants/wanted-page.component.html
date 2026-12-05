@@ -8,6 +8,16 @@
     </div>
     <p class="intro">{{ isAdmin() ? t('page.introAdmin') : t('page.intro') }}</p>
 
+    @if (isAdmin() && failedIds().length > 1) {
+      <div class="batch">
+        <p-button size="small" [outlined]="true" icon="pi pi-refresh" [label]="t('batch.retryAll', {count: failedIds().length})"
+                  [loading]="retrying()" (onClick)="retryAll(failedIds())" />
+        @for (g of failedGroups(); track g.name) {
+          <p-button size="small" [outlined]="true" severity="secondary" icon="pi pi-refresh" [disabled]="retrying()"
+                    [label]="g.name + ' (' + g.ids.length + ')'" [pTooltip]="t('batch.retrySeries')" (onClick)="retryAll(g.ids)" />
+        }
+      </div>
+    }
     <p-tabs value="mine">
       <p-tablist>
         <p-tab value="mine">{{ t('page.myList') }}</p-tab>
@@ -47,22 +57,42 @@
                   }
                 </div>
                 <div class="state">
-                  @if (w.owned; as owned) {
+                  @if (inLibrary(w); as owned) {
                     <a [routerLink]="['/book', owned.bookIds[0]]"><p-tag severity="success" icon="pi pi-check" [value]="t('state.inLibrary')" /></a>
                   } @else {
                     @switch (w.status) {
                       @case ('LISTED') { <p-tag severity="secondary" [value]="t('state.listed')" [pTooltip]="t('listedTooltip')" /> }
-                      @case ('WANTED') { <p-tag severity="secondary" [value]="isAdmin() ? t('state.wanted') : t('state.requested')" /> }
-                      @case ('QUEUED') { <p-tag severity="info" [value]="t('state.queued')" [pTooltip]="t('queuedTooltip')" /> }
+                      @case ('WANTED') {
+                        <p-tag severity="secondary" [value]="isAdmin() ? t('state.wanted') : t('state.waiting')"
+                               [pTooltip]="isAdmin() ? '' : t('waitingTooltip')" />
+                      }
+                      @case ('QUEUED') {
+                        @let ds = isAdmin() ? reports(w.catalogId, w.owned) : [];
+                        @if (ds.length) {
+                          @for (d of ds; track d.format) {
+                            <p-tag [severity]="downloadSeverity(d)" [value]="reportLabel(d)" [pTooltip]="d.message ?? ''" />
+                          }
+                          @if (tools(ds); as via) {
+                            <span class="via">{{ t('download.via', {tools: via}) }}</span>
+                          }
+                          @if (hasFailed(ds)) {
+                            <p-button size="small" [outlined]="true" icon="pi pi-refresh" [label]="t('download.retry')" [disabled]="isBusy(w.catalogId)"
+                                      (onClick)="retry(w.catalogId, w.title)" [pTooltip]="t('download.retryTooltip', {tools: tools(ds)})" />
+                          }
+                        } @else {
+                          <p-tag severity="info" [value]="isAdmin() ? t('state.queued') : t('state.approved')"
+                                 [pTooltip]="isAdmin() ? t('queuedTooltip') : t('approvedTooltip')" />
+                        }
+                      }
                       @case ('DECLINED') { <p-tag severity="danger" [value]="t('state.declined')" /> }
                       @default never;
                     }
                   }
-                  @if (!isAdmin() && !w.owned && w.status === 'LISTED') {
+                  @if (!isAdmin() && !inLibrary(w) && w.status === 'LISTED') {
                     <p-button size="small" icon="pi pi-send" [label]="t('request')" [disabled]="isBusy(w.catalogId)"
                               (onClick)="request(w)" [pTooltip]="t('requestTooltip')" />
                   }
-                  @if (isAdmin() && !w.owned && w.status !== 'QUEUED') {
+                  @if (isAdmin() && !inLibrary(w) && w.status !== 'QUEUED') {
                     <p-button size="small" icon="pi pi-download" [label]="t('get')" [disabled]="isBusy(w.catalogId)"
                               (onClick)="get(w.catalogId, w.formats, w.title)" />
                   }
@@ -80,9 +110,35 @@
 
         @if (isAdmin()) {
           <p-tabpanel value="requests">
+            <div class="requests-toolbar">
+              <p-button size="small" text icon="pi pi-cog" [label]="t('settings.open')"
+                        [attr.aria-expanded]="showSettings()" (onClick)="showSettings.set(!showSettings())" />
+            </div>
+            @if (showSettings()) {
+              <app-request-settings />
+            }
+            @if (approvableIds().length > 1) {
+              <div class="batch">
+                <span class="select-all">
+                  <p-checkbox [binary]="true" inputId="selectAllRequests" [ngModel]="allTicked(approvableIds())"
+                              (ngModelChange)="tick(approvableIds(), $event)" />
+                  <label for="selectAllRequests">{{ t('batch.selectAll', {count: approvableIds().length}) }}</label>
+                </span>
+                @for (g of groups(); track g.name) {
+                  <p-button size="small" [outlined]="!allTicked(g.ids)" severity="secondary" [label]="g.name + ' (' + g.ids.length + ')'"
+                            [pTooltip]="t('batch.series')" (onClick)="toggleGroup(g)" />
+                }
+                <p-button size="small" icon="pi pi-check" [label]="t('batch.approve', {count: selected().length})"
+                          [disabled]="!selected().length || approving()" (onClick)="approveSelected()" />
+              </div>
+            }
             @if (requests(); as list) {
               @for (r of list; track r.catalogId) {
                 <div class="row" [class.done]="r.status !== 'WANTED'">
+                  @if (approvableIds().length > 1 && canApprove(r)) {
+                    <p-checkbox [binary]="true" [inputId]="'select-' + r.catalogId" [ariaLabel]="t('batch.select', {title: r.title})"
+                                [ngModel]="isTicked(r.catalogId)" (ngModelChange)="tick([r.catalogId], $event)" />
+                  }
                   <a class="cover" [routerLink]="['/discover/book', r.catalogId]">
                     @if (r.imageUrl) {
                       <img [src]="r.imageUrl" [alt]="r.title" referrerpolicy="no-referrer" loading="lazy" />
@@ -105,6 +161,24 @@
                         </span>
                       }
                     </div>
+                    @if (historyFor() === r.catalogId) {
+                      <ol class="history">
+                        @if (history(); as events) {
+                          @for (e of events; track $index) {
+                            <li>
+                              {{ e.at | date: 'medium' }} · {{ reportLabel(e) }}
+                              @if (e.integration) { · {{ e.integration }} }
+                              @if (e.release) { · <span class="release">{{ e.release }}</span> }
+                              @if (e.message) { · {{ e.message }} }
+                            </li>
+                          } @empty {
+                            <li>{{ t('download.noHistory') }}</li>
+                          }
+                        } @else {
+                          <li>…</li>
+                        }
+                      </ol>
+                    }
                     @if (declining() === r.catalogId) {
                       <div class="decline-form">
                         <input pInputText type="text" [ngModel]="declineNote()" (ngModelChange)="declineNote.set($event)"
@@ -116,7 +190,7 @@
                     }
                   </div>
                   <div class="state">
-                    @if (r.owned; as owned) {
+                    @if (requestInLibrary(r); as owned) {
                       <a [routerLink]="['/book', owned.bookIds[0]]"><p-tag severity="success" icon="pi pi-check" [value]="t('state.inLibrary')" /></a>
                     } @else if (r.status === 'WANTED') {
                       <p-button size="small" icon="pi pi-download" [label]="t('get')" [disabled]="isBusy(r.catalogId)"
@@ -124,7 +198,23 @@
                       <p-button size="small" [outlined]="true" severity="danger" [label]="t('page.decline')"
                                 [disabled]="isBusy(r.catalogId)" (onClick)="startDecline(r.catalogId)" />
                     } @else if (r.status === 'QUEUED') {
-                      <p-tag severity="info" [value]="t('state.queued')" [pTooltip]="t('queuedTooltip')" />
+                      @let ds = reports(r.catalogId, r.owned);
+                      @if (ds.length) {
+                        @for (d of ds; track d.format) {
+                          <p-tag [severity]="downloadSeverity(d)" [value]="reportLabel(d)" [pTooltip]="d.message ?? ''" />
+                        }
+                        @if (tools(ds); as via) {
+                          <span class="via">{{ t('download.via', {tools: via}) }}</span>
+                        }
+                        @if (hasFailed(ds)) {
+                          <p-button size="small" [outlined]="true" icon="pi pi-refresh" [label]="t('download.retry')" [disabled]="isBusy(r.catalogId)"
+                                    (onClick)="retry(r.catalogId, r.title)" [pTooltip]="t('download.retryTooltip', {tools: tools(ds)})" />
+                        }
+                        <p-button size="small" text icon="pi pi-history" [pTooltip]="t('download.history')"
+                                  [ariaLabel]="t('download.history')" (onClick)="toggleHistory(r.catalogId)" />
+                      } @else {
+                        <p-tag severity="info" [value]="t('state.queued')" [pTooltip]="t('queuedTooltip')" />
+                      }
                     } @else {
                       <p-tag severity="danger" [value]="t('state.declined')" />
                     }

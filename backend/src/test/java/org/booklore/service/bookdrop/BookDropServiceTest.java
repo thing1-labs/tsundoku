@@ -1,5 +1,12 @@
 package org.booklore.service.bookdrop;
 
+import org.springframework.transaction.UnexpectedRollbackException;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import static org.mockito.ArgumentMatchers.any;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.TransactionStatus;
 import org.booklore.config.AppProperties;
 import org.booklore.mapper.BookMapper;
 import org.booklore.mapper.BookdropFileMapper;
@@ -92,8 +99,18 @@ class BookDropServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private org.booklore.tsundoku.integration.DeliveryService tsundokuDeliveries;
+    @Mock
+    private TransactionTemplate transactionTemplate;
     @InjectMocks
     private BookDropService bookDropService;
+
+    @BeforeEach
+    void runTransactionsInline() {
+        lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation ->
+                invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(mock(TransactionStatus.class)));
+    }
 
     @TempDir
     Path tempDir;
@@ -245,6 +262,7 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllExcludingIdsFlat(any())).thenReturn(List.of(1L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
         when(objectMapper.readValue(anyString(), eq(BookMetadata.class))).thenReturn(metadata);
         when(fileMovingHelper.getFileNamingPattern(libraryEntity)).thenReturn("{title}");
@@ -292,6 +310,7 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(libraryRepository.findByIdWithPaths(999L)).thenReturn(Optional.empty());
 
         BookMetadata metadata = new BookMetadata();
@@ -344,6 +363,7 @@ class BookDropServiceTest {
     void discardSelectedFiles_WhenSelectAllFalse_ShouldDeleteOnlySelected() {
         List<Long> selectedIds = List.of(1L);
         when(bookdropFileRepository.findAllById(selectedIds)).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(appProperties.getBookdropFolder()).thenReturn(tempDir.toString());
         when(appProperties.getPathConfig()).thenReturn(tempDir.toString());
 
@@ -393,6 +413,7 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllIds()).thenReturn(List.of(2L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(missingFileEntity));
+        lenient().when(bookdropFileRepository.findById(missingFileEntity.getId())).thenReturn(Optional.of(missingFileEntity));
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
 
         BookMetadata metadata = new BookMetadata();
@@ -425,6 +446,7 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
 
         BookMetadata metadata = new BookMetadata();
@@ -457,6 +479,7 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
         
         LibraryPathEntity pathEntity = new LibraryPathEntity();
@@ -510,6 +533,87 @@ class BookDropServiceTest {
     }
 
     @Test
+    void finalizeImport_WhenCommitFails_KeepsSourceAndRemovesLibraryCopy() throws Exception {
+        BookdropFinalizeRequest request = new BookdropFinalizeRequest();
+        request.setSelectAll(true);
+        request.setDefaultLibraryId(1L);
+        request.setDefaultPathId(1L);
+        request.setExcludedIds(List.of());
+
+        when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
+        when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
+        when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
+        
+        LibraryPathEntity pathEntity = new LibraryPathEntity();
+        pathEntity.setId(1L);
+        pathEntity.setPath("/books");
+        when(libraryPathRepository.findById(1L)).thenReturn(Optional.of(pathEntity));
+
+        lenient().when(objectMapper.readValue(anyString(), any(Class.class))).thenReturn(new BookMetadata());
+        when(fileMovingHelper.getFileNamingPattern(libraryEntity)).thenReturn("{title}");
+        when(fileMovingHelper.generateNewFilePath(anyString(), any(), anyString(), anyString()))
+                .thenReturn(tempDir.resolve("moved-book.pdf"));
+
+        BookFileProcessor processor = mock(BookFileProcessor.class);
+        when(processorRegistry.getProcessorOrThrow(any())).thenReturn(processor);
+
+        Book book = Book.builder().id(1L).title("Test Book").build();
+        FileProcessResult processResult = FileProcessResult.builder().book(book).build();
+        when(processor.processFile(any())).thenReturn(processResult);
+
+        BookEntity bookEntity = new BookEntity();
+        bookEntity.setId(1L);
+        when(bookRepository.findByIdWithBookFiles(1L)).thenReturn(Optional.of(bookEntity));
+        when(bookMapper.toBookWithDescription(bookEntity, true)).thenReturn(book);
+        
+        when(bookRepository.save(any())).thenAnswer(i -> i.getArguments()[0]);
+
+        doNothing().when(bookdropFileRepository).deleteById(any());
+        doNothing().when(notificationService).sendMessage(any(), any());
+        lenient().doNothing().when(metadataRefreshService).updateBookMetadata(any());
+
+        when(appProperties.getPathConfig()).thenReturn(tempDir.toString());
+
+        Path sourcePath = Path.of(bookdropFileEntity.getFilePath());
+        Path targetPath = tempDir.resolve("moved-book.pdf");
+
+        // Tsundoku (hl-67n.87): the file's transaction runs with synchronization and its commit fails
+        doAnswer(invocation -> {
+            TransactionSynchronizationManager.initSynchronization();
+            try {
+                Object result = invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(mock(TransactionStatus.class));
+                if (TransactionSynchronizationManager.getSynchronizations().isEmpty()) {
+                    return result; // the library lookup before the import, not the file's own transaction
+                }
+                for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+                    sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+                }
+                throw new UnexpectedRollbackException("commit failed");
+            } finally {
+                TransactionSynchronizationManager.clearSynchronization();
+            }
+        }).when(transactionTemplate).execute(any());
+
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class, withSettings().lenient())) {
+            filesMock.when(() -> Files.exists(any(Path.class))).thenReturn(true);
+            filesMock.when(() -> Files.copy(any(Path.class), any(Path.class), any())).thenReturn(targetPath);
+            filesMock.when(() -> Files.createDirectories(any(Path.class))).thenReturn(tempDir);
+
+            BookdropFinalizeResult result = bookDropService.finalizeImport(request);
+
+            assertNotNull(result);
+            assertEquals(1, result.getTotalFiles());
+            assertEquals(0, result.getSuccessfullyImported());
+            assertEquals(1, result.getFailed());
+
+            filesMock.verify(() -> Files.delete(sourcePath), never());
+            filesMock.verify(() -> Files.deleteIfExists(targetPath), times(1));
+            verify(bookdropNotificationService, never()).sendBookdropFileSummaryNotification();
+        }
+    }
+
+    @Test
     void finalizeImport_WhenProcessingFails_ShouldPreserveSourceFileInBookdrop() throws Exception {
         BookdropFinalizeRequest.BookdropFinalizeFile finalizeFile = new BookdropFinalizeRequest.BookdropFinalizeFile();
         finalizeFile.setFileId(1L);
@@ -522,6 +626,7 @@ class BookDropServiceTest {
         request.setFiles(List.of(finalizeFile));
 
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
         when(objectMapper.readValue(anyString(), eq(BookMetadata.class))).thenReturn(new BookMetadata());
         when(fileMovingHelper.getFileNamingPattern(libraryEntity)).thenReturn("{title}");
@@ -576,6 +681,7 @@ class BookDropServiceTest {
         request.setFiles(List.of(finalizeFile));
 
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
         when(objectMapper.readValue(anyString(), eq(BookMetadata.class))).thenReturn(new BookMetadata());
         when(fileMovingHelper.getFileNamingPattern(libraryEntity)).thenReturn("{title}");
@@ -621,6 +727,7 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         // Only findByIdWithPaths is stubbed findById would return empty/null, causing test failure
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
 
@@ -648,6 +755,7 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+        lenient().when(bookdropFileRepository.findById(bookdropFileEntity.getId())).thenReturn(Optional.of(bookdropFileEntity));
         when(libraryRepository.findByIdWithPaths(1L)).thenReturn(Optional.of(libraryEntity));
 
         BookMetadata metadata = new BookMetadata();

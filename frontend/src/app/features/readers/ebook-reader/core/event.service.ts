@@ -26,7 +26,9 @@ interface RelocateEventItem {
 }
 
 interface RelocateEventDetail {
+  reason?: string | null;
   cfi?: string | null;
+  range?: Range | null; // Tsundoku: the text on screen (hl-67n.84)
   fraction?: number;
   tocItem?: RelocateEventItem;
   pageItem?: RelocateEventItem;
@@ -53,6 +55,7 @@ interface IframeClickMessage {
 
 interface EventServiceView extends HTMLElement {
   isFixedLayout: boolean;
+  history?: EventTarget;
   addAnnotation(annotation: { value: string }): void;
 }
 
@@ -60,6 +63,7 @@ export type ViewEvent =
   | { type: 'load'; detail?: LoadEventDetail }
   | { type: 'relocate'; detail: RelocateEventDetail }
   | { type: 'error'; detail?: unknown }
+  | { type: 'jump' }
   | { type: 'middle-single-tap' }
   | { type: 'draw-annotation'; detail: DrawAnnotationEventDetail }
   | { type: 'show-annotation'; detail?: unknown }
@@ -178,6 +182,9 @@ export class ReaderEventService {
       this.eventSubject.next({type: 'relocate', detail: e.detail});
     });
 
+    // Tsundoku: foliate notes every jump (search, contents, slider, link) in its history (hl-67n.78)
+    this.view.history?.addEventListener('index-change', () => this.eventSubject.next({type: 'jump'}));
+
     this.view.addEventListener('error', (event: Event) => {
       const e = event as CustomEvent<unknown>;
       this.eventSubject.next({type: 'error', detail: e.detail});
@@ -236,6 +243,10 @@ export class ReaderEventService {
         event.preventDefault();
       } else if (k === 'n' || k === 'N') {
         this.eventSubject.next({type: 'toggle-notes'});
+        event.preventDefault();
+      } else if (k === 'm' || k === 'M') {
+        // Tsundoku: the bars for the keyboard, which cannot reach them while they are hidden (hl-67n.81)
+        this.eventSubject.next({type: 'middle-single-tap'});
         event.preventDefault();
       } else if (k === 'i' || k === 'I') {
         this.eventSubject.next({type: 'toggle-immersive'});

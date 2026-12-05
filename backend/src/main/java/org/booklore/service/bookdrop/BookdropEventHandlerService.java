@@ -1,5 +1,6 @@
 package org.booklore.service.bookdrop;
 
+import org.booklore.config.AppProperties;
 import org.booklore.model.BookDropFileEvent;
 import org.booklore.model.entity.BookdropFileEntity;
 import org.booklore.model.enums.BookFileExtension;
@@ -9,6 +10,7 @@ import org.booklore.model.websocket.Topic;
 import org.booklore.repository.BookdropFileRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.tsundoku.bookdrop.AudiobookFolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,7 @@ public class BookdropEventHandlerService implements SmartLifecycle {
     private final BookdropNotificationService bookdropNotificationService;
     private final AppSettingService appSettingService;
     private final BookdropMetadataService bookdropMetadataService;
+    private final AppProperties appProperties;
 
     private static final long STABILITY_CHECK_INTERVAL_MS = 500;
     private static final int STABILITY_REQUIRED_CHECKS = 3;
@@ -48,12 +51,14 @@ public class BookdropEventHandlerService implements SmartLifecycle {
             NotificationService notificationService,
             BookdropNotificationService bookdropNotificationService,
             AppSettingService appSettingService,
-            BookdropMetadataService bookdropMetadataService) {
+            BookdropMetadataService bookdropMetadataService,
+            AppProperties appProperties) {
         this.bookdropFileRepository = bookdropFileRepository;
         this.notificationService = notificationService;
         this.bookdropNotificationService = bookdropNotificationService;
         this.appSettingService = appSettingService;
         this.bookdropMetadataService = bookdropMetadataService;
+        this.appProperties = appProperties;
     }
 
     @Override
@@ -124,7 +129,9 @@ public class BookdropEventHandlerService implements SmartLifecycle {
                     return;
                 }
 
-                if (Files.isDirectory(file)) {
+                // TSUNDOKU: an audiobook of several files is one item (hl-67n.62.2)
+                boolean audiobookFolder = AudiobookFolder.is(file);
+                if (Files.isDirectory(file) && !audiobookFolder) {
                     log.info("New folder detected in bookdrop, ignoring: {}", file);
                     return;
                 }
@@ -132,7 +139,7 @@ public class BookdropEventHandlerService implements SmartLifecycle {
                 String filePath = file.toAbsolutePath().toString();
                 String fileName = file.getFileName().toString();
 
-                if (BookFileExtension.fromFileName(fileName).isEmpty()) {
+                if (!audiobookFolder && BookFileExtension.fromFileName(fileName).isEmpty()) {
                     log.info("Unsupported file type detected, ignoring file: {}", fileName);
                     return;
                 }
@@ -144,6 +151,18 @@ public class BookdropEventHandlerService implements SmartLifecycle {
 
                 if (!waitForFileStability(file)) {
                     log.warn("File did not stabilize within timeout, skipping: {}", file);
+                    return;
+                }
+
+                // TSUNDOKU: the wait above may have seen the rest of a folder arrive
+                if (!audiobookFolder && belongsToAudiobookFolder(file)) {
+                    log.info("File is part of an audiobook folder: {}", file);
+                    enqueueFile(file.getParent(), StandardWatchEventKinds.ENTRY_CREATE);
+                    return;
+                }
+                if (audiobookFolder
+                        && (!AudiobookFolder.is(file) || bookdropFileRepository.existsByFilePathStartingWith(filePath + "/"))) {
+                    log.info("Not handling folder as one audiobook, its files are listed or it changed: {}", file);
                     return;
                 }
 
@@ -159,7 +178,7 @@ public class BookdropEventHandlerService implements SmartLifecycle {
                 BookdropFileEntity bookdropFileEntity = BookdropFileEntity.builder()
                         .filePath(filePath)
                         .fileName(fileName)
-                        .fileSize(Files.size(file))
+                        .fileSize(sizeOf(file))
                         .status(BookdropFileEntity.Status.PENDING_REVIEW)
                         .createdAt(Instant.now())
                         .updatedAt(Instant.now())
@@ -206,6 +225,18 @@ public class BookdropEventHandlerService implements SmartLifecycle {
         }
     }
 
+    private static long sizeOf(Path file) throws IOException {
+        return Files.isDirectory(file) ? AudiobookFolder.size(file) : Files.size(file);
+    }
+
+    private boolean belongsToAudiobookFolder(Path file) {
+        Path dir = file.getParent();
+        Path bookdrop = Path.of(appProperties.getBookdropFolder());
+        return dir != null && !dir.equals(bookdrop) && AudiobookFolder.is(dir)
+                && (bookdropFileRepository.findByFilePath(dir.toAbsolutePath().toString()).isPresent()
+                || !bookdropFileRepository.existsByFilePathStartingWith(dir.toAbsolutePath() + "/"));
+    }
+
     private boolean waitForFileStability(Path file) {
         long startTime = System.currentTimeMillis();
         long lastSize = -1;
@@ -217,7 +248,7 @@ public class BookdropEventHandlerService implements SmartLifecycle {
                     return false;
                 }
 
-                long currentSize = Files.size(file);
+                long currentSize = sizeOf(file);
 
                 if (currentSize == lastSize && currentSize > 0) {
                     stableCount++;

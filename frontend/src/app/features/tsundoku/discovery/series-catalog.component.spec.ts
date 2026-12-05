@@ -81,3 +81,32 @@ describe('SeriesCatalogComponent stale answers', () => {
     expect(c.page()).toBeNull();
   });
 });
+
+/** hl-67n.25: picking a language reloads the page with it. */
+describe('SeriesCatalogComponent language', () => {
+  const discovery = {series: vi.fn(), librarySeries: vi.fn()};
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('asks for the series again in the chosen language', async () => {
+    discovery.series.mockResolvedValue(page('Hyperion Cantos'));
+    TestBed.configureTestingModule({
+      imports: [SeriesCatalogComponent, getTranslocoModule({translocoConfig: {reRenderOnLangChange: false}})],
+      providers: [{provide: DiscoveryService, useValue: discovery}, {provide: MessageService, useValue: {add: vi.fn()}}],
+    });
+    const fixture = TestBed.createComponent(SeriesCatalogComponent);
+    fixture.componentRef.setInput('catalogId', 'hardcover:70');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    fixture.componentInstance.onLanguage({language: 'fr', international: true});
+    await fixture.whenStable();
+
+    expect(discovery.series).toHaveBeenNthCalledWith(1, 'hardcover:70', undefined);
+    expect(discovery.series).toHaveBeenLastCalledWith('hardcover:70', {language: 'fr', international: true});
+  });
+});
+

@@ -32,7 +32,8 @@
             {{ t('darkMode') }}
             <span class="mode-switch-wrapper">
               <span class="mode-icon sun" [class.active]="!state.isDark">&#9728;&#65039;</span>
-              <button type="button" class="switch" [class.active]="state.isDark" (click)="toggleDarkMode()">
+              <button type="button" class="switch" role="switch" [class.active]="state.isDark" [attr.aria-checked]="state.isDark"
+                      [attr.aria-label]="t('darkMode')" (click)="toggleDarkMode()">
                 <span class="slider"></span>
               </button>
               <span class="mode-icon moon" [class.active]="state.isDark">&#127769;</span>

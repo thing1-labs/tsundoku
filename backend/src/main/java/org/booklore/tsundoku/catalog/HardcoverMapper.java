@@ -49,10 +49,47 @@ public final class HardcoverMapper {
         }
         Boolean hasAudio = b.has("default_audio_edition_id") ? !b.path("default_audio_edition_id").isNull() : null;
         Boolean hasEbook = b.has("default_ebook_edition_id") ? !b.path("default_ebook_edition_id").isNull() : null;
-        return new Book(id(b.path("id").asLong()), str(b, "title"), str(b, "subtitle"), str(b, "description"),
+        // Tsundoku: editions, where the query asked for them, give ISBNs, ASINs and regional titles (hl-67n.39)
+        Set<String> isbns = new LinkedHashSet<>();
+        Set<String> asins = new LinkedHashSet<>();
+        Set<String> titles = new LinkedHashSet<>();
+        String title = str(b, "title");
+        for (JsonNode e : b.path("editions")) {
+            addIfPresent(isbns, str(e, "isbn_13"));
+            addIfPresent(isbns, str(e, "isbn_10"));
+            addIfPresent(asins, str(e, "asin"));
+            String editionTitle = str(e, "title");
+            if (editionTitle != null && !editionTitle.isBlank() && !editionTitle.equalsIgnoreCase(title)) {
+                titles.add(editionTitle.trim());
+            }
+        }
+        return new Book(id(b.path("id").asLong()), title, str(b, "subtitle"), str(b, "description"),
                 str(b.path("image"), "url"), integer(b, "release_year"), dbl(b, "rating"), integer(b, "users_count"),
                 authors(b.path("contributions")), series, b.path("compilation").asBoolean(false), hasEbook, hasAudio,
-                List.of(), url("books", str(b, "slug")));
+                List.copyOf(isbns), url("books", str(b, "slug")), List.copyOf(asins), List.copyOf(titles),
+                languages(b.path("langs")));
+    }
+
+    /** Tsundoku: the languages of a book's editions ("langs", one per language), two-letter codes where there is one (hl-67n.25). */
+    static List<String> languages(JsonNode langs) {
+        Set<String> out = new LinkedHashSet<>();
+        for (JsonNode l : langs) {
+            JsonNode lang = l.path("language");
+            String code = str(lang, "code2");
+            if (code == null || code.isBlank()) {
+                code = str(lang, "code3");
+            }
+            if (code != null && !code.isBlank()) {
+                out.add(code.trim().toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static void addIfPresent(Set<String> out, String value) {
+        if (value != null && !value.isBlank()) {
+            out.add(value.trim());
+        }
     }
 
     /** A book hit from {@code search(query_type: "Book")}. */
@@ -204,7 +241,8 @@ public final class HardcoverMapper {
 
     static Book withSeries(Book b, List<SeriesRef> series) {
         return new Book(b.id(), b.title(), b.subtitle(), b.description(), b.imageUrl(), b.releaseYear(), b.rating(),
-                b.usersCount(), b.authors(), series, b.compilation(), b.hasEbook(), b.hasAudiobook(), b.isbns(), b.url());
+                b.usersCount(), b.authors(), series, b.compilation(), b.hasEbook(), b.hasAudiobook(), b.isbns(), b.url(),
+                b.asins(), b.editionTitles(), b.languages());
     }
 
     /** Authors only: Hardcover leaves the main author's role empty, and lists narrators etc. too. */
