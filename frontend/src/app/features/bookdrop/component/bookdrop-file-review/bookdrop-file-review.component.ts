@@ -23,6 +23,8 @@ import {BookMetadata} from '../../../book/model/book.model';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {METADATA_PROVIDER_FIELDS} from '../../../../shared/metadata';
 import {IntegrationService} from '../../../tsundoku/integrations/integration.service';
+import {applyDestination, FileDestination} from '../../../tsundoku/bookdrop/import-destinations';
+import {ImportDestinationsService} from '../../../tsundoku/bookdrop/import-destinations.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import {NgClass} from '@angular/common';
@@ -81,6 +83,8 @@ export class BookdropFileReviewComponent implements OnInit {
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
   private readonly integrations = inject(IntegrationService);
+  // TSUNDOKU: default library and folder per file (hl-67n.101)
+  private readonly importDestinations = inject(ImportDestinationsService);
   private readonly userService = inject(UserService);
   private readonly bookdropFiles = inject(BookdropFileService);
 
@@ -115,6 +119,9 @@ export class BookdropFileReviewComponent implements OnInit {
   totalRecords = 0;
   currentPage = 0;
 
+  /** TSUNDOKU: by BookDrop file id (hl-67n.101). */
+  private destinations = new Map<number, FileDestination>();
+
   selectAllAcrossPages = false;
   excludedFiles = new Set<number>();
 
@@ -125,10 +132,14 @@ export class BookdropFileReviewComponent implements OnInit {
     }
     this.pageTitle.setPageTitle(this.t.translate('bookdrop.fileReview.title'));
 
+    // TSUNDOKU: the default destinations come first, so new rows are filled in as they are made
+    // (hl-67n.101). Without them the page works as upstream's.
+    const destinationsReady = this.importDestinations.destinations()
+      .then(d => { this.destinations = d; }, () => undefined);
     this.activatedRoute.queryParams
       .pipe(startWith({}), tap(() => {
         this.loading.set(true);
-        this.loadPage(0);
+        void destinationsReady.then(() => this.loadPage(0));
       }))
       .subscribe();
 
@@ -613,7 +624,7 @@ export class BookdropFileReviewComponent implements OnInit {
 
   private createFileUI(file: BookdropFile): BookdropFileUI {
     const metadataForm = this.createMetadataForm(file.originalMetadata, file.id);
-    return {
+    const ui: BookdropFileUI = {
       file,
       selected: false,
       showDetails: false,
@@ -624,6 +635,9 @@ export class BookdropFileReviewComponent implements OnInit {
       copiedFields: {},
       savedFields: {}
     };
+    // TSUNDOKU: start from the proposed library and folder; a page-wide default set above still wins (hl-67n.101)
+    applyDestination(ui, this.destinations.get(file.id), this.libraries);
+    return ui;
   }
 
   rescanBookdrop() {

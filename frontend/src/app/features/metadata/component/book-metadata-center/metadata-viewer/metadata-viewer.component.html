@@ -154,6 +154,8 @@
                 <app-tag size="3xs" variant="pill" [customBgColor]="'var(--book-type-physical-color)'" customTextColor="#fff">{{ t('physicalBadge') }}</app-tag>
               }
             </div>
+            <!-- TSUNDOKU: which formats the library has, and Want for a missing one (hl-67n.100) -->
+            <app-library-format-status [hardcoverBookId]="book?.metadata?.hardcoverBookId" />
           </div>
 
           <div class="ratings-section">

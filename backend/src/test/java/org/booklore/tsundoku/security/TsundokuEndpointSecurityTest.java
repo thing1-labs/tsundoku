@@ -95,7 +95,7 @@ class TsundokuEndpointSecurityTest {
     enum Who {ANONYMOUS, READER, EDITOR, LIBRARIAN, ADMIN, OUTSIDE_EDITOR, OUTSIDE_LIBRARIAN}
 
     /** The least an endpoint asks for. An admin passes all of them. */
-    enum Needs {LOGIN, EDIT_METADATA, MANAGE_LIBRARY, ADMIN, /** an integration token; no user gets in, admins included */ INTEGRATION}
+    enum Needs {LOGIN, EDIT_METADATA, MANAGE_LIBRARY, /** BookDrop access; none of the test users but the admin has it */ BOOKDROP, ADMIN, /** an integration token; no user gets in, admins included */ INTEGRATION}
 
     /** {@code pattern} is the mapping as declared, {@code url} a request that matches it. */
     record Endpoint(HttpMethod method, String pattern, String url, String body, Needs needs) {
@@ -143,6 +143,10 @@ class TsundokuEndpointSecurityTest {
     private EditionMergeService merges;
     @MockitoBean
     private AuthorInfoFetcher authorInfo;
+    @MockitoBean
+    private org.booklore.tsundoku.authors.AuthorDuplicateService authorDuplicates;
+    @MockitoBean
+    private org.booklore.tsundoku.bookdrop.ImportDestinationService importDestinations;
     @MockitoBean
     private BookMatchService matches;
     @MockitoBean
@@ -210,6 +214,13 @@ class TsundokuEndpointSecurityTest {
 
                 get("/authors/fetch-missing", "/authors/fetch-missing", Needs.EDIT_METADATA),
                 post("/authors/fetch-missing", null, Needs.EDIT_METADATA),
+                get("/authors/duplicates", "/authors/duplicates", Needs.ADMIN),
+                post("/authors/duplicates/merge", "{\"keepId\":1,\"mergeIds\":[2]}", Needs.ADMIN),
+                post("/authors/duplicates/dismiss", "{\"authorIds\":[1,2]}", Needs.ADMIN),
+                get("/bookdrop/destinations", "/bookdrop/destinations", Needs.BOOKDROP),
+                get("/libraries/settings", "/libraries/settings", Needs.LOGIN),
+                put("/libraries/main", "/libraries/main", "{\"libraryId\":1}", Needs.ADMIN),
+                put("/libraries/mine", "/libraries/mine", "{\"libraryId\":null}", Needs.LOGIN),
 
                 get("/wants", "/wants", Needs.LOGIN),
                 post("/wants", want, Needs.LOGIN),
@@ -390,7 +401,7 @@ class TsundokuEndpointSecurityTest {
             case LOGIN -> true;
             case EDIT_METADATA -> who == Who.EDITOR;
             case MANAGE_LIBRARY -> who == Who.LIBRARIAN;
-            case ADMIN, INTEGRATION -> false;
+            case BOOKDROP, ADMIN, INTEGRATION -> false;
         };
     }
 

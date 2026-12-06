@@ -47,6 +47,16 @@ public class DeliveryService {
         return out;
     }
 
+    /** The catalogue id each recently delivered file was requested as, by file name (hl-67n.101). */
+    @Transactional(readOnly = true)
+    public Map<String, String> catalogIdsByFileName() {
+        Map<String, String> out = new HashMap<>();
+        for (DeliveryEntity d : deliveries.findByDeliveredAtAfter(Instant.now().minus(VALID))) {
+            out.put(d.getFileName(), d.getCatalogId());
+        }
+        return out;
+    }
+
     /** Fills the Hardcover book id of a file being imported. An id the metadata already has is kept: someone may have corrected it. */
     public void addKnownId(String fileName, BookMetadata metadata) {
         if (fileName == null || metadata == null

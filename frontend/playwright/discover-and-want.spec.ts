@@ -4,16 +4,27 @@ import {seedAuthenticatedSession} from './login-and-books.fixture';
 import {createDiscoverAndWantScenario, installDiscoverAndWantRoutes} from './discover-and-want.fixture';
 
 test.describe('discover and want (Tsundoku)', () => {
-  test('an author page groups books by series and keeps rarely read records folded', async ({page}) => {
+  test('an author page puts your books first, groups by series and keeps rarely read records folded', async ({page}) => {
     await seedAuthenticatedSession(page);
     await installDiscoverAndWantRoutes(page, createDiscoverAndWantScenario());
 
     await page.goto('/discover/author/hardcover:43');
 
-    await expect(page.getByRole('link', {name: 'Laundry Files'})).toBeVisible();
-    await expect(page.getByText('The Atrocity Archives')).toBeVisible();
-    await expect(page.getByText('The Jennifer Morgue')).toBeVisible();
+    // hl-67n.92: the series shows under your books and again under the ones you don't have.
+    const headings = page.locator('h2.section-title');
+    await expect(headings).toHaveText(['In your library', 'Not in your library']);
+    await expect(page.getByRole('link', {name: 'Laundry Files'})).toHaveCount(2);
+    const owned = page.getByText('The Atrocity Archives');
+    const missing = page.getByText('The Jennifer Morgue');
+    await expect(owned).toBeVisible();
+    await expect(missing).toBeVisible();
+    expect((await owned.boundingBox())!.y).toBeLessThan((await missing.boundingBox())!.y);
     await expect(page.getByText('Du bist tot')).toHaveCount(0);
+
+    await page.getByLabel("Hide books I don't have").check();
+    await expect(page.getByText('The Jennifer Morgue')).toHaveCount(0);
+    await expect(page.getByText('The Atrocity Archives')).toBeVisible();
+    await page.getByLabel("Hide books I don't have").uncheck();
 
     await page.getByRole('button', {name: /Rarely read on Hardcover.*\(1\)/}).click();
     await expect(page.getByText('Du bist tot')).toBeVisible();

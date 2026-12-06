@@ -47,6 +47,7 @@ import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/tran
 import {AuthorService} from '../../../../author-browser/service/author.service';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {FixMatchDialogComponent} from '../../../../tsundoku/matching/fix-match-dialog.component';
+import {LibraryFormatStatusComponent} from '../../../../tsundoku/discovery/library-format-status.component'; // TSUNDOKU: format lines (hl-67n.100)
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
@@ -75,7 +76,7 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, Rating, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, FixMatchDialogComponent]
+  imports: [Button, Rating, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, FixMatchDialogComponent, LibraryFormatStatusComponent]
 })
 export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly bookService = inject(BookService);

@@ -7,6 +7,7 @@
                 [pTooltip]="t('page.importTooltip')" tooltipPosition="bottom" />
     </div>
     <p class="intro">{{ isAdmin() ? t('page.introAdmin') : t('page.intro') }}</p>
+    <app-library-choice [admin]="isAdmin()" />
 
     @if (isAdmin() && failedIds().length > 1) {
       <div class="batch">

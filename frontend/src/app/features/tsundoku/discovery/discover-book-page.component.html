@@ -45,7 +45,8 @@
               <a [href]="book.url" target="_blank" rel="noopener noreferrer">{{ t('onHardcover') }} <i class="pi pi-external-link"></i></a>
             }
           </div>
-          <app-want-actions [view]="page.book" (changed)="onChanged($event)" />
+          <app-want-actions [view]="page.book" [formatsShown]="true" (changed)="onChanged($event)" />
+          <app-format-status [view]="page.book" (changed)="onChanged($event)" />
           @if (page.book.owned; as owned) {
             <a class="open-in-library" [routerLink]="['/book', owned.bookIds[0]]">{{ t('openInLibrary') }}</a>
           }

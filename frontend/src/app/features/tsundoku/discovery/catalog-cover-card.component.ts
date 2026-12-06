@@ -7,7 +7,7 @@ import {BookView} from './discovery.models';
 import {WantActionsComponent} from './want-actions.component';
 
 /**
- * Tsundoku: a book we don't have, as a dimmed cover card that sits in a grid of library book
+ * Tsundoku: a book we don't have, as a grayscale cover card that sits in a grid of library book
  * cards (series and author pages). The cover opens its catalogue page.
  */
 @Component({
@@ -42,8 +42,9 @@ import {WantActionsComponent} from './want-actions.component';
       border: 1px dashed var(--p-content-border-color, var(--surface-border));
       background: var(--p-content-hover-background, var(--surface-hover));
     }
-    .cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0.45; filter: grayscale(0.6); transition: opacity 0.15s; }
-    .cover:hover img, .cover:focus-visible img { opacity: 0.8; filter: none; }
+    /* Not in the library: fully grayscale, so it can't be mistaken for a book you have (hl-67n.92). */
+    .cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; filter: grayscale(1); transition: opacity 0.15s; }
+    .cover:hover img, .cover:focus-visible img { opacity: 1; }
     .ghost.owned .cover img { opacity: 1; filter: none; }
     .placeholder {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;

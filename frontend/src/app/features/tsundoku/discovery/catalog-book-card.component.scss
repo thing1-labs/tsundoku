@@ -10,8 +10,10 @@
     border-left: 3px solid var(--p-green-500, #22c55e);
   }
 
+  // Not in the library: grayscale, so it can't be mistaken for a book you have (hl-67n.92).
   &.missing .cover img {
-    opacity: 0.8;
+    opacity: 0.85;
+    filter: grayscale(1);
   }
 }
 

@@ -25,9 +25,11 @@ import {AcquisitionEvent, AcquisitionStatus, IntegrationService} from '../integr
 /**
  * Tsundoku F3: your wishlist, and (admins) everyone's requests with Get and Decline.
  */
+import {LibraryChoiceComponent} from './library-choice.component';
+
 @Component({
   selector: 'app-wanted-page',
-  imports: [DatePipe, FormsModule, RouterLink, TranslocoDirective, Button, Checkbox, InputText, ProgressSpinner, Tabs, TabList, Tab,
+  imports: [LibraryChoiceComponent, DatePipe, FormsModule, RouterLink, TranslocoDirective, Button, Checkbox, InputText, ProgressSpinner, Tabs, TabList, Tab,
     TabPanels, TabPanel, Tag, Tooltip, RequestSettingsComponent],
   templateUrl: './wanted-page.component.html',
   styleUrls: ['./wanted-page.component.scss'],

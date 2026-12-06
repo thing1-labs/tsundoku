@@ -14,7 +14,8 @@ import {DiscoveryService, discoveryProblem} from './discovery.service';
 import {CatalogBookCardComponent} from './catalog-book-card.component';
 import {ProviderNoticeComponent} from './provider-notice.component';
 import {CatalogCoverCardComponent} from './catalog-cover-card.component';
-import {isOwnedItem, LibraryBookRef, MergedItem, placeOwned} from './series-merge';
+import {LibraryBookRef, MergedItem, placeOwned} from './series-merge';
+import {AuthorShelves, splitShelves} from './author-shelves';
 import {LatestRequest} from './latest-request';
 import {LanguageChoice, LanguageChoiceComponent} from './language-choice.component';
 
@@ -22,9 +23,9 @@ import {LanguageChoice, LanguageChoiceComponent} from './language-choice.compone
  * Every book by an author, owned or not, grouped by series (Tsundoku F2). Give it a library
  * author id (the author page) or a catalogue author id (the discover author page).
  *
- * With `merge` (the author page), books we own show as the page's own library cards, through the
- * `libraryCard` template, and the rest as dimmed cover cards; library books the catalogue doesn't
- * list come last. `available` says whether there's a catalogue answer to show; without one the
+ * Your books come first, in their own section, then the ones you don't have (hl-67n.92). With
+ * `merge` (the author page), books we own show as the page's own library cards, through the
+ * `libraryCard` template, and the rest as grayscale cover cards. `available` says whether there's a catalogue answer to show; without one the
  * author page keeps its plain library grid.
  */
 @Component({
@@ -54,7 +55,7 @@ export class AuthorCatalogComponent {
   readonly problem = signal<DiscoveryProblem | null>(null);
   readonly loading = signal(false);
   private readonly latest = new LatestRequest();
-  readonly hideOwned = signal(false);
+  readonly hideMissing = signal(false);
   readonly showCollections = signal(false);
   readonly showRarelyRead = signal(false);
   readonly candidates = signal<CatalogAuthor[] | null>(null);
@@ -66,34 +67,36 @@ export class AuthorCatalogComponent {
     return !!p && (p.admin || p.canManageLibrary);
   });
 
-  readonly groups = computed(() => {
+  /**
+   * The author's books split into yours and the rest (hl-67n.92). Merge mode (the library author
+   * page): your books are the page's own library cards, the rest dimmed covers, and library books
+   * the catalogue doesn't list join yours. Otherwise (discover): catalogue cards throughout.
+   */
+  readonly shelves = computed((): AuthorShelves<LibraryBookRef> | null => {
     const page = this.page();
-    if (!page) return [];
-    const hide = this.hideOwned();
-    return page.groups
-      .map(g => ({...g, books: hide ? g.books.filter(b => !b.owned) : g.books, owned: g.books.filter(b => b.owned).length, total: g.books.length}))
-      .filter(g => g.books.length > 0);
-  });
-
-  /** Merge mode: groups of library cards and dimmed cards, plus the library books left over. */
-  readonly merged = computed(() => {
-    const page = this.page();
-    if (!page || !this.merge()) return null;
+    if (!page) return null;
+    const counts = (books: BookView[]) => ({owned: books.filter(b => b.owned).length, total: books.length});
+    if (!this.merge()) {
+      const asItems = (views: BookView[], seriesId: string | null): MergedItem<LibraryBookRef>[] =>
+        views.map(view => ({kind: 'catalog', view, position: this.positionIn(view, seriesId)}));
+      return splitShelves(
+        page.groups.map(g => ({series: g.series, items: asItems(g.books, g.series?.id ?? null), ...counts(g.books)})),
+        asItems(page.collections, null), asItems(page.rarelyRead, null), []);
+    }
     const byId = new Map(this.libraryBooks().map(b => [b.id, b]));
     const used = new Set<number>();
     const lookup = (id: number) => byId.get(id);
-    const hide = this.hideOwned();
-    const keep = (items: MergedItem<LibraryBookRef>[]) => (hide ? items.filter(i => !isOwnedItem(i)) : items);
-    const groups = page.groups.map(g => {
-      const items = placeOwned(g.books, v => this.positionIn(v, g.series?.id ?? null), lookup, used);
-      return {series: g.series, items: keep(items), owned: g.books.filter(b => b.owned).length, total: g.books.length};
-    }).filter(g => g.items.length > 0);
-    const collections = keep(placeOwned(page.collections, () => null, lookup, used));
-    const rarelyRead = keep(placeOwned(page.rarelyRead, () => null, lookup, used));
-    const rest: MergedItem<LibraryBookRef>[] = hide ? [] : this.libraryBooks()
+    const groups = page.groups.map(g => ({
+      series: g.series,
+      items: placeOwned(g.books, v => this.positionIn(v, g.series?.id ?? null), lookup, used),
+      ...counts(g.books),
+    }));
+    const collections = placeOwned(page.collections, () => null, lookup, used);
+    const rarelyRead = placeOwned(page.rarelyRead, () => null, lookup, used);
+    const rest: MergedItem<LibraryBookRef>[] = this.libraryBooks()
       .filter(b => !used.has(b.id))
       .map(book => ({kind: 'library', book, position: null, index: -1}));
-    return {groups, collections, rarelyRead, rest};
+    return splitShelves(groups, collections, rarelyRead, rest);
   });
 
   constructor() {

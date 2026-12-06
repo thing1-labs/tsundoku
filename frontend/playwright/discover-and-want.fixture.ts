@@ -96,6 +96,11 @@ export async function installDiscoverAndWantRoutes(page: Page, scenario: Discove
       await asJson(route, want);
       return;
     }
+    // the library choice on /wanted (hl-67n.101): one library, so nothing to choose and nothing shown
+    if (pathname === '/api/v1/tsundoku/libraries/settings' && method === 'GET') {
+      await asJson(route, {main: 1, mine: null, choices: [{id: 1, name: 'Library'}]});
+      return;
+    }
     throw new Error(`Unhandled discover-and-want route: ${method} ${pathname}`);
   });
 }

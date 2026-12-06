@@ -44,8 +44,8 @@ import {LanguageChoice, LanguageChoiceComponent} from './language-choice.compone
                 <span class="missing">{{ t('missing', {numbers: missingNumbers().join(', ')}) }}</span>
               }
               <div class="hide-owned">
-                <p-checkbox [binary]="true" [ngModel]="hideOwned()" (ngModelChange)="hideOwned.set($event)" inputId="seriesHideOwned" />
-                <label for="seriesHideOwned">{{ t('hideOwned') }}</label>
+                <p-checkbox [binary]="true" [ngModel]="hideMissing()" (ngModelChange)="hideMissing.set($event)" inputId="seriesHideMissing" />
+                <label for="seriesHideMissing">{{ t('hideMissing') }}</label>
               </div>
               @if (page.languages) {
                 <app-language-choice [languages]="page.languages" id="seriesLanguageInternational" (changed)="onLanguage($event)" />
@@ -90,14 +90,14 @@ export class SeriesCatalogComponent {
   readonly problem = signal<DiscoveryProblem | null>(null);
   readonly loading = signal(false);
   private readonly latest = new LatestRequest();
-  readonly hideOwned = signal(false);
+  readonly hideMissing = signal(false);
   /** The language picked on this page; until then the user's saved choice applies (hl-67n.25). */
   private readonly lang = signal<LanguageParams | undefined>(undefined);
 
   readonly entries = computed(() => {
     const page = this.page();
     if (!page) return [];
-    return this.hideOwned() ? page.entries.filter(e => !e.book.owned) : page.entries;
+    return this.hideMissing() ? page.entries.filter(e => !!e.book.owned) : page.entries;
   });
 
   /** Whole-numbered books we don't have, e.g. "2, 5, 7". */

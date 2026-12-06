@@ -31,6 +31,12 @@
     @if (canEditMetadata()) {
       <app-author-info-fetch (finished)="onAuthorInfoFetched()" />
     }
+    <!-- TSUNDOKU: combine duplicate authors, admins only: it lists authors from every library (hl-67n.104) -->
+    @if (isAdmin()) {
+      <p-button size="small" [outlined]="true" icon="pi pi-users" [label]="'tsundoku.authors.combine.button' | transloco"
+                [pTooltip]="'tsundoku.authors.combine.buttonTooltip' | transloco" tooltipPosition="bottom"
+                (onClick)="openCombineAuthors()" />
+    }
 
     <span class="hidden h-6 w-px bg-border sm:block" aria-hidden="true"></span>
     <app-button

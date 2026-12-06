@@ -1,0 +1,110 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.authors.combine'">
+<div class="combine-authors-container">
+  <div class="panel-header">
+    <div class="header-icon-wrapper">
+      <i class="pi pi-users header-icon"></i>
+    </div>
+    <div class="header-text">
+      <h2 class="panel-title">{{ t('title') }}</h2>
+      <p class="panel-description">{{ t('description') }}</p>
+    </div>
+    <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary"
+              [ariaLabel]="t('close')" (click)="closeDialog()" class="close-button" />
+  </div>
+
+  <div class="dialog-content">
+    <div class="action-bar">
+      <div class="action-bar-left">
+        <p-button [label]="t('refresh')" icon="pi pi-refresh" severity="secondary" [outlined]="true"
+                  (click)="load()" [disabled]="isBusy() || state() === 'loading'" />
+        @if (state() === 'ready' && groups().length > 0) {
+          <span class="count">{{ t('count', {count: groups().length}) }}</span>
+        }
+      </div>
+      <div class="action-bar-right">
+        @if (sureGroups().length > 0) {
+          <p-button [label]="t('combineSure', {count: sureGroups().length})" icon="pi pi-check-circle"
+                    severity="success" (click)="confirmCombineSure()"
+                    [disabled]="isBusy()" [loading]="isBusy()" />
+        }
+      </div>
+    </div>
+
+    @let p = progress();
+    @if (p !== null) {
+      <p-progressBar [value]="p" [showValue]="false" />
+    }
+
+    @if (state() === 'ready' && groups().length > 0) {
+      <div class="help-text">
+        <i class="pi pi-info-circle"></i>
+        <span>{{ t('helpText') }}</span>
+      </div>
+    }
+
+    <div class="results-area">
+      @if (state() === 'loading') {
+        <div class="empty-state">
+          <i class="pi pi-spin pi-spinner"></i>
+          <p>{{ t('loading') }}</p>
+        </div>
+      } @else if (state() === 'error') {
+        <div class="empty-state">
+          <i class="pi pi-exclamation-circle"></i>
+          <p>{{ t('loadError') }}</p>
+        </div>
+      } @else if (groups().length === 0) {
+        <div class="empty-state">
+          <i class="pi pi-check-circle"></i>
+          <p>{{ t('none') }}</p>
+        </div>
+      } @else {
+        <div class="groups-list">
+          @for (g of groups(); track key(g)) {
+            @let gk = key(g);
+            <div class="group">
+              <div class="group-header">
+                <p-tag [value]="t('band.' + band(g))" [severity]="severity(g)" />
+                <span class="reason">{{ t('reason.' + g.reason) }}</span>
+                <div class="group-actions">
+                  <p-button [label]="t('combineInto', {name: keptName(g)})" icon="pi pi-check" size="small" severity="success"
+                            (click)="combineOne(g)" [disabled]="isBusy() || isWorking(g) || !canCombine(g)" [loading]="isWorking(g)" />
+                  <p-button [label]="t('notSame')" icon="pi pi-times" size="small" severity="secondary" [outlined]="true"
+                            (click)="dismiss(g)" [disabled]="isBusy() || isWorking(g)" />
+                </div>
+              </div>
+              <div class="group-authors" role="radiogroup" [attr.aria-label]="t('keepLabel')">
+                @for (a of g.authors; track a.id) {
+                  @let kept = choice(g).keepId === a.id;
+                  <div class="author-row" [class.kept]="kept" [class.left-out]="!kept && !isIncluded(g, a.id)">
+                    <p-radioButton [name]="'keep-' + gk" [value]="a.id" [inputId]="'keep-' + gk + '-' + a.id"
+                                   [ngModel]="choice(g).keepId" (ngModelChange)="setKeep(g, $event)"
+                                   [disabled]="isBusy() || isWorking(g)" />
+                    <label class="author-name" [for]="'keep-' + gk + '-' + a.id">{{ a.name }}</label>
+                    <a class="author-link" [routerLink]="['/author', a.id]" target="_blank" rel="noopener"
+                       [attr.aria-label]="t('open', {name: a.name})"><i class="pi pi-external-link"></i></a>
+                    <span class="author-books">{{ t('books', {count: a.books}) }}</span>
+                    @if (a.hardcoverId) {
+                      <span class="linked-badge">{{ t('linked') }}</span>
+                    }
+                    <span class="row-end">
+                      @if (kept) {
+                        <span class="keep-label">{{ t('keep') }}</span>
+                      } @else {
+                        <p-checkbox [binary]="true" [inputId]="'include-' + gk + '-' + a.id"
+                                    [ngModel]="isIncluded(g, a.id)" (ngModelChange)="setIncluded(g, a.id, $event)"
+                                    [disabled]="isBusy() || isWorking(g)" />
+                        <label class="include-label" [for]="'include-' + gk + '-' + a.id">{{ t('include') }}</label>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+</ng-container>

@@ -1,0 +1,204 @@
+// Tsundoku hl-67n.104. Same frame as Combine Editions.
+@use '../../../shared/styles/panel-shared' as panel;
+
+.combine-authors-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.panel-header {
+  @include panel.panel-header;
+
+  flex-shrink: 0;
+}
+
+.dialog-content {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 1.3125rem;
+  background: var(--color-page);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  padding-bottom: 0.6563rem;
+  border-bottom: 1px solid var(--color-border);
+
+  .action-bar-left,
+  .action-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.6563rem;
+  }
+
+  .count {
+    font-size: var(--app-text-sm);
+    color: var(--p-text-muted-color);
+  }
+}
+
+.help-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4375rem;
+  padding: 0.5469rem 0.6563rem;
+  font-size: 0.7109rem;
+  color: var(--p-text-muted-color);
+  background: var(--p-content-hover-background);
+  border-radius: 6px;
+  line-height: 1.4;
+
+  i {
+    flex-shrink: 0;
+    margin-top: 0.1094rem;
+    font-size: var(--app-text-sm);
+  }
+}
+
+.results-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.625rem 0.875rem;
+  color: var(--p-text-muted-color);
+  gap: 0.6563rem;
+
+  i {
+    font-size: 2.1875rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.8203rem;
+  }
+}
+
+.groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6563rem;
+}
+
+.group {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+
+  .group-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6563rem;
+    padding: 0.4375rem 0.6563rem;
+    border-bottom: 1px solid var(--color-border);
+
+    .reason {
+      font-size: 0.7109rem;
+      color: var(--p-text-muted-color);
+      min-width: 0;
+    }
+
+    .group-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 0.4375rem;
+      flex-shrink: 0;
+    }
+  }
+}
+
+.author-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6563rem;
+  padding: 0.4375rem 0.6563rem;
+  min-width: 0;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  &.kept {
+    background: var(--p-content-hover-background);
+  }
+
+  &.left-out .author-name {
+    color: var(--p-text-muted-color);
+    text-decoration: line-through;
+  }
+
+  .author-name {
+    font-weight: 600;
+    font-size: var(--app-text-sm);
+
+    // pre: a doubled space is sometimes the only difference, so it has to show.
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .author-link {
+    color: var(--p-text-muted-color);
+    font-size: var(--app-text-xs);
+  }
+
+  .author-books {
+    font-size: var(--app-text-xs);
+    color: var(--p-text-muted-color);
+    white-space: nowrap;
+  }
+
+  .linked-badge {
+    font-size: 0.5469rem;
+    font-weight: 700;
+    padding: 0.0547rem 0.2734rem;
+    border-radius: 3px;
+    background: var(--p-primary-100);
+    color: var(--p-primary-700);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .row-end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+    flex-shrink: 0;
+    font-size: var(--app-text-xs);
+  }
+
+  .keep-label {
+    font-weight: 700;
+    color: var(--p-primary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+}
+
+@media (width <= 640px) {
+  .group .group-header .group-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}

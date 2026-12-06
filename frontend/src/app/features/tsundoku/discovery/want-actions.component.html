@@ -4,7 +4,7 @@
       <a [routerLink]="['/book', owned.bookIds[0]]" class="state-link">
         <p-tag severity="success" icon="pi pi-check" [value]="t('state.inLibrary')" />
       </a>
-      @if (missingFormat(); as missing) {
+      @if (!formatsShown() && missingFormat(); as missing) {
         @if (!want()) {
           <p-button size="small" text [label]="t('wantFormat.' + missing)" icon="pi pi-plus"
                     [disabled]="busy()" (onClick)="doWant(missing)" />

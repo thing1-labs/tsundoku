@@ -133,3 +133,11 @@
 .library-cell {
   min-width: 0;
 }
+
+// Your books, then the ones you don't have (hl-67n.92).
+.section-title {
+  margin: 0.75rem 0 0;
+  padding-bottom: 0.35rem;
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--p-content-border-color, var(--surface-border));
+}

@@ -10,13 +10,14 @@ import {BookPage, BookView, CatalogEdition, DiscoveryProblem} from './discovery.
 import {DiscoveryService, discoveryProblem} from './discovery.service';
 import {formatPosition} from './catalog-book-card.component';
 import {ProviderNoticeComponent} from './provider-notice.component';
+import {FormatStatusComponent} from './format-status.component';
 import {WantActionsComponent} from './want-actions.component';
 import {LatestRequest} from './latest-request';
 
 /** /discover/book/:catalogId — one book with every edition (ebook, audiobook, print). */
 @Component({
   selector: 'app-discover-book-page',
-  imports: [RouterLink, TranslocoDirective, ProgressSpinner, ProviderNoticeComponent, WantActionsComponent],
+  imports: [RouterLink, TranslocoDirective, ProgressSpinner, ProviderNoticeComponent, WantActionsComponent, FormatStatusComponent],
   templateUrl: './discover-book-page.component.html',
   styleUrls: ['./discover-book-page.component.scss'],
 })

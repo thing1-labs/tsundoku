@@ -4991,7 +4991,10 @@
         "chooseAuthor": "Choose the Author",
         "inYourLibrary": "Your books by this author",
         "youHave": "You have {{ owned }} of {{ total }} books",
-        "hideOwned": "Hide books I have",
+        "hideMissing": "Hide books I don't have",
+        "yourBooks": "In your library",
+        "notYours": "Not in your library",
+        "collectionsOwned": "Collections and box sets",
         "onHardcover": "On Hardcover",
         "wrongAuthor": "Not the right author?",
         "candidatesTitle": "Which one is it?",
@@ -5012,7 +5015,7 @@
         "notFound": "This series wasn't found on Hardcover.",
         "youHave": "You have {{ owned }} of {{ total }}",
         "missing": "Missing: {{ numbers }}",
-        "hideOwned": "Hide books I have",
+        "hideMissing": "Hide books I don't have",
         "wantAll": {
           "ANY": "Want all {{ count }} missing",
           "BOTH": "Ebooks and audiobooks ({{ count }})",
@@ -5164,6 +5167,16 @@
           "saveFailedSummary": "Couldn't save the setting",
           "saveFailedDetail": "It is back to what was stored."
         }
+      },
+      "libraries": {
+        "mine": "Import my requests into",
+        "main": "Main library",
+        "help": "A requested book goes into the library its requester chose; anything else, or a book requested by people who chose different libraries, goes into the main library.",
+        "toast": {
+          "saveFailedSummary": "Couldn't save",
+          "saveFailedDetail": "The library choice was not saved."
+        },
+        "mainOption": "{{name}} (the main library)"
       }
     },
     "authors": {
@@ -5183,6 +5196,61 @@
           "stoppedDetail": "Hardcover stopped answering (daily limit or key) after {{done}} of {{total}} authors; {{updated}} updated. The other {{left}} are left for a later run, not filled from Audible.",
           "failedSummary": "Couldn't start",
           "failedDetail": "The author info fetch didn't start."
+        }
+      },
+      "combine": {
+        "button": "Combine Duplicates",
+        "buttonTooltip": "Find authors entered more than once, surest matches first",
+        "title": "Combine Duplicate Authors",
+        "description": "Authors that look like one person entered more than once, surest first",
+        "close": "Close",
+        "refresh": "Refresh",
+        "count": "{{count}} group(s)",
+        "combineSure": "Combine Sure Matches ({{count}})",
+        "combineInto": "Combine into {{name}}",
+        "notSame": "Not the Same",
+        "loading": "Looking for duplicate authors...",
+        "loadError": "Could not load the list.",
+        "none": "No duplicate authors found.",
+        "helpText": "Pick the name to keep; the ticked authors are folded into it. Their books move over, and the kept author gets their bio and Hardcover link if it has none. Book files are updated as your metadata settings say. \"Not the Same\" hides the group for good.",
+        "keepLabel": "Author to keep",
+        "keep": "Keep",
+        "include": "Combine",
+        "linked": "Hardcover",
+        "open": "Open {{name}} in a new tab",
+        "books": "{{count}} book(s)",
+        "band": {
+          "sure": "Sure match",
+          "likely": "Likely match",
+          "possible": "Possible match"
+        },
+        "reason": {
+          "SAME_HARDCOVER": "Both linked to the same Hardcover author",
+          "SAME_NAME": "Same name; only punctuation, spacing, accents or order differ",
+          "REORDERED": "Same words in another order",
+          "SUFFIX": "Same name apart from Jr., (ed.) or similar",
+          "MIDDLE_NAME": "A middle name or initial added or left out",
+          "INITIALS": "Initials on one side, names on the other",
+          "TYPO": "A letter or two apart"
+        },
+        "confirm": {
+          "header": "Combine Sure Matches",
+          "message": "Combine {{count}} group(s) marked as sure matches? Each keeps the name shown as Keep.",
+          "accept": "Combine"
+        },
+        "toast": {
+          "combinedSummary": "Combined",
+          "combinedDetail": "{{count}} author(s) combined into {{name}}",
+          "combinedManySummary": "Combined",
+          "combinedManyDetail": "Combined {{count}} group(s)",
+          "combineFailedSummary": "Combine failed",
+          "combineFailedDetail": "Could not combine these authors",
+          "combineFailedManySummary": "Combine failed",
+          "combineFailedManyDetail": "{{count}} group(s) could not be combined",
+          "dismissFailedSummary": "Couldn't save",
+          "dismissFailedDetail": "Could not hide this group",
+          "loadFailedSummary": "Couldn't load",
+          "loadFailedDetail": "Could not load duplicate authors"
         }
       }
     },
@@ -5330,6 +5398,28 @@
         "openFailedDetail": "",
         "fetchingSummary": "Fetching metadata",
         "fetchingDetail": "Started a fetch for {{title}}."
+      }
+    },
+    "formats": {
+      "label": "Formats in your library",
+      "name": {
+        "EBOOK": "Ebook",
+        "AUDIOBOOK": "Audiobook"
+      },
+      "owned": "In your library",
+      "missing": "Not in your library",
+      "none": "No edition known",
+      "want": "Want",
+      "get": "Get",
+      "askAgain": "Ask again",
+      "wantTooltip": "Ask an admin to get this format",
+      "wantTooltipAdmin": "Put this format on your list",
+      "getTooltip": "Approve: put this format in the download queue for your acquisition tools",
+      "status": {
+        "LISTED": "On your list",
+        "WANTED": "Wanted",
+        "QUEUED": "Queued",
+        "DECLINED": "Declined"
       }
     }
   }

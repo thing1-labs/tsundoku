@@ -29,6 +29,8 @@ export class WantActionsComponent {
   private readonly t = inject(TranslocoService);
   readonly view = input.required<BookView>();
   readonly compact = input(false);
+  /** The page shows the format lines (hl-67n.100), which offer the missing format themselves. */
+  readonly formatsShown = input(false);
   readonly changed = output<BookView>();
 
   private readonly feedback = injectBookActionFeedback();

@@ -22,7 +22,14 @@ import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.repository.BookRepository;
 import org.booklore.service.task.TaskCronService;
+import org.booklore.tsundoku.authors.AuthorDuplicateFinder;
+import org.booklore.tsundoku.authors.AuthorDuplicateService;
 import org.booklore.tsundoku.authors.AuthorInfoQueries;
+import org.booklore.tsundoku.bookdrop.ImportDestinationService;
+import org.booklore.tsundoku.bookdrop.ImportDestinations;
+import org.booklore.tsundoku.integration.DeliveryEntity;
+import org.booklore.tsundoku.integration.DeliveryRepository;
+import org.booklore.model.entity.BookdropFileEntity;
 import org.booklore.tsundoku.catalog.CatalogCacheEntity;
 import org.booklore.tsundoku.catalog.CatalogCachePruner;
 import org.booklore.tsundoku.catalog.CatalogCacheRepository;
@@ -142,6 +149,8 @@ class TsundokuMariaDbTest {
     @Autowired
     private AuthorInfoQueries authorQueries;
     @Autowired
+    private AuthorDuplicateService authorDuplicates;
+    @Autowired
     private CatalogCachePruner cachePruner;
     @Autowired
     private EditionDismissalRepository dismissals;
@@ -155,6 +164,10 @@ class TsundokuMariaDbTest {
     private EditionMergeService mergeService;
     @Autowired
     private BookRepository bookRepository;
+    @Autowired
+    private ImportDestinationService destinations;
+    @Autowired
+    private DeliveryRepository deliveryRows;
 
     // ---- migrations ------------------------------------------------------------------------------
 
@@ -400,6 +413,42 @@ class TsundokuMariaDbTest {
         assertThat(authorQueries.newestId()).isGreaterThanOrEqualTo(ids.locked());
     }
 
+    @Test
+    void duplicateAuthorsAreFoundCombinedWithTheirLinkAndDismissedForGood() {
+        String tag = "Qx" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        record Ids(long keep, long other, long a, long b) {
+        }
+        Ids ids = inTransaction(() -> new Ids(
+                authorRow(tag + " Testerson", null, false, false).getId(),
+                authorRow("Testerson, " + tag, "A bio.", false, false).getId(),
+                authorRow(tag + " Zeta Lindqvist", null, false, false).getId(),
+                authorRow(tag + " Lindqvist", null, false, false).getId()));
+        links.save(CatalogLinkEntity.builder().kind(CatalogLinkEntity.Kind.AUTHOR).localKey(String.valueOf(ids.other()))
+                .catalogId("hardcover:99").catalogName("Testerson").chosenByUser(true).linkedAt(Instant.now()).build());
+
+        List<AuthorDuplicateFinder.Group> before = authorDuplicates.suggestions().stream()
+                .filter(g -> g.authors().stream().anyMatch(a -> a.name().contains(tag))).toList();
+        assertThat(before).extracting(AuthorDuplicateFinder.Group::reason)
+                .containsExactly(AuthorDuplicateFinder.Reason.SAME_NAME, AuthorDuplicateFinder.Reason.MIDDLE_NAME);
+
+        authorDuplicates.merge(ids.keep(), List.of(ids.other()));
+        authorDuplicates.dismiss(List.of(ids.a(), ids.b()));
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM author WHERE id = ?", Long.class, ids.other())).isZero();
+        assertThat(jdbc.queryForObject("SELECT description FROM author WHERE id = ?", String.class, ids.keep())).isEqualTo("A bio.");
+        assertThat(links.findByKindAndLocalKeyIn(CatalogLinkEntity.Kind.AUTHOR, List.of(String.valueOf(ids.keep()), String.valueOf(ids.other()))))
+                .singleElement().satisfies(l -> {
+                    assertThat(l.getLocalKey()).isEqualTo(String.valueOf(ids.keep()));
+                    assertThat(l.getCatalogId()).isEqualTo("hardcover:99");
+                });
+        assertThat(authorDuplicates.suggestions()).noneMatch(g -> g.authors().stream().anyMatch(a -> a.name().contains(tag)));
+
+        // A dismissal goes with its author. In a transaction: the pool does not auto-commit.
+        inTransaction(() -> jdbc.update("DELETE FROM author WHERE id = ?", ids.b()));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM tsundoku_author_dismissal WHERE author_low_id = ? OR author_high_id = ?",
+                Long.class, ids.b(), ids.b())).isZero();
+    }
+
     private org.booklore.model.entity.AuthorEntity authorRow(String name, String description, boolean descriptionLocked, boolean photoLocked) {
         org.booklore.model.entity.AuthorEntity a = new org.booklore.model.entity.AuthorEntity();
         a.setName(name);
@@ -494,6 +543,51 @@ class TsundokuMariaDbTest {
                 .contains(nowhere)
                 .as("in a library Alice can see: done; in one she cannot: a copy, not a download")
                 .doesNotContain(inA, inB);
+    }
+
+    @Test
+    void aDeliveryGoesToTheRequestersLibraryAndTheFolderHoldingItsFormat(@TempDir Path folder) {
+        record Fixture(long main, long theirs, long audioPath, long mainPath, long alice, long delivered, long plain) {
+        }
+        String catalogId = "hardcover:" + Math.abs(UUID.randomUUID().getMostSignificantBits() % 1_000_000_000L);
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        Fixture f = inTransaction(() -> {
+            LibraryEntity main = library("main", folder.resolve("main"));
+            LibraryEntity theirs = library("theirs", folder.resolve("ebooks"));
+            LibraryPathEntity audio = LibraryPathEntity.builder().library(theirs).path(folder.resolve("audio").toString()).build();
+            entityManager.persist(audio);
+            theirs.getLibraryPaths().add(audio);
+            book(theirs, "An Ebook", BookFileType.EPUB, "e.epub");
+            book(theirs, "An Audiobook", BookFileType.AUDIOBOOK, "a.m4b").setLibraryPath(audio);
+            BookLoreUserEntity alice = user("dest-alice");
+            alice.getLibraries().add(theirs);
+            entityManager.persist(WantEntity.builder().userId(alice.getId()).catalogId(catalogId).title("Wanted")
+                    .formats(WantEntity.Formats.AUDIOBOOK).status(WantEntity.Status.QUEUED).decidedAt(Instant.now()).build());
+            BookdropFileEntity delivered = BookdropFileEntity.builder().fileName(tag + ".m4b").filePath("/nowhere/" + tag + ".m4b")
+                    .status(BookdropFileEntity.Status.PENDING_REVIEW).build();
+            BookdropFileEntity plain = BookdropFileEntity.builder().fileName(tag + ".epub").filePath("/nowhere/" + tag + ".epub")
+                    .status(BookdropFileEntity.Status.PENDING_REVIEW).build();
+            entityManager.persist(delivered);
+            entityManager.persist(plain);
+            entityManager.flush();
+            return new Fixture(main.getId(), theirs.getId(), audio.getId(), main.getLibraryPaths().getFirst().getId(),
+                    alice.getId(), delivered.getId(), plain.getId());
+        });
+        inTransaction(() -> deliveryRows.save(new DeliveryEntity(tag + ".m4b", catalogId, Instant.now(), null)));
+        destinations.setMainLibrary(f.main());
+        destinations.setRequestLibrary(f.alice(), f.theirs());
+
+        assertThat(destinations.mainLibrary()).contains(f.main());
+        assertThat(destinations.requestLibrary(f.alice())).contains(f.theirs());
+        assertThatThrownBy(() -> destinations.setRequestLibrary(f.alice(), f.main())).as("not one of hers")
+                .isInstanceOf(org.booklore.exception.APIException.class);
+        assertThat(destinations.destinations()).filteredOn(d -> d.fileId() == f.delivered() || d.fileId() == f.plain())
+                .containsExactlyInAnyOrder(
+                        new ImportDestinationService.FileDestination(f.delivered(), f.theirs(), f.audioPath(), true, ImportDestinations.Why.REQUESTED),
+                        new ImportDestinationService.FileDestination(f.plain(), f.main(), f.mainPath(), false, ImportDestinations.Why.MAIN));
+
+        destinations.setRequestLibrary(f.alice(), null);
+        assertThat(destinations.requestLibrary(f.alice())).isEmpty();
     }
 
     private static BookLoreUser withId(BookLoreUser user, long id) {

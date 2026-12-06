@@ -211,6 +211,11 @@ p-inputgroup.disabled {
   }
 }
 
+// TSUNDOKU: the selection and import buttons, moved up from the footer (hl-67n.101)
+.selection-row {
+  margin-bottom: 0.875rem;
+}
+
 .action-buttons {
   display: flex;
   gap: 0.875rem;

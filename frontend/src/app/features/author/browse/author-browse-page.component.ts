@@ -37,6 +37,9 @@ import {invalidateAuthorCollections} from '../data/author-query-cache';
 import {UserService} from '../../settings/user-management/user.service';
 import {AuthorInfoFetchComponent} from '../../tsundoku/authors/author-info-fetch.component';
 import {createAuthorBrowseLabels} from './author-browse-labels';
+import {Button} from '@openng/optimus-ui/button';
+import {Tooltip} from '@openng/optimus-ui/tooltip';
+import {CombineAuthorsLauncherService} from '../../tsundoku/authors/combine-authors-launcher.service';
 
 const AUTHOR_MIN_SCALE = 0.7;
 const AUTHOR_MAX_SCALE = 1.3;
@@ -70,6 +73,9 @@ const AUTHOR_BROWSE_MESSAGES: BrowsePageMessages = {
     AuthorBrowseBulkBarComponent,
     AuthorMenuComponent,
     AuthorInfoFetchComponent,
+    // TSUNDOKU: the Combine Duplicates button (hl-67n.104)
+    Button,
+    Tooltip,
   ],
   templateUrl: './author-browse-page.component.html',
 })
@@ -79,6 +85,8 @@ export class AuthorBrowsePageComponent {
   private readonly localStorage = inject(LocalStorageService);
   private readonly userService = inject(UserService);
   private readonly queryClient = inject(QueryClient);
+  // TSUNDOKU: Combine Duplicates (hl-67n.104)
+  private readonly combineAuthors = inject(CombineAuthorsLauncherService);
   private readonly cardScale = new ScalePreference(this.localStorage, {
     storageKey: 'authorScalePreference',
     minScale: AUTHOR_MIN_SCALE,
@@ -92,6 +100,13 @@ export class AuthorBrowsePageComponent {
     const permissions = this.userService.currentUser()?.permissions;
     return !!permissions?.admin || !!permissions?.canEditMetadata;
   });
+
+  // TSUNDOKU: Combine Duplicates (hl-67n.104)
+  protected readonly isAdmin = computed(() => !!this.userService.currentUser()?.permissions.admin);
+
+  protected openCombineAuthors(): void {
+    void this.combineAuthors.open();
+  }
 
   protected onAuthorInfoFetched(): void {
     void invalidateAuthorCollections(this.queryClient);
