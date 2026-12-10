@@ -17,6 +17,7 @@ describe('nav-catalog', () => {
       'series',
       'authors',
       'discover',
+      'public-domain',
       'wanted',
       'notebook',
     ]);
@@ -29,6 +30,7 @@ describe('nav-catalog', () => {
       'series',
       'authors',
       'discover',
+      'public-domain',
       'wanted',
       'notebook',
       'settings',
@@ -45,6 +47,7 @@ describe('nav-catalog', () => {
       'series',
       'authors',
       'discover',
+      'public-domain',
       'wanted',
       'notebook',
       'settings',

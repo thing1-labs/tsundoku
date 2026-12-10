@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 public record LanguageFilter(String language, boolean international) {
 
-    static final String DEFAULT_LANGUAGE = "en";
+    public static final String DEFAULT_LANGUAGE = "en";
     private static final Pattern CODE = Pattern.compile("[a-z]{2,3}");
 
     /** The page's choice: the request's, else the user's saved one, else English with the filter on. */
@@ -33,7 +33,7 @@ public record LanguageFilter(String language, boolean international) {
     }
 
     /** "en-US", "EN" and "en_GB" are all "en"; anything that isn't a language code is null. */
-    static String normalize(String raw) {
+    public static String normalize(String raw) {
         if (raw == null) {
             return null;
         }

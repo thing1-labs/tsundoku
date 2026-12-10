@@ -66,6 +66,8 @@ export const routes: Routes = [
       {path: 'author/:authorId', loadComponent: () => import('./features/author/detail/author-detail/author-detail.component').then(m => m.AuthorDetailComponent)},
       {path: 'magic-shelf/:magicShelfId/books', canActivateChild: [validBookBrowseScope], children: bookBrowseRoutes()},
       // Tsundoku F2/F3: discovery and the wishlist
+      // Tsundoku hl-67n.105.4: public domain ebooks
+      {path: 'public-domain', loadComponent: () => import('./features/tsundoku/public-domain/public-domain-page.component').then(m => m.PublicDomainPageComponent)},
       {path: 'discover', loadComponent: () => import('./features/tsundoku/discovery/discover-page.component').then(m => m.DiscoverPageComponent)},
       {path: 'discover/author/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-author-page.component').then(m => m.DiscoverAuthorPageComponent)},
       {path: 'discover/series/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-series-page.component').then(m => m.DiscoverSeriesPageComponent)},

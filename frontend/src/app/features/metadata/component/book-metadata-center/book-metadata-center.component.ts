@@ -17,6 +17,8 @@ import {MetadataSearcherComponent} from './metadata-searcher/metadata-searcher.c
 import {SidecarViewerComponent} from './sidecar-viewer/sidecar-viewer.component';
 import {injectQuery} from '@tanstack/angular-query';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
+import {BookLoadProblem, bookLoadProblem} from '../../../tsundoku/book-access/book-unavailable';
+import {BookUnavailableComponent} from '../../../tsundoku/book-access/book-unavailable.component';
 
 enum BookMetadataTab {
   View = 'view',
@@ -29,7 +31,7 @@ enum BookMetadataTab {
   selector: 'app-book-metadata-center',
   standalone: true,
   templateUrl: './book-metadata-center.component.html',
-  imports: [
+  imports: [BookUnavailableComponent,
     Tabs,
     TabList,
     Tab,
@@ -75,6 +77,9 @@ export class BookMetadataCenterComponent implements OnInit {
     return this.bookService.bookDetailQueryOptions(bookId, true);
   });
   readonly book = computed(() => this.bookQuery.data() ?? null);
+  // TSUNDOKU: a book that can't be loaded says why, instead of "Loading book details..." for good (hl-67n.106.1.6)
+  readonly loadProblem = computed((): BookLoadProblem | null =>
+    this.bookQuery.isError() && !this.bookQuery.data() ? bookLoadProblem(this.bookQuery.error()) : null);
   private _tab: BookMetadataTab = BookMetadataTab.View;
   readonly canEditMetadata = computed(() => {
     const user = this.userService.currentUser();

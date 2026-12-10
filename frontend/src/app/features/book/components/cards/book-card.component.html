@@ -17,7 +17,7 @@
       />
 
       @if (badgeVisible()) {
-        <span [class]="badgeClass" data-testid="badge">
+        <span [class]="badgeClass()" data-testid="badge">
           @if (isSeries()) {
             {{ 'book.fields.series' | transloco }}
           } @else {

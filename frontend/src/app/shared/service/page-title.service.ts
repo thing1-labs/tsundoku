@@ -10,7 +10,9 @@ export class PageTitleService {
 
     setBookPageTitle(book: Book) {
         const title = [
-            `${book.libraryName}/${book.metadata?.title || book.fileName}`,
+            // TSUNDOKU: the tab starts with the book, not "Library/"; the library name pushed the
+            // title out of narrow tabs (hl-67n.103.11).
+            book.metadata?.title || book.fileName,
             book.metadata?.seriesName ? `(${book.metadata.seriesName} series)` : false,
             book.metadata?.authors?.length ? `- by ${new Intl.ListFormat('en').format(book.metadata?.authors)}` : false,
             `(${book.primaryFile?.bookType})`

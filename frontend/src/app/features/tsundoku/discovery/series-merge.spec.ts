@@ -81,4 +81,10 @@ describe('missingNumbers', () => {
   it('lists whole-numbered books we do not have', () => {
     expect(missingNumbers(page([entry(1, 1, [10]), entry(2, 2), entry(3, 2.5), entry(4, 4), entry(5, null)]))).toEqual([2, 4]);
   });
+
+  it('leaves out announced books (hl-67n.111)', () => {
+    const announced = entry(6, 6);
+    announced.book.book.releaseYear = new Date().getFullYear() + 5;
+    expect(missingNumbers(page([entry(1, 1, [10]), entry(2, 2), announced]))).toEqual([2]);
+  });
 });

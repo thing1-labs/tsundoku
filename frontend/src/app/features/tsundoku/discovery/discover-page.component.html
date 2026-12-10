@@ -15,7 +15,7 @@
       <p-button type="submit" icon="pi pi-search" [label]="t('search')" [disabled]="draft().trim().length < 2 || loading()" />
     </form>
 
-    <app-provider-notice [source]="results()?.source ?? null" [problem]="problem()" />
+    <app-provider-notice [source]="results()?.source ?? null" [problem]="searchProblem()" />
 
     @if (loading()) {
       <div class="loading"><p-progressSpinner strokeWidth="4" /><span>{{ t('searching') }}</span></div>

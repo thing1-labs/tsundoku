@@ -12,12 +12,12 @@ import {TagColor, TagComponent} from '../../../shared/components/tag/tag.compone
 import {DatePipe} from '@angular/common';
 
 const ACTION_COLOR_GROUPS: [TagColor, string[]][] = [
-  ['red', ['USER_DELETED', 'LIBRARY_DELETED', 'BOOK_DELETED', 'SHELF_DELETED', 'MAGIC_SHELF_DELETED', 'EMAIL_PROVIDER_DELETED', 'OPDS_USER_DELETED', 'AUTHOR_DELETED']],
-  ['green', ['USER_CREATED', 'LIBRARY_CREATED', 'BOOK_UPLOADED', 'SHELF_CREATED', 'MAGIC_SHELF_CREATED', 'EMAIL_PROVIDER_CREATED', 'OPDS_USER_CREATED', 'LOGIN_SUCCESS']],
+  ['red', ['USER_DELETED', 'LIBRARY_DELETED', 'BOOK_DELETED', 'SHELF_DELETED', 'MAGIC_SHELF_DELETED', 'EMAIL_PROVIDER_DELETED', 'OPDS_USER_DELETED', 'AUTHOR_DELETED', 'INTEGRATION_TOKEN_REVOKED']],
+  ['green', ['USER_CREATED', 'LIBRARY_CREATED', 'BOOK_UPLOADED', 'SHELF_CREATED', 'MAGIC_SHELF_CREATED', 'EMAIL_PROVIDER_CREATED', 'OPDS_USER_CREATED', 'LOGIN_SUCCESS', 'INTEGRATION_TOKEN_CREATED']],
   ['blue', ['USER_UPDATED', 'LIBRARY_UPDATED', 'SHELF_UPDATED', 'MAGIC_SHELF_UPDATED', 'EMAIL_PROVIDER_UPDATED', 'OPDS_USER_UPDATED']],
   ['purple', ['METADATA_UPDATED', 'AUTHOR_METADATA_UPDATED']],
   ['orange', ['SETTINGS_UPDATED', 'OIDC_CONFIG_CHANGED', 'NAMING_PATTERN_CHANGED']],
-  ['amber', ['PASSWORD_CHANGED', 'PERMISSIONS_CHANGED']],
+  ['amber', ['PASSWORD_CHANGED', 'PERMISSIONS_CHANGED', 'KOREADER_CREDENTIALS_UPDATED']],
   ['fuchsia', ['LOGIN_FAILED']],
   ['pink', ['LOGIN_RATE_LIMITED', 'REFRESH_RATE_LIMITED']],
   ['teal', ['LIBRARY_SCANNED', 'BOOK_SENT', 'BOOK_FILE_DETACHED', 'DUPLICATE_BOOKS_MERGED']],
@@ -69,6 +69,10 @@ export class AuditLogsComponent implements OnInit {
   actionOptions: ActionOption[] = [
     {label: 'All Actions', value: ''},
     {label: 'Login Success', value: 'LOGIN_SUCCESS'},
+    // TSUNDOKU: hl-67n.103.14
+    {label: 'Integration Token Created', value: 'INTEGRATION_TOKEN_CREATED'},
+    {label: 'Integration Token Revoked', value: 'INTEGRATION_TOKEN_REVOKED'},
+    {label: 'KOReader Credentials Updated', value: 'KOREADER_CREDENTIALS_UPDATED'},
     {label: 'Login Failed', value: 'LOGIN_FAILED'},
     {label: 'User Created', value: 'USER_CREATED'},
     {label: 'User Updated', value: 'USER_UPDATED'},

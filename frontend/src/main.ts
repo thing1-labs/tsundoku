@@ -24,6 +24,7 @@ import { AVAILABLE_LANGS, TranslocoInlineLoader } from './app/core/config/transl
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import { injectCommandErrorToasts } from './app/core/data/command-errors';
 import { provideLucideConfig } from '@lucide/angular';
+import {retryUnlessClientError} from './app/features/tsundoku/book-access/book-unavailable';
 
 document.addEventListener('touchstart', () => undefined, { passive: true });
 
@@ -36,7 +37,8 @@ bootstrapApplication(AppComponent, {
       defaultOptions: {
         queries: {
           staleTime: Infinity,
-          retry: 2,
+          // TSUNDOKU: a 4xx answer won't change on a retry (hl-67n.106.1.6)
+          retry: retryUnlessClientError,
           refetchOnWindowFocus: true,
         },
       },

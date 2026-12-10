@@ -40,6 +40,12 @@ export class DiscoverPageComponent {
   readonly loading = signal(false);
   private readonly latest = new LatestRequest();
   readonly status = signal<DiscoveryStatus | null>(null);
+  // The page already says "not set up" from the status call; a search answers with the same
+  // reason, and showing it twice read as two problems (hl-67n.103.1).
+  readonly searchProblem = computed(() => {
+    const p = this.problem();
+    return p?.reason === 'NOT_CONFIGURED' && this.status()?.configured === false ? null : p;
+  });
   readonly hasResults = computed(() => {
     const r = this.results();
     return !!r && (r.authors.length + r.series.length + r.books.length) > 0;

@@ -127,6 +127,8 @@ public class BookCreatorService {
     }
 
     public void addCategoriesToBook(Set<String> categories, BookEntity bookEntity) {
+        // TSUNDOKU: genres read from a new book's file skip format names too (hl-67n.108, see FormatGenres).
+        categories = org.booklore.tsundoku.metadata.FormatGenres.withoutFormats(categories);
         if (categories == null || categories.isEmpty()) return;
         if (bookEntity.getMetadata().getCategories() == null) {
             bookEntity.getMetadata().setCategories(new HashSet<>());

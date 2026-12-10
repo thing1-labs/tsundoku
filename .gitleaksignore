@@ -1,0 +1,6 @@
+# Findings allowed on purpose. Each line is a gitleaks fingerprint (commit:file:rule:line), so a new
+# secret in the same file is still caught. Say why above each one.
+
+# Upstream Grimmory #3310 (hl-67n.31): Goodreads' public web-client key, hard-coded upstream in
+# their public repository. Not a credential of ours.
+9b7772ce139f526640edd8cfd61bc5fe3b2c45f9:backend/src/main/java/org/booklore/service/metadata/parser/GoodReadsParser.java:generic-api-key:49

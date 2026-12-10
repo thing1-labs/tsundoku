@@ -6,6 +6,7 @@ import {injectBookActionFeedback} from '../../book/service/book-action-feedback'
 import {SeriesPage, WantFormats} from './discovery.models';
 import {DiscoveryService} from './discovery.service';
 import {satisfies} from './owned-formats';
+import {isAnnounced} from './announced';
 
 /** Asks for every missing main book of a series at once, in any format, one, or both (hl-67n.54). */
 @Component({
@@ -39,12 +40,12 @@ export class SeriesWantAllComponent {
     return all.map(formats => ({formats, ids: this.wantable(formats)})).filter(o => o.ids.length > 0);
   });
 
-  /** The main (whole-numbered) books that lack this format and are not asked for yet. */
+  /** The main (whole-numbered) books that lack this format and are not asked for yet; announced ones wait until they are out (hl-67n.111). */
   wantable(formats: WantFormats): string[] {
     const ebook = formats === 'EBOOK' || formats === 'BOTH';
     const audio = formats === 'AUDIOBOOK' || formats === 'BOTH';
     return this.page().entries
-      .filter(e => e.position != null && Number.isInteger(e.position))
+      .filter(e => e.position != null && Number.isInteger(e.position) && !isAnnounced(e.book.book))
       .filter(({book: v}) => (!v.want || v.want.status === 'LISTED') && !satisfies(v.owned, formats)
         && !(ebook && v.book.hasEbook === false) && !(audio && v.book.hasAudiobook === false))
       .map(e => e.book.book.id);

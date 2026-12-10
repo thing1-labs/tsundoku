@@ -1,6 +1,8 @@
 package org.booklore.service.koreader;
 
 import lombok.RequiredArgsConstructor;
+import org.booklore.model.enums.AuditAction;
+import org.booklore.service.audit.AuditService;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.ApiError;
@@ -25,6 +27,7 @@ public class KoreaderUserService {
     private final UserRepository userRepository;
     private final KoreaderUserRepository koreaderUserRepository;
     private final KoreaderUserMapper koreaderUserMapper;
+    private final AuditService auditService; // TSUNDOKU: hl-67n.103.14
 
     @Transactional
     public KoreaderUser upsertUser(String username, String rawPassword) {
@@ -52,6 +55,9 @@ public class KoreaderUserService {
                 saved.getId(), saved.getUsername(),
                 authService.getAuthenticatedUser().getUsername());
 
+        // TSUNDOKU: credential changes left no trace in the audit log (hl-67n.103.14).
+        auditService.log(AuditAction.KOREADER_CREDENTIALS_UPDATED, "KoreaderUser", saved.getId(),
+                "KOReader credentials " + (isUpdate ? "updated" : "created") + " for username " + saved.getUsername());
         return koreaderUserMapper.toDto(saved);
     }
 

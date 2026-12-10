@@ -157,6 +157,13 @@ class TsundokuMariaDbTest {
     @Autowired
     private TsundokuState state;
     @Autowired
+    private org.booklore.tsundoku.gallery.GalleryService gallery;
+    @Autowired
+    private org.booklore.tsundoku.publicdomain.PublicDomainService publicDomain;
+    // no test reaches the internet: every fetch answers 0, so a queued book fails at once
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private org.booklore.tsundoku.gallery.SafeFetcher fetcher;
+    @Autowired
     private LocalLibrary localLibrary;
     @Autowired
     private AcquisitionService acquisition;
@@ -489,6 +496,41 @@ class TsundokuMariaDbTest {
         assertThat(audio.title()).isEqualTo("Book In B");
     }
 
+    /** V15 (hl-67n.108): format-only genres leave unlocked books; subjects and locked books are untouched. */
+    @Test
+    void formatGenresAreRemovedFromUnlockedBooksOnly(@TempDir Path folder) {
+        record Fixture(long plain, long locked) {
+        }
+        Fixture f = inTransaction(() -> {
+            LibraryEntity lib = library("format genres", folder.resolve("g"));
+            BookEntity plain = book(lib, "Tagged Audiobook", BookFileType.EPUB, "t.epub");
+            BookEntity locked = book(lib, "Locked Genres", BookFileType.EPUB, "l.epub");
+            for (String name : List.of("Audiobook", "epub; ebook", "Children's Audiobooks", "Fantasy"))
+                plain.getMetadata().getCategories().add(category(name));
+            locked.getMetadata().getCategories().add(category("Audiobook"));
+            locked.getMetadata().setCategoriesLocked(true);
+            entityManager.flush();
+            return new Fixture(plain.getId(), locked.getId());
+        });
+
+        new ResourceDatabasePopulator(new ClassPathResource(migrationFile(15))).execute(dataSource);
+
+        String genres = "SELECT c.name FROM book_metadata_category_mapping m JOIN category c ON c.id = m.category_id"
+                + " WHERE m.book_id = ? ORDER BY c.name";
+        assertThat(jdbc.queryForList(genres, String.class, f.plain())).containsExactly("Children's Audiobooks", "Fantasy");
+        assertThat(jdbc.queryForList(genres, String.class, f.locked())).containsExactly("Audiobook");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM category WHERE name = 'epub; ebook'", Integer.class)).isZero();
+    }
+
+    private CategoryEntity category(String name) {
+        List<CategoryEntity> found = entityManager.createQuery("SELECT c FROM CategoryEntity c WHERE c.name = :n", CategoryEntity.class)
+                .setParameter("n", name).getResultList();
+        if (!found.isEmpty()) return found.getFirst();
+        CategoryEntity category = CategoryEntity.builder().name(name).build();
+        entityManager.persist(category);
+        return category;
+    }
+
     /** A restricted user's "you own this" markers must not reveal books upstream hides from them (hl-67n.24). */
     @Test
     void ownershipLeavesOutBooksTheUsersContentRestrictionsHide(@TempDir Path folder) {
@@ -716,6 +758,195 @@ class TsundokuMariaDbTest {
     private static Catalog.Book hardcoverBook(long id, String title) {
         return new Catalog.Book("hardcover:" + id, title, null, null, null, null, null, null, List.of(), List.of(),
                 false, null, null, List.of(), null, List.of(), List.of(), List.of());
+    }
+
+    /** hl-67n.105.4: browse, add once, the daily limit; and a download's state changes are committed. */
+    @Test
+    void publicDomainBooksAreSearchedAndAddedOnceWithinTheDailyLimit(@TempDir Path folder) throws java.io.IOException {
+        BookLoreUserEntity real = inTransaction(() -> user("pd-admin"));
+        BookLoreUser admin = dtoUser(true);
+        admin.setId(real.getId());
+        admin.setUsername(real.getUsername());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(admin, null, List.of()));
+        try {
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_installed_integration"));
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_pd_download"));
+            long libraryId = inTransaction(() -> library("Public Domain", folder.resolve("pd")).getId());
+            var added = gallery.add("public-domain-ebooks");
+            long id = added.detail().integration().id();
+            gallery.saveSettings(id, new org.booklore.tsundoku.gallery.GalleryDtos.SettingsUpdate(
+                    java.util.Map.of("library", libraryId, "downloads_per_day", 3, "free_space_reserve_gb", 0), null, java.util.Map.of("gutenberg", true, "wikisource", true)));
+
+            publicDomain.replaceGutenberg(List.of(
+                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("1342", "Pride and Prejudice", "Jane Austen", "en", "", null),
+                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("11", "Alice's Adventures in Wonderland", "Lewis Carroll", "en", "", null),
+                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("17489", "Les Misérables", "Victor Hugo", "fr", "", null)));
+            var page = publicDomain.search("gutenberg", "austen", "en", 0);
+            assertThat(page.unavailable()).isNull();
+            assertThat(page.titles()).extracting(t -> t.id()).containsExactly("1342");
+            assertThat(publicDomain.search("gutenberg", "", "fr", 0).titles()).extracting(t -> t.id()).containsExactly("17489");
+            assertThat(publicDomain.search("gutenberg", "100%_", null, 0).titles()).isEmpty();
+
+            // hold the worker inside the first download, so the book stays "downloading" while it is clicked again
+            java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+            when(fetcher.download(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any(), any())).thenAnswer(inv -> {
+                release.await(30, java.util.concurrent.TimeUnit.SECONDS);
+                return 0;
+            });
+            var first = publicDomain.add("gutenberg", "1342");
+            var again = publicDomain.add("gutenberg", "1342");
+            assertThat(again.id()).as("one book, one download, however often it is clicked").isEqualTo(first.id());
+            publicDomain.add("gutenberg", "11");
+            // Wikisource: the title comes from Wikisource by page id, not from the caller
+            when(fetcher.get(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(
+                    "{\"query\":{\"pages\":[{\"pageid\":123,\"ns\":0,\"title\":\"The Raven (Poe)\"}]}}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertThat(publicDomain.add("wikisource", "123").title()).isEqualTo("The Raven (Poe)");
+            assertThatThrownBy(() -> publicDomain.add("wikisource", "../1")).hasMessageContaining("No such book");
+            assertThatThrownBy(() -> publicDomain.add("gutenberg", "17489")).hasMessageContaining("limit of 3");
+            assertThatThrownBy(() -> publicDomain.add("gutenberg", "999999")).hasMessageContaining("catalogue");
+            release.countDown();
+            // the fetch "fails" (mock answers 0): the state change must reach the database, not roll back
+            long until = System.currentTimeMillis() + 15_000;
+            String state = null;
+            while (System.currentTimeMillis() < until && !"FAILED".equals(state)) {
+                state = jdbc.queryForObject("SELECT state FROM tsundoku_pd_download WHERE id = ?", String.class, first.id());
+                if (!"FAILED".equals(state)) {
+                    java.util.concurrent.locks.LockSupport.parkNanos(100_000_000L);
+                }
+            }
+            assertThat(state).isEqualTo("FAILED");
+        } finally {
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_installed_integration"));
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_pd_download"));
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_pd_title"));
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    /**
+     * hl-67n.105.4.2: Standard Ebooks without a Patrons Circle e-mail lists the public feed as links and adds nothing;
+     * with one it searches the whole catalogue, keeps what it listed so add can check it, and downloads with the login.
+     */
+    @Test
+    void standardEbooksDownloadsOnlyWithAPatronsCircleEmail(@TempDir Path folder) throws java.io.IOException {
+        BookLoreUserEntity real = inTransaction(() -> user("pd-se-admin"));
+        BookLoreUser admin = dtoUser(true);
+        admin.setId(real.getId());
+        admin.setUsername(real.getUsername());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(admin, null, List.of()));
+        String zeno = "italo-svevo~confessions-of-zeno~beryl-de-zoete";
+        try {
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_installed_integration"));
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_pd_download"));
+            long libraryId = inTransaction(() -> library("Public Domain SE", folder.resolve("pd")).getId());
+            long id = gallery.add("public-domain-ebooks").detail().integration().id();
+            gallery.saveSettings(id, new org.booklore.tsundoku.gallery.GalleryDtos.SettingsUpdate(
+                    java.util.Map.of("library", libraryId, "free_space_reserve_gb", 0), null, java.util.Map.of("standard-ebooks", true)));
+            byte[] feed = """
+                    <feed xmlns="http://www.w3.org/2005/Atom"><entry>
+                      <id>https://standardebooks.org/ebooks/italo-svevo/confessions-of-zeno/beryl-de-zoete</id>
+                      <title>Confessions of Zeno</title><author><name>Italo Svevo</name></author></entry></feed>
+                    """.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            when(fetcher.get(any(), org.mockito.ArgumentMatchers.anyInt(), any())).thenReturn(feed);
+
+            var open = publicDomain.search("standard-ebooks", "ZENO", null, 0);
+            assertThat(open.linkOnly()).isTrue();
+            assertThat(open.titles()).extracting(t -> t.id()).containsExactly(zeno);
+            assertThat(publicDomain.search("standard-ebooks", "nothing like it", null, 0).titles()).isEmpty();
+            assertThatThrownBy(() -> publicDomain.add("standard-ebooks", zeno)).hasMessageContaining("Patrons Circle");
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM tsundoku_pd_title WHERE source = 'standard-ebooks'", Integer.class))
+                    .as("nothing is kept from the public feed").isZero();
+
+            gallery.saveSettings(id, new org.booklore.tsundoku.gallery.GalleryDtos.SettingsUpdate(
+                    null, java.util.Map.of("standard_ebooks_email", "patron@example.org"), null));
+            var full = publicDomain.search("standard-ebooks", "zeno", null, 0);
+            assertThat(full.linkOnly()).isFalse();
+            org.mockito.Mockito.verify(fetcher).get(org.mockito.ArgumentMatchers.argThat(u -> u.contains("/feeds/atom/all?query=zeno")),
+                    org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.argThat(h -> h.containsKey("Authorization")));
+
+            java.util.concurrent.atomic.AtomicReference<String> url = new java.util.concurrent.atomic.AtomicReference<>();
+            java.util.concurrent.atomic.AtomicReference<java.util.Map<String, String>> sent = new java.util.concurrent.atomic.AtomicReference<>();
+            when(fetcher.download(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any(), any(), any())).thenAnswer(inv -> {
+                url.set(inv.getArgument(0));
+                sent.set(inv.getArgument(5));
+                return 401;
+            });
+            var d = publicDomain.add("standard-ebooks", zeno);
+            assertThat(d.title()).isEqualTo("Confessions of Zeno");
+            assertThat(d.authors()).isEqualTo("Italo Svevo");
+            assertThatThrownBy(() -> publicDomain.add("standard-ebooks", "..~etc~passwd")).hasMessageContaining("No such book");
+            assertThatThrownBy(() -> publicDomain.add("standard-ebooks", "never-listed~book")).hasMessageContaining("catalogue");
+
+            long until = System.currentTimeMillis() + 15_000;
+            java.util.Map<String, Object> row = java.util.Map.of();
+            while (System.currentTimeMillis() < until && !"FAILED".equals(row.get("state"))) {
+                row = jdbc.queryForMap("SELECT state, message FROM tsundoku_pd_download WHERE id = ?", d.id());
+                if (!"FAILED".equals(row.get("state"))) {
+                    java.util.concurrent.locks.LockSupport.parkNanos(100_000_000L);
+                }
+            }
+            assertThat(row.get("state")).isEqualTo("FAILED");
+            assertThat(String.valueOf(row.get("message"))).contains("did not accept the Patrons Circle e-mail");
+            assertThat(url.get()).endsWith("/downloads/italo-svevo_confessions-of-zeno_beryl-de-zoete.epub?source=feed");
+            assertThat(sent.get()).containsKey("Authorization");
+        } finally {
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_installed_integration"));
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_pd_download"));
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_pd_title"));
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    /** hl-67n.105: add, set up, switch off and remove, with secrets sealed and only the service's token reading them. */
+    @Test
+    void galleryAddsServicesAndSourcesAndKeepsSecretsSealed() {
+        BookLoreUser admin = dtoUser(true);
+        admin.setUsername("gallery-test"); // the audit log needs a name, as every real login has
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(admin, null, List.of()));
+        try {
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_installed_integration"));
+            var added = gallery.add("tsumu");
+            assertThat(added.token()).isNotBlank();
+            assertThat(added.composeWithToken()).contains(added.token());
+            long id = added.detail().integration().id();
+            assertThat(added.detail().secretsSet()).containsEntry("prowlarr_api_key", false);
+            assertThat(added.detail().values()).containsEntry("poll_seconds", 120);
+
+            var saved = gallery.saveSettings(id, new org.booklore.tsundoku.gallery.GalleryDtos.SettingsUpdate(
+                    java.util.Map.of("prowlarr_url", "http://prowlarr:9696", "poll_seconds", 300),
+                    java.util.Map.of("prowlarr_api_key", "test-key-not-real"), null));
+            assertThat(saved.secretsSet()).containsEntry("prowlarr_api_key", true);
+            assertThat(saved.values()).doesNotContainValue("test-key-not-real");
+            String stored = jdbc.queryForObject("SELECT CONCAT(settings_json, '|', secrets_blob) FROM tsundoku_installed_integration WHERE id = ?", String.class, id);
+            assertThat(stored).doesNotContain("test-key-not-real").contains("v1:");
+
+            long tokenId = jdbc.queryForObject("SELECT integration_id FROM tsundoku_installed_integration WHERE id = ?", Long.class, id);
+            var forService = gallery.serviceSettings(tokenId);
+            assertThat(forService.secrets()).containsEntry("prowlarr_api_key", "test-key-not-real");
+            assertThat(forService.values()).containsEntry("poll_seconds", 300);
+
+            gallery.setEnabled(id, false);
+            assertThatThrownBy(() -> gallery.serviceSettings(tokenId)).hasMessageContaining("switched off");
+
+            var ebooks = gallery.add("public-domain-ebooks");
+            assertThat(ebooks.token()).isNull();
+            assertThat(ebooks.detail().sources()).containsEntry("gutenberg", true).containsEntry("wikisource", true)
+                    .as("beta, off by default (Jarod 12-08)").containsEntry("standard-ebooks", false);
+            var off = gallery.saveSettings(ebooks.detail().integration().id(),
+                    new org.booklore.tsundoku.gallery.GalleryDtos.SettingsUpdate(null, null, java.util.Map.of("wikisource", false)));
+            assertThat(off.sources()).containsEntry("wikisource", false).containsEntry("gutenberg", true);
+
+            assertThatThrownBy(() -> gallery.add("tsumu")).hasMessageContaining("already added");
+            assertThatThrownBy(() -> gallery.saveSettings(id, new org.booklore.tsundoku.gallery.GalleryDtos.SettingsUpdate(
+                    java.util.Map.of("poll_seconds", -1), null, null))).hasMessageContaining("not a valid value");
+
+            gallery.remove(id);
+            assertThat(jdbc.queryForObject("SELECT revoked_at IS NOT NULL FROM tsundoku_integration WHERE id = ?", Boolean.class, tokenId)).isTrue();
+            assertThat(gallery.gallery().installed()).extracting(i -> i.manifestId()).containsExactly("public-domain-ebooks");
+        } finally {
+            inTransaction(() -> jdbc.update("DELETE FROM tsundoku_installed_integration"));
+            SecurityContextHolder.clearContext();
+        }
     }
 
     private <T> T inTransaction(Supplier<T> work) {

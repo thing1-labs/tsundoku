@@ -153,6 +153,13 @@ jobs:
           # a scan that looked at nothing must not count as a pass
           if grep -q ' 0 commits scanned' /tmp/gitleaks.log; then echo "No commits were scanned"; exit 1; fi
           if ! grep -q 'no leaks found' /tmp/gitleaks.log; then exit 1; fi
+      - name: No homelab addresses or host names in the tree
+        # The same check as the public export (infra tools/tsundoku-public-export): caught here, on the
+        # pull request, instead of at release time (hl-67n.112). Prints file and line only.
+        run: |
+          if git grep -nE '192\.168\.4\.[0-9]|forgejo\.local|\bCT1[0-9]{2}\b' -- . ':!*.lock' | cut -d: -f1,2 | grep .; then
+            echo "Homelab addresses or host names (above): use a documentation or generic private address"; exit 1
+          fi
 
   static-analysis:
     name: Static analysis of fork code

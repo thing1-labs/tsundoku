@@ -41,6 +41,8 @@ import {PlaceKeeper} from '../../tsundoku/reader/place-keeper';
 import {StoryEndWatcher} from '../../tsundoku/reader/story-end';
 import {FinishedCardComponent} from '../../tsundoku/reader/finished-card.component';
 import {isTouchScreen, setupReaderEdges} from '../shared/reader-edges.util';
+import {BookLoadProblem, bookLoadProblem} from '../../tsundoku/book-access/book-unavailable';
+import {BookUnavailableComponent} from '../../tsundoku/book-access/book-unavailable.component';
 
 interface PendingInitialChapterRestore {
   href: string;
@@ -51,7 +53,7 @@ interface PendingInitialChapterRestore {
 @Component({
   selector: 'app-ebook-reader',
   standalone: true,
-  imports: [
+  imports: [BookUnavailableComponent,
     ReaderHeaderComponent,
     ReaderSettingsDialogComponent,
     ReaderQuickSettingsComponent,
@@ -126,6 +128,8 @@ export class EbookReaderComponent implements OnInit {
   private readonly selectionPopup!: TextSelectionPopupComponent;
 
   readonly isLoading = signal(true);
+  // TSUNDOKU: why the book could not be opened, shown instead of a blank page (hl-67n.106.1.6)
+  readonly loadProblem = signal<BookLoadProblem | null>(null);
   readonly showQuickSettings = signal(false);
   readonly showControls = signal(false);
   readonly showMetadata = signal(false);
@@ -288,6 +292,7 @@ export class EbookReaderComponent implements OnInit {
       catchError((err) => {
         console.error('Failed to load ebook', err);
         this.isLoading.set(false);
+        this.loadProblem.set(bookLoadProblem(err));
         this.messageService.add({severity: 'error', summary: 'Error', detail: 'Failed to load book'});
         return of(null);
       }),

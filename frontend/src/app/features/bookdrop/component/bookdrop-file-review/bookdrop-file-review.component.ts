@@ -1,6 +1,6 @@
 import {Component, computed, DestroyRef, inject, OnInit, QueryList, signal, ViewChildren} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {startWith, take, tap} from 'rxjs/operators';
+import {finalize, startWith, take, tap} from 'rxjs/operators';
 import {PageTitleService} from "../../../../shared/service/page-title.service";
 
 import {BookdropFile, BookdropFinalizePayload, BookdropFinalizeResult, BookdropService, FileExtractionResult, BulkEditRequest as BackendBulkEditRequest, BulkEditResult as BackendBulkEditResult} from '../../service/bookdrop.service';
@@ -640,8 +640,15 @@ export class BookdropFileReviewComponent implements OnInit {
     return ui;
   }
 
+  // TSUNDOKU: a double-click started two rescans and two toasts (hl-67n.103.10).
+  readonly rescanning = signal(false);
+
   rescanBookdrop() {
-    this.bookdropService.rescan().subscribe({
+    if (this.rescanning()) {
+      return;
+    }
+    this.rescanning.set(true);
+    this.bookdropService.rescan().pipe(finalize(() => this.rescanning.set(false))).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',

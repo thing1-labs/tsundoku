@@ -1,0 +1,113 @@
+.gallery {
+  margin-bottom: 2rem;
+}
+
+.intro,
+.help {
+  color: var(--p-text-muted-color);
+}
+
+.help {
+  font-size: 0.875rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}
+
+.cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.card {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+}
+
+.card-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.once,
+.preview,
+.unofficial {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.once input {
+  width: 100%;
+}
+
+.warn {
+  color: var(--p-orange-500);
+  font-weight: 600;
+}
+
+.switch {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+
+.file {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sha {
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
+  padding: 0 0.5rem;
+}
+
+.compose {
+  background: var(--p-content-hover-background);
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+}

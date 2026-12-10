@@ -33,7 +33,7 @@ import {AuthorQueryService} from '../data/author-query.service';
 import {type AuthorSummary} from '../data/author-query.models';
 import {AuthorBrowseBulkBarComponent} from './author-browse-bulk-bar.component';
 import {AUTHOR_FIELDS} from './author-browse-fields';
-import {invalidateAuthorCollections} from '../data/author-query-cache';
+import {invalidateAuthors} from '../data/author-query-cache';
 import {UserService} from '../../settings/user-management/user.service';
 import {AuthorInfoFetchComponent} from '../../tsundoku/authors/author-info-fetch.component';
 import {createAuthorBrowseLabels} from './author-browse-labels';
@@ -109,7 +109,7 @@ export class AuthorBrowsePageComponent {
   }
 
   protected onAuthorInfoFetched(): void {
-    void invalidateAuthorCollections(this.queryClient);
+    void invalidateAuthors(this.queryClient);
   }
   protected readonly sortField = AUTHOR_FIELDS.sortField;
   protected readonly estimateItemHeight = authorCardHeightForWidth;

@@ -12,6 +12,7 @@ import {ProviderNoticeComponent} from './provider-notice.component';
 import {LatestRequest} from './latest-request';
 import {SeriesWantAllComponent} from './series-want-all.component';
 import {LanguageChoice, LanguageChoiceComponent} from './language-choice.component';
+import {isAnnounced} from './announced';
 
 /**
  * Every book in a series, in reading order, with the ones we don't have standing out (Tsundoku F2).
@@ -105,8 +106,9 @@ export class SeriesCatalogComponent {
     const page = this.page();
     if (!page) return [];
     const have = new Set(page.entries.filter(e => e.book.owned && e.position != null).map(e => e.position));
+    // announced books are not missing yet (hl-67n.111)
     const missing = page.entries
-      .flatMap(e => (e.position != null && Number.isInteger(e.position) && !have.has(e.position) ? [e.position] : []));
+      .flatMap(e => (e.position != null && Number.isInteger(e.position) && !have.has(e.position) && !isAnnounced(e.book.book) ? [e.position] : []));
     return [...new Set(missing)];
   });
 

@@ -46,7 +46,7 @@ own infrastructure notes, not here.
   tokens or a user's reading data.
 - **Outbound calls:** every call to Hardcover or another provider goes through the shared limiter
   (`HardcoverLimits`) with a timeout, and never while holding a database transaction (the pool
-  has 5 connections).
+  has 10 connections since upstream #3309, shared with background jobs).
 - **Permissions:** every new endpoint is added to `TsundokuEndpointSecurityTest` with its
   expected result for each kind of caller. Library data is checked with `@CheckLibraryAccess`.
 - **Database:** a migration is never edited after it has run on dev. Writes need a transaction

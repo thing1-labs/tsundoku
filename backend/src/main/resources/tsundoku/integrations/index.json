@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "integrations": [
+    {
+      "id": "tsumu",
+      "name": "Tsumu",
+      "version": "1.0.0",
+      "kind": "service",
+      "publisher": "Tsundoku",
+      "summary": "Fetches queued books through your Prowlarr, SABnzbd and Deluge (separate container).",
+      "manifest": "tsumu/tsundoku-integration.json",
+      "sha256": "6d295e8356b699486156aabf3f6b6c63d76d1ad3fa05d864a9b1f71508543005"
+    },
+    {
+      "id": "public-domain-ebooks",
+      "name": "Public domain ebooks",
+      "version": "1.1.0",
+      "kind": "source",
+      "publisher": "Tsundoku",
+      "summary": "Project Gutenberg, Standard Ebooks and Wikisource, one click per book.",
+      "manifest": "public-domain-ebooks/tsundoku-integration.json",
+      "sha256": "7c4d62a37784e44f5fc6c52e6202248bb731eee3a289223ce906e67f1049e040"
+    },
+    {
+      "id": "public-domain-audiobooks",
+      "name": "Public domain audiobooks",
+      "version": "1.1.0",
+      "kind": "source",
+      "publisher": "Tsundoku",
+      "summary": "LibriVox, Internet Archive and Gutenberg audio, one click per book.",
+      "manifest": "public-domain-audiobooks/tsundoku-integration.json",
+      "sha256": "7b4beb3f1fd25a99e4578ab854b749107ec7769edda256d8c54759873b62da5d"
+    }
+  ]
+}

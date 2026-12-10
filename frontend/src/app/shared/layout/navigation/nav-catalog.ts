@@ -99,6 +99,13 @@ const HOME_PAGE_DEFINITIONS: readonly PageDefinition[] = [
     icon: 'compass',
     routerLink: ['/discover'],
   },
+  // Tsundoku hl-67n.105.4
+  {
+    id: 'public-domain',
+    labelKey: 'layout.menu.publicDomain',
+    icon: 'book-open',
+    routerLink: ['/public-domain'],
+  },
   {
     id: 'wanted',
     labelKey: 'layout.menu.wanted',

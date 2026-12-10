@@ -32,6 +32,7 @@ class KoreaderUserServiceTest {
     @Mock UserRepository userRepository;
     @Mock KoreaderUserRepository koreaderUserRepository;
     @Mock KoreaderUserMapper koreaderUserMapper;
+    @Mock org.booklore.service.audit.AuditService auditService; // hl-67n.103.14
     @InjectMocks
     KoreaderUserService service;
 
@@ -84,6 +85,10 @@ class KoreaderUserServiceTest {
             u.getPasswordMD5().equals(Md5Util.md5Hex("passA")) &&
             u.getPassword() == null // Tsundoku hl-67n.14: the plain password is not stored
         ));
+        // hl-67n.103.14: recorded in the audit log, without the password
+        verify(auditService).log(org.mockito.ArgumentMatchers.eq(org.booklore.model.enums.AuditAction.KOREADER_CREDENTIALS_UPDATED),
+                org.mockito.ArgumentMatchers.eq("KoreaderUser"), org.mockito.ArgumentMatchers.any(),
+                argThat((String d) -> d.contains("userA") && !d.contains("passA")));
     }
 
     @Test

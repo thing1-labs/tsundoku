@@ -28,6 +28,25 @@ class FolderOverlapTest {
     }
 
     @Test
+    void aFolderInsideOrAroundAnotherLibrarysFolderIsRefused() {
+        List<LibraryEntity> pd = List.of(library(2, "/books/public-domain"));
+        assertThatThrownBy(() -> FolderOverlap.check(List.of("/books"), List.of(), null, pd))
+                .hasMessageContaining("contains /books/public-domain").hasMessageContaining("twice");
+        List<LibraryEntity> all = List.of(library(1, "/books"));
+        assertThatThrownBy(() -> FolderOverlap.check(List.of("/books/public-domain/"), List.of(), null, all))
+                .hasMessageContaining("is inside /books");
+    }
+
+    @Test
+    void nestedFoldersOfTheSameLibraryOrOtherFormatsAreFine() {
+        List<LibraryEntity> all = List.of(library(1, "/books", BookFileType.EPUB));
+        assertThatCode(() -> {
+            FolderOverlap.check(List.of("/books/audiobooks"), List.of(), 1L, all);
+            FolderOverlap.check(List.of("/books/audiobooks"), List.of(BookFileType.AUDIOBOOK), null, all);
+        }).doesNotThrowAnyException();
+    }
+
+    @Test
     void otherFoldersTheLibraryItselfAndOtherFormatsAreFine() {
         List<LibraryEntity> all = List.of(library(1, "/books/all", BookFileType.EPUB));
         assertThatCode(() -> {

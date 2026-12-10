@@ -46,3 +46,8 @@
   min-height: 0;
   height: 100%;
 }
+
+// TSUNDOKU: the Integrations tab holds two components; the box around them scrolls (hl-67n.105.10)
+.tsundoku-integrations-tab {
+  overflow-y: auto;
+}

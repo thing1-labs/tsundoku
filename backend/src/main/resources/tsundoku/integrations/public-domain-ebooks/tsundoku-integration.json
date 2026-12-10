@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "public-domain-ebooks",
+  "name": "Public domain ebooks",
+  "version": "1.1.0",
+  "kind": "source",
+  "publisher": "Tsundoku",
+  "description": "Browse public domain ebooks and add any of them to your library with one click. Nothing is downloaded until someone picks a book.",
+  "homepage": "https://github.com/thing1-labs/tsundoku/blob/main/docs/integrations-gallery.md",
+  "contacts": ["www.gutenberg.org", "standardebooks.org", "ws-export.wmcloud.org", "en.wikisource.org"],
+  "scopes": ["library:add"],
+  "library": {"defaultName": "Public Domain", "formats": ["EBOOK"]},
+  "settings": [
+    {"key": "library", "type": "library", "label": "Library", "help": "Where added books go; shared with Public domain audiobooks"},
+    {"key": "free_space_reserve_gb", "type": "int", "label": "Keep this much disk space free (GB)", "min": 0, "max": 10000, "default": 2},
+    {"key": "downloads_per_day", "type": "int", "label": "Books a day, at most", "help": "Project Gutenberg asks for a mirror above about 100 a day", "min": 1, "max": 100, "default": 50},
+    {"key": "standard_ebooks_email", "type": "secret", "label": "Standard Ebooks Patrons Circle e-mail", "help": "Optional. Without it, Standard Ebooks shows its newest releases only; with it, the whole catalogue.", "optional": true}
+  ],
+  "sources": [
+    {"id": "gutenberg", "name": "Project Gutenberg", "protocol": "GUTENBERG_CATALOG", "url": "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv"},
+    {"id": "standard-ebooks", "name": "Standard Ebooks", "protocol": "STANDARD_EBOOKS", "url": "https://standardebooks.org/feeds/atom/new-releases", "note": "Beta, off by default. Without a login: the newest releases, as links to Standard Ebooks. With a Patrons Circle e-mail: the whole catalogue and downloads (not yet tried with a real login).",
+      "enabledByDefault": false,
+      "beta": true},
+    {"id": "wikisource", "name": "Wikisource", "protocol": "WIKISOURCE", "url": "https://ws-export.wmcloud.org/"}
+  ]
+}

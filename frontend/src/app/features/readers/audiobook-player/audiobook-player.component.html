@@ -69,9 +69,9 @@
               class="cover-image"
             />
           } @else {
-            <div class="cover-placeholder">
-              <i class="pi pi-headphones"></i>
-            </div>
+            <!-- TSUNDOKU: the grid's generated cover, not a bare icon (hl-67n.103.5) -->
+            <app-cover class="cover-image" [src]="null" [title]="audiobookInfo?.title"
+                       [authors]="audiobookInfo?.author ? [audiobookInfo.author] : []" [alt]="t('coverAlt')" />
           }
           @if (audioLoading) {
             <div class="cover-loading">

@@ -169,7 +169,12 @@
             @if (canOpenTab(SettingsTab.Integrations)) {
               <p-tabpanel [value]="SettingsTab.Integrations">
                 @if (visitedTabs().has(SettingsTab.Integrations)) {
-                  <app-integrations-settings />
+                  <!-- TSUNDOKU: the integrations gallery above the manual tokens (hl-67n.105), in one box that
+                       scrolls: each child of a tab panel is stretched to the panel's full height (hl-67n.105.10) -->
+                  <div class="tsundoku-integrations-tab">
+                    <app-integration-gallery />
+                    <app-integrations-settings />
+                  </div>
                 }
               </p-tabpanel>
             }

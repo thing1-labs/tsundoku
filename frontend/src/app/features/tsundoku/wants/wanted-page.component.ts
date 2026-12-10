@@ -258,9 +258,11 @@ export class WantedPageComponent implements OnInit {
 
   async confirmDecline(r: RequestView): Promise<void> {
     await this.withBusy(r.catalogId, async () => {
-      await this.discovery.decline(r.catalogId, this.declineNote().trim() || null);
+      const {declined} = await this.discovery.decline(r.catalogId, this.declineNote().trim() || null);
       this.declining.set(null);
-      this.feedback.show('success', 'tsundoku.wants.toast.declined', {title: r.title});
+      // hl-67n.107.1: say so when nothing changed, instead of a success that did not happen.
+      this.feedback.show(declined > 0 ? 'success' : 'warn',
+        declined > 0 ? 'tsundoku.wants.toast.declined' : 'tsundoku.wants.toast.nothingDeclined', {title: r.title});
       await this.loadRequests();
     });
   }

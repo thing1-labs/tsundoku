@@ -50,7 +50,7 @@ describe('PageTitleService', () => {
     service.setBookPageTitle(book);
 
     expect(titleService.setTitle).toHaveBeenCalledWith(
-      'Central/Dune (Chronicles series) - by Frank Herbert and Brian Herbert (EPUB) - Tsundoku'
+      'Dune (Chronicles series) - by Frank Herbert and Brian Herbert (EPUB) - Tsundoku'
     );
   });
 
@@ -66,6 +66,6 @@ describe('PageTitleService', () => {
 
     service.setBookPageTitle(book);
 
-    expect(titleService.setTitle).toHaveBeenCalledWith('Central/fallback.epub (PDF) - Tsundoku');
+    expect(titleService.setTitle).toHaveBeenCalledWith('fallback.epub (PDF) - Tsundoku');
   });
 });

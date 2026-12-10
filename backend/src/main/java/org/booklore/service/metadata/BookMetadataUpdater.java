@@ -329,6 +329,9 @@ public class BookMetadataUpdater {
         }
 
         Set<String> categoryNames = Optional.ofNullable(m.getCategories()).orElse(Collections.emptySet());
+        // TSUNDOKU: format names ("Audiobook", "Ebooks") from providers and files are not genres and made
+        // the genre filter list books with no audio copy (hl-67n.108). A user's own edit is kept as typed.
+        if (!userEdit) categoryNames = org.booklore.tsundoku.metadata.FormatGenres.withoutFormats(categoryNames);
         if (categoryNames.isEmpty()) {
             if (replaceMode == MetadataReplaceMode.REPLACE_ALL) e.getCategories().clear();
             return;

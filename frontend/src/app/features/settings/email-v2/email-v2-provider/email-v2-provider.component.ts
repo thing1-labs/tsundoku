@@ -1,3 +1,4 @@
+import {EmailSendAvailabilityService} from '../../../tsundoku/email/email-send-availability.service';
 import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {finalize} from 'rxjs';
@@ -36,6 +37,7 @@ import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 export class EmailV2ProviderComponent implements OnInit {
   private readonly dialogLauncherService = inject(DialogLauncherService);
   private readonly emailProvidersService = inject(EmailV2ProviderService);
+  private readonly emailSend = inject(EmailSendAvailabilityService); // TSUNDOKU: hl-67n.103.4
   private readonly messageService = inject(MessageService);
   private readonly userService = inject(UserService);
   private readonly t = inject(TranslocoService);
@@ -62,6 +64,7 @@ export class EmailV2ProviderComponent implements OnInit {
   }
 
   loadEmailProviders(): void {
+    this.emailSend.refresh();
     const requestSeq = ++this.loadingRequestSeq;
     this.activeLoadingRequestSeq = requestSeq;
     this.loading.set(true);
@@ -107,6 +110,18 @@ export class EmailV2ProviderComponent implements OnInit {
   }
 
   saveProvider(provider: EmailProvider): void {
+    // TSUNDOKU: the Create dialog validates these, the inline edit did not (hl-67n.103.12).
+    // The server refuses them too; this gives the reason instead of a generic error.
+    const port = Number(provider.port);
+    const from = provider.fromAddress.trim();
+    if (!Number.isInteger(port) || port < 1 || port > 65535 || (from !== '' && !/^[^\s@]+@[^\s@]+$/.test(from))) {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.translate('settingsEmail.provider.create.validationError'),
+        detail: this.t.translate('settingsEmail.provider.invalidPortOrFrom'),
+      });
+      return;
+    }
     this.emailProvidersService.updateProvider(provider).pipe(
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({

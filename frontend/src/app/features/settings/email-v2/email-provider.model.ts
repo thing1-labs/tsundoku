@@ -12,4 +12,6 @@ export interface EmailProvider {
   startTls: boolean;
   defaultProvider: boolean;
   shared: boolean;
+  // TSUNDOKU: the server never returns the password, only whether one is set (hl-67n.103.13).
+  passwordSet?: boolean;
 }

@@ -4,6 +4,7 @@ import org.booklore.tsundoku.catalog.Catalog;
 import org.booklore.tsundoku.catalog.CatalogService;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,24 @@ class SeriesSizesTest {
         List<Catalog.SeriesEntry> entries = Arrays.asList(at(0f), at(1f), at(2f), at(3f), at(3f), at(3.5f), at(4f), at(null));
 
         assertThat(SeriesSizes.mainCount(entries)).isEqualTo(4);
+    }
+
+    @Test
+    void announcedBooksAreNotCounted() {
+        // Stormlight: five out, #6 to #10 announced for 2031 to 2035 (hl-67n.111)
+        List<Catalog.SeriesEntry> entries = new ArrayList<>();
+        for (int i = 1; i <= 10; i++) {
+            entries.add(new Catalog.SeriesEntry((float) i, dated(i <= 5 ? 2008 + i * 3 : 2025 + i)));
+        }
+        entries.add(new Catalog.SeriesEntry(4.5f, dated(2027)));
+
+        assertThat(SeriesSizes.mainCount(entries, 2026)).isEqualTo(5);
+        assertThat(SeriesSizes.mainCount(entries, 2031)).isEqualTo(6);
+    }
+
+    private static Catalog.Book dated(int year) {
+        return new Catalog.Book("hardcover:" + year, "t", null, null, null, year, null, null, List.of(), List.of(), false,
+                null, null, List.of(), null);
     }
 
     @Test

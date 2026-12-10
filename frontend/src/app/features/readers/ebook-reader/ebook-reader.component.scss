@@ -228,3 +228,8 @@ foliate-view::part(foot) {
     display: none;
   }
 }
+
+// TSUNDOKU: the "can't open this book" notice sits on the dark overlay (hl-67n.106.1.6)
+.unavailable-overlay {
+  color: #fff;
+}

@@ -1,5 +1,6 @@
 package org.booklore.service.metadata.extractor;
 
+import org.booklore.tsundoku.audio.AudioLength;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
@@ -60,7 +61,7 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
             BookMetadata.BookMetadataBuilder builder = BookMetadata.builder();
             AudiobookMetadata.AudiobookMetadataBuilder audiobookBuilder = AudiobookMetadata.builder();
 
-            extractAudioHeaderInfo(audiobookBuilder, header);
+            extractAudioHeaderInfo(audiobookBuilder, header, audioFile);
 
             List<AudiobookMetadata.ChapterInfo> chapters = extractChapters(audioFile, f, header);
             if (chapters != null && !chapters.isEmpty()) {
@@ -182,7 +183,8 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 return null;
             }
 
-            long durationMillis = Math.round(header.getPreciseTrackLength() * 1000);
+            // TSUNDOKU: hl-67n.103.8, see AudioLength
+            long durationMillis = Math.round(AudioLength.seconds(header, audioFile) * 1000);
             return durationMillis > 0 ? durationMillis : null;
         } catch (Exception e) {
             log.warn("Failed to read duration from audio file {}: {}", audioFile.getName(), e.getMessage());
@@ -190,12 +192,13 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
         }
     }
 
-    private void extractAudioHeaderInfo(AudiobookMetadata.AudiobookMetadataBuilder builder, AudioHeader header) {
+    private void extractAudioHeaderInfo(AudiobookMetadata.AudiobookMetadataBuilder builder, AudioHeader header, File audioFile) {
         if (header == null) {
             return;
         }
 
-        long durationSeconds = Math.round(header.getPreciseTrackLength());
+        // TSUNDOKU: hl-67n.103.8, see AudioLength
+        long durationSeconds = Math.round(AudioLength.seconds(header, audioFile));
         if (durationSeconds > 0) {
             builder.durationSeconds(durationSeconds);
         }
@@ -266,7 +269,7 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
             return chapters;
         }
 
-        return createDefaultChapter(header);
+        return createDefaultChapter(header, audioFile);
     }
 
     @SuppressWarnings("unchecked")
@@ -456,11 +459,12 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
         }
     }
 
-    private List<AudiobookMetadata.ChapterInfo> createDefaultChapter(AudioHeader header) {
+    private List<AudiobookMetadata.ChapterInfo> createDefaultChapter(AudioHeader header, File audioFile) {
         if (header == null) {
             return new ArrayList<>();
         }
-        long durationMs = (long) (header.getPreciseTrackLength() * 1000);
+        // TSUNDOKU: hl-67n.103.8, see AudioLength
+        long durationMs = (long) (AudioLength.seconds(header, audioFile) * 1000);
         return List.of(AudiobookMetadata.ChapterInfo.builder()
                 .index(0)
                 .title("Full Audiobook")

@@ -18,6 +18,7 @@ import {LibraryBookRef, MergedItem, placeOwned} from './series-merge';
 import {AuthorShelves, splitShelves} from './author-shelves';
 import {LatestRequest} from './latest-request';
 import {LanguageChoice, LanguageChoiceComponent} from './language-choice.component';
+import {isAnnounced} from './announced';
 
 /**
  * Every book by an author, owned or not, grouped by series (Tsundoku F2). Give it a library
@@ -75,7 +76,11 @@ export class AuthorCatalogComponent {
   readonly shelves = computed((): AuthorShelves<LibraryBookRef> | null => {
     const page = this.page();
     if (!page) return null;
-    const counts = (books: BookView[]) => ({owned: books.filter(b => b.owned).length, total: books.length});
+    // announced books are shown but not counted (hl-67n.111)
+    const counts = (books: BookView[]) => {
+      const out = books.filter(b => !isAnnounced(b.book));
+      return {owned: out.filter(b => b.owned).length, total: out.length};
+    };
     if (!this.merge()) {
       const asItems = (views: BookView[], seriesId: string | null): MergedItem<LibraryBookRef>[] =>
         views.map(view => ({kind: 'catalog', view, position: this.positionIn(view, seriesId)}));

@@ -22,6 +22,8 @@
         severity="primary"
         outlined
         (click)="rescanBookdrop()"
+        [loading]="rescanning()"
+        [disabled]="rescanning()"
         [pTooltip]="t('rescanTooltip')"
         tooltipPosition="top" />
     </div>

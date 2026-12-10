@@ -149,7 +149,7 @@
                     @if (provider.isEditing) {
                       <input type="password" pInputText [(ngModel)]="provider.password" [placeholder]="t('passwordPlaceholder')"/>
                     } @else {
-                      <span class="detail-value password-hidden">********</span>
+                      <span class="detail-value password-hidden">{{ provider.passwordSet ? '********' : '—' }}</span>
                     }
                   </div>
 

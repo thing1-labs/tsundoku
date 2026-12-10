@@ -450,6 +450,52 @@ class BookMetadataUpdaterTest {
         }
     }
 
+    /** TSUNDOKU hl-67n.108: a provider's format names are not genres. */
+    @Test
+    void setBookMetadata_providerCategoriesSkipFormatNames() {
+        CategoryEntity fantasy = CategoryEntity.builder().id(2L).name("Fantasy").build();
+        when(categoryRepository.findByName("Fantasy")).thenReturn(Optional.of(fantasy));
+
+        BookMetadata newMeta = BookMetadata.builder().title("T").categories(Set.of("Fantasy", "Audiobook", "epub; ebook")).build();
+        MetadataUpdateContext context = MetadataUpdateContext.builder()
+                .bookEntity(bookEntity)
+                .metadataUpdateWrapper(MetadataUpdateWrapper.builder().metadata(newMeta).build())
+                .replaceMode(MetadataReplaceMode.REPLACE_ALL)
+                .build();
+
+        try (MockedStatic<MetadataChangeDetector> mcd = mockStatic(MetadataChangeDetector.class)) {
+            mockSettingsAndChangeDetector(mcd, true, true);
+
+            updater.setBookMetadata(context);
+
+            assertThat(metadataEntity.getCategories()).containsExactly(fantasy);
+            verify(categoryRepository, never()).findByName("Audiobook");
+        }
+    }
+
+    /** TSUNDOKU hl-67n.108: what a user types is kept as typed. */
+    @Test
+    void setBookMetadata_userEditKeepsAFormatName() {
+        CategoryEntity audiobook = CategoryEntity.builder().id(3L).name("Audiobook").build();
+        when(categoryRepository.findByName("Audiobook")).thenReturn(Optional.of(audiobook));
+
+        BookMetadata newMeta = BookMetadata.builder().title("T").categories(Set.of("Audiobook")).build();
+        MetadataUpdateContext context = MetadataUpdateContext.builder()
+                .bookEntity(bookEntity)
+                .metadataUpdateWrapper(MetadataUpdateWrapper.builder().metadata(newMeta).build())
+                .replaceMode(MetadataReplaceMode.REPLACE_ALL)
+                .build();
+        context.setUserEdit(true);
+
+        try (MockedStatic<MetadataChangeDetector> mcd = mockStatic(MetadataChangeDetector.class)) {
+            mockSettingsAndChangeDetector(mcd, true, true);
+
+            updater.setBookMetadata(context);
+
+            assertThat(metadataEntity.getCategories()).containsExactly(audiobook);
+        }
+    }
+
     @Test
     void setBookMetadata_categoriesReplaceAll_merge_keepsExistingAndAddsNew() {
         CategoryEntity existing = CategoryEntity.builder().id(1L).name("Old Cat").build();

@@ -17,6 +17,10 @@
         class="close-button" />
     </div>
   }
+  <!-- TSUNDOKU: a book that can't be loaded says why (hl-67n.106.1.6) -->
+  @if (loadProblem(); as problem) {
+    <app-book-unavailable [reason]="problem" />
+  } @else {
   <div class="tabs-wrapper" [class.dialog-mode]="config">
     <p-tabs [(value)]="tab" lazy="true" scrollable>
     <p-tablist>
@@ -67,4 +71,5 @@
     </p-tabpanels>
   </p-tabs>
   </div>
+  }
 </div>

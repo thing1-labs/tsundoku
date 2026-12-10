@@ -9,6 +9,7 @@ import org.booklore.service.hardcover.HardcoverSyncSettingsService;
 import org.booklore.tsundoku.catalog.Catalog;
 import org.booklore.tsundoku.catalog.CatalogCache;
 import org.booklore.tsundoku.catalog.CatalogService;
+import org.booklore.tsundoku.catalog.CatalogUnavailableException;
 import org.booklore.tsundoku.discovery.LocalBook;
 import org.booklore.tsundoku.discovery.LocalLibrary;
 import org.booklore.tsundoku.discovery.OwnershipIndex;
@@ -161,6 +162,41 @@ class WantServiceTest {
     }
 
     @Test
+    void aSeriesWantChecksOwnershipWithTheCurrentTitle() { // hl-67n.107.2: the cached entry had D.O.D.O. in Russian
+        List<Catalog.AuthorRef> authors = List.of(new Catalog.AuthorRef(null, "Neal Stephenson"), new Catalog.AuthorRef(null, "Nicole Galland"));
+        Catalog.Book cached = new Catalog.Book("hardcover:427434", "Взлет и падение ДОДО", null, null, null, 2017, null, 1,
+                authors, List.of(new Catalog.SeriesRef("hardcover:1104", "D.O.D.O.", 1f)), false, true, true, List.of(), null);
+        Catalog.Book revels = new Catalog.Book("hardcover:469865", "Master of the Revels", null, null, null, 2021, null, 1,
+                List.of(new Catalog.AuthorRef(null, "Nicole Galland")), List.of(new Catalog.SeriesRef("hardcover:1104", "D.O.D.O.", 2f)),
+                false, true, true, List.of(), null);
+        when(catalog.series("hardcover:1104")).thenReturn(Optional.of(new CatalogCache.Cached<>(
+                new Catalog.SeriesDetail(null, List.of(new Catalog.SeriesEntry(1f, cached), new Catalog.SeriesEntry(2f, revels))),
+                Instant.now(), false, null)));
+        when(catalog.booksByHardcoverIds(anyList())).thenReturn(List.of(new Catalog.Book("hardcover:427434",
+                "The Rise and Fall of D.O.D.O.", null, null, null, 2017, null, 1, authors, List.of(), false, true, true, List.of(), null)));
+        library.add(new LocalBook(382, "The Rise and Fall of D.O.D.O.", List.of("Neal Stephenson", "Nicole Galland"), null, null,
+                Set.of(), null, Set.of("EBOOK")));
+        as(ADMIN);
+
+        List<WantView> added = service.wantSeries("hardcover:1104", Set.of("hardcover:427434", "hardcover:469865"), Formats.ANY);
+
+        assertThat(added).extracting(WantView::catalogId).containsExactly("hardcover:469865");
+        assertThat(added.getFirst().seriesName()).isEqualTo("D.O.D.O.");
+    }
+
+    @Test
+    void aSeriesWantFallsBackToTheSeriesEntryWhenHardcoverIsDown() {
+        Catalog.Book entry = book("hardcover:5", "Cradle 5");
+        when(catalog.series("hardcover:4968")).thenReturn(Optional.of(new CatalogCache.Cached<>(
+                new Catalog.SeriesDetail(null, List.of(new Catalog.SeriesEntry(5f, entry))), Instant.now(), false, null)));
+        when(catalog.booksByHardcoverIds(anyList())).thenThrow(new CatalogUnavailableException(
+                CatalogUnavailableException.Reason.NOT_CONFIGURED, "not set up"));
+        as(ADMIN);
+        assertThat(service.wantSeries("hardcover:4968", Set.of("hardcover:5"), Formats.ANY)).extracting(WantView::title)
+                .containsExactly("Cradle 5");
+    }
+
+    @Test
     void aFriendsWantIsAnOpenRequestWithASnapshotOfTheBook() {
         as(FRIEND);
         var view = service.want("hardcover:606526", Formats.AUDIOBOOK);
@@ -202,14 +238,37 @@ class WantServiceTest {
         as(FRIEND);
         service.want("hardcover:1", Formats.ANY);
         as(ADMIN);
-        service.want("hardcover:1", Formats.ANY); // the admin's own want is not "declined"
-        assertThat(service.decline("hardcover:1", "Not in English")).isEqualTo(1);
+        service.want("hardcover:1", Formats.ANY);
+        assertThat(service.decline("hardcover:1", "Not in English")).isEqualTo(2);
         WantEntity friends = rows.values().stream().filter(w -> w.getUserId() == 2).findFirst().orElseThrow();
         assertThat(friends.getStatus()).isEqualTo(Status.DECLINED);
         assertThat(friends.getNote()).isEqualTo("Not in English");
         as(FRIEND);
         assertThat(service.want("hardcover:1", Formats.ANY).status()).isEqualTo("WANTED");
         assertThat(friends.getNote()).isNull();
+    }
+
+    @Test
+    void aWantTakesTheCatalogueBooksCurrentTitle() { // hl-67n.107: Hardcover listed D.O.D.O. in Russian for a while
+        WantEntity w = WantEntity.builder().userId(1L).catalogId("hardcover:427434").title("Взлет и падение ДОДО")
+                .authors("Neal Stephenson; Nicole Galland").releaseYear(2017).status(Status.WANTED).build();
+        Catalog.Book now = new Catalog.Book("hardcover:427434", "The Rise and Fall of D.O.D.O.", null, null, null, 2017, null, 1,
+                List.of(new Catalog.AuthorRef(null, "Neal Stephenson"), new Catalog.AuthorRef(null, "Nicole Galland")),
+                List.of(), false, true, true, List.of(), null);
+
+        assertThat(WantService.takeCurrent(w, now)).isTrue();
+        assertThat(w.getTitle()).isEqualTo("The Rise and Fall of D.O.D.O.");
+        assertThat(WantService.takeCurrent(w, now)).isFalse();
+        assertThat(WantService.takeCurrent(w, null)).isFalse();
+    }
+
+    @Test
+    void anAdminCanDeclineTheirOwnRequest() { // hl-67n.107.1: Decline used to skip it and report success
+        as(ADMIN);
+        service.want("hardcover:1", Formats.ANY);
+        assertThat(service.decline("hardcover:1", null)).isEqualTo(1);
+        assertThat(rows.values()).extracting(WantEntity::getStatus).containsOnly(Status.DECLINED);
+        assertThat(service.requests()).extracting(WantDtos.RequestView::status).containsOnly("DECLINED");
     }
 
     @Test

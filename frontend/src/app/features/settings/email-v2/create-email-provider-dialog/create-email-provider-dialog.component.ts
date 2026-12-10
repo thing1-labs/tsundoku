@@ -34,7 +34,7 @@ export class CreateEmailProviderDialogComponent implements OnInit {
     this.emailProviderForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
       host: ['', Validators.required],
-      port: [null, [Validators.required, Validators.min(1)]],
+      port: [null, [Validators.required, Validators.min(1), Validators.max(65535)]], // TSUNDOKU: hl-67n.103.12
       username: [''],
       password: [''],
       fromAddress: ['', [Validators.email]],

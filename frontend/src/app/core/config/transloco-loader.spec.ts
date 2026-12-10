@@ -4,13 +4,15 @@ import {describe, expect, it} from 'vitest';
 import en from '../../../i18n/en.json';
 import de from '../../../i18n/de.json';
 import {AVAILABLE_LANGS, EN_TRANSLATIONS, LANG_LABELS, TranslocoInlineLoader} from './transloco-loader';
+import {tsundokuTranslations} from '../../features/tsundoku/branding/tsundoku-translations';
 
 describe('TranslocoInlineLoader', () => {
   it('returns the english translations for the default language', async () => {
     const loader = new TranslocoInlineLoader();
     const translation = await firstValueFrom(loader.getTranslation('en'));
 
-    expect(translation).toBe(EN_TRANSLATIONS);
+    // TSUNDOKU: the loader applies the fork's name and wording (hl-67n.106.1.10)
+    expect(translation).toEqual(tsundokuTranslations(EN_TRANSLATIONS, 'en'));
     expect(translation['auth']['login']['sessionRevoked']).toBe(en.auth.login.sessionRevoked);
   });
 
@@ -18,7 +20,8 @@ describe('TranslocoInlineLoader', () => {
     const loader = new TranslocoInlineLoader();
     const translation = await firstValueFrom(loader.getTranslation('xx'));
 
-    expect(translation).toBe(EN_TRANSLATIONS);
+    // TSUNDOKU: the loader applies the fork's name and wording (hl-67n.106.1.10)
+    expect(translation).toEqual(tsundokuTranslations(EN_TRANSLATIONS, 'en'));
   });
 
   it('loads and merges a lazy language bundle over english', async () => {

@@ -5,6 +5,7 @@ import {TranslocoDirective} from '@jsverse/transloco';
 import {formatPosition} from './catalog-book-card.component';
 import {BookView} from './discovery.models';
 import {WantActionsComponent} from './want-actions.component';
+import {isAnnounced} from './announced';
 
 /**
  * Tsundoku: a book we don't have, as a grayscale cover card that sits in a grid of library book
@@ -25,7 +26,9 @@ import {WantActionsComponent} from './want-actions.component';
           @if (positionLabel(); as pos) {
             <span class="position">{{ pos }}</span>
           }
-          @if (!view().owned) {
+          @if (announced()) {
+            <span class="not-owned announced">{{ t('upcoming') }}</span>
+          } @else if (!view().owned) {
             <span class="not-owned">{{ t('notInLibrary') }}</span>
           }
         </a>
@@ -60,6 +63,7 @@ import {WantActionsComponent} from './want-actions.component';
       position: absolute; bottom: 0.3rem; left: 0.3rem; right: 0.3rem; padding: 0.1rem 0.3rem; border-radius: 4px;
       font-size: 0.7rem; text-align: center; background: rgb(0 0 0 / 65%); color: #fff;
     }
+    .announced { background: var(--p-primary-color, #3b82f6); color: var(--p-primary-contrast-color, #fff); }
     :host(.fluid) .cover { flex: none; aspect-ratio: 5 / 7; }
     .title {
       font-size: 0.8rem; line-height: 1.2; color: inherit; text-decoration: none;
@@ -77,6 +81,8 @@ export class CatalogCoverCardComponent {
     const p = this.position();
     return p === null ? null : '#' + formatPosition(p);
   });
+  /** Announced, not out yet: says so instead of "not in library" (hl-67n.111). */
+  readonly announced = computed(() => isAnnounced(this.view().book));
   readonly tooltip = computed(() => {
     const b = this.view().book;
     return [b.title, b.releaseYear].filter(Boolean).join(' · ');

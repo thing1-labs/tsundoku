@@ -9,7 +9,7 @@
   }
   <app-menu-item value="add-to-shelf" [submenu]="shelfMenu.ariaMenu()">{{ 'book.menu.addToShelf' | transloco }}</app-menu-item>
   <app-menu-item value="mark-as" [submenu]="markAsMenu">{{ 'book.menu.markAs' | transloco }}</app-menu-item>
-  @if (actionPermissions().canEmailBook && digital()) {
+  @if (actionPermissions().canEmailBook && digital() && emailSend.available() !== false) {
     <app-menu-item value="send" [submenu]="sendMenu">{{ 'book.menu.send' | transloco }}</app-menu-item>
   }
   @if (actionPermissions().canDownload && digital()) {

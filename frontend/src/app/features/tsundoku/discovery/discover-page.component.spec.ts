@@ -46,4 +46,28 @@ describe('DiscoverPageComponent (hl-67n.24)', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.problem()).toBeNull();
   });
+  it('shows "not set up" once, not again for each search (hl-67n.103.1)', async () => {
+    const notSetUp = new HttpErrorResponse({status: 503, error: {reason: 'NOT_CONFIGURED', message: '', retryAfter: null}});
+    const discovery = {status: vi.fn().mockResolvedValue({configured: false}), search: vi.fn().mockRejectedValue(notSetUp)};
+    TestBed.configureTestingModule({
+      imports: [DiscoverPageComponent, getTranslocoModule({translocoConfig: {reRenderOnLangChange: false}})],
+      providers: [
+        provideRouter([]),
+        {provide: ActivatedRoute, useValue: {queryParamMap: new Subject().pipe(startWith(convertToParamMap({q: 'dune'})))}},
+        {provide: DiscoveryService, useValue: discovery},
+        {provide: PageTitleService, useValue: {setPageTitle: vi.fn()}},
+        {provide: MessageService, useValue: {add: vi.fn()}},
+      ],
+    });
+    TestBed.overrideComponent(DiscoverPageComponent, {
+      remove: {imports: [Button, InputText, ProgressSpinner, Tag]},
+      add: {schemas: [CUSTOM_ELEMENTS_SCHEMA]},
+    });
+    const fixture = TestBed.createComponent(DiscoverPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.problem()?.reason).toBe('NOT_CONFIGURED');
+    expect(fixture.componentInstance.searchProblem()).toBeNull();
+  });
 });

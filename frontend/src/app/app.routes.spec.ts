@@ -32,7 +32,7 @@ describe('app routes', () => {
     const browseFilterPage = (path: string) => children.find(route => route.path === path)
       ?.children?.find(route => route.path === 'filter');
 
-    expect(children).toHaveLength(28);
+    expect(children).toHaveLength(29);
     expect(children.find(route => route.path === 'review-matches')?.canActivate).toEqual([AdminGuard]); // hl-67n.22
     expect(children.find(route => route.path === 'browse/filter')).toBeUndefined();
     expect(shellRoute?.canActivateChild).toEqual([AuthChildGuard]);
@@ -40,7 +40,7 @@ describe('app routes', () => {
     expect(children.find(route => route.path === 'all-books')?.canActivate).toBeUndefined();
     expect(children.find(route => route.path === 'magic-shelf/:magicShelfId/books')?.canActivate).toBeUndefined();
     expect(children.find(route => route.path === 'notebook')?.canActivate).toBeUndefined();
-    for (const path of ['discover', 'discover/author/:catalogId', 'discover/series/:catalogId', 'discover/book/:catalogId', 'wanted']) {
+    for (const path of ['discover', 'discover/author/:catalogId', 'discover/series/:catalogId', 'discover/book/:catalogId', 'wanted', 'public-domain']) {
       expect(typeof children.find(route => route.path === path)?.loadComponent).toBe('function');
     }
     expect(typeof browsePage('all-books')?.loadComponent).toBe('function');

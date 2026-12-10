@@ -34,7 +34,8 @@ public final class IntegrationDtos {
     /**
      * A queued book. {@code needs} is what the library still lacks: EBOOK, AUDIOBOOK, both, or ANY
      * (either one will do). {@code inLibrary} is what it already has. {@code statuses} is the latest
-     * report per format, {@code status} the newest of them (null before the first).
+     * report per format, {@code status} the newest of them (null before the first). {@code language} is the
+     * language to fetch it in (hl-67n.107): the first requester's choice on the discovery pages, else English.
      */
     public record QueuedBook(
             String id,
@@ -44,6 +45,7 @@ public final class IntegrationDtos {
             List<String> authors,
             Series series,
             Integer releaseYear,
+            String language,
             List<String> needs,
             List<String> inLibrary,
             List<Requester> requestedBy,

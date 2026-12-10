@@ -146,6 +146,7 @@
       "shared": "Shared",
       "shareTooltip": "Share this provider with all users",
       "loadError": "Failed to load Email Providers",
+      "invalidPortOrFrom": "Port must be between 1 and 65535, and From must be an e-mail address.",
       "updateSuccess": "Provider updated successfully",
       "updateError": "Failed to update provider",
       "deleteConfirm": "Are you sure you want to delete provider \"{{name}}\"?",
@@ -1784,7 +1785,8 @@
       "profile": "Profile",
       "logout": "Log out",
       "toggleNavigation": "Toggle navigation",
-      "reviewMatches": "Review Matches"
+      "reviewMatches": "Review Matches",
+      "publicDomain": "Public Domain"
     },
     "closeNavigation": "Close navigation",
     "pageHeader": {
@@ -2338,6 +2340,7 @@
       "saveDate": "Save date",
       "cancelDate": "Cancel",
       "synopsisTitle": "Synopsis",
+      "noDescription": "No description available.",
       "showLess": "Show less",
       "showMore": "Show more",
       "comicDetailsTitle": "Comic Details",
@@ -4691,12 +4694,6 @@
     }
   },
   "authorBrowser": {
-    "toast": {
-      "quickMatchSuccessSummary": "Quick Match Complete",
-      "quickMatchSuccessDetail": "Author has been matched successfully.",
-      "quickMatchFailedSummary": "Quick Match Failed",
-      "quickMatchFailedDetail": "Failed to quick-match the author."
-    },
     "editor": {
       "nameLabel": "Name",
       "asinLabel": "ASIN",
@@ -4713,11 +4710,8 @@
       "toast": {
         "successSummary": "Author Updated",
         "successDetail": "Author details have been updated successfully.",
-        "errorSummary": "Update Failed",
-        "errorDetail": "Failed to update author details.",
         "photoUploadedSummary": "Photo Uploaded",
-        "photoUploadedDetail": "Author photo has been uploaded successfully.",
-        "photoUploadErrorDetail": "Failed to upload author photo."
+        "photoUploadedDetail": "Author photo has been uploaded successfully."
       }
     },
     "detail": {
@@ -4763,9 +4757,7 @@
         "searchFailedSummary": "Search Failed",
         "searchFailedDetail": "Failed to search for author metadata.",
         "matchSuccessSummary": "Author Matched",
-        "matchSuccessDetail": "Author metadata has been updated successfully.",
-        "matchFailedSummary": "Match Failed",
-        "matchFailedDetail": "Failed to match author with external metadata."
+        "matchSuccessDetail": "Author metadata has been updated successfully."
       }
     }
   },
@@ -4900,6 +4892,14 @@
     }
   },
   "tsundoku": {
+    "metadataChecks": {
+      "summary": "Not saved",
+      "pageCount": "Pages must be a whole number above 0.",
+      "seriesNumber": "Series # must be 0 or more (1.5 is fine).",
+      "seriesTotal": "Series total must be a whole number above 0.",
+      "isbn10": "ISBN 10 must be 10 digits (the last may be X).",
+      "isbn13": "ISBN 13 must be 13 digits."
+    },
     "readerNotes": {
       "title": "From the reader",
       "all": "All in the Notebook",
@@ -4969,7 +4969,7 @@
       "books": "Books",
       "bookCount": "{{ count }} books",
       "inYourLibrary": "In your library",
-      "upcoming": "Upcoming",
+      "upcoming": "Announced",
       "hasAudiobook": "Has an audiobook edition",
       "provider": {
         "credit": "Book data from",
@@ -5129,6 +5129,8 @@
         "retryDetail": "{{ title }} will be searched for again",
         "declinedSummary": "Declined",
         "declinedDetail": "Declined {{ title }}",
+        "nothingDeclinedSummary": "Nothing declined",
+        "nothingDeclinedDetail": "{{ title }} has no open request to decline",
         "importedSummary": "Imported from Hardcover",
         "importedDetail": "{{ added }} added to your list (not requested), {{ inLibrary }} already in the library, {{ listed }} already on your list",
         "importProblemSummary": "Import failed",
@@ -5343,7 +5345,7 @@
       "own": "Own {{owned}}"
     },
     "integrations": {
-      "title": "Integrations",
+      "title": "Manual tokens",
       "intro": "Tokens for download tools. A tool with a token reads the approved-books queue and reports what it found; it cannot open anything else in Tsundoku. Give each tool its own token so you can revoke one without the others. What a tool adds is marked with its name for admins: download status, Retry and history on the Wanted page, and the files it delivers to BookDrop.",
       "namePlaceholder": "Tool name, e.g. Tsundoku add-on",
       "create": "Create token",
@@ -5421,6 +5423,151 @@
         "QUEUED": "Queued",
         "DECLINED": "Declined"
       }
+    },
+    "gallery": {
+      "title": "Integrations gallery",
+      "intro": "Add integrations from the official list, or from a file if you allow unofficial ones. Each added integration has its settings here; none has screens of its own. Source integrations run inside Tsundoku with its own code; service integrations run as their own container and read their settings from here with their token.",
+      "tokenFor": "Token for {{ name }}.",
+      "tokenOnce": "Copy it now: it is shown only once.",
+      "composeWithToken": "A compose snippet with the token filled in. Adjust the folders, then start it next to Tsundoku:",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "Done",
+      "noneAdded": "No integrations added yet.",
+      "browse": "Browse the gallery",
+      "hideGallery": "Close the gallery",
+      "comingSoon": "Coming soon",
+      "comingSoonHelp": "This Tsundoku has no code for it yet; it can be added once an update brings it.",
+      "comingSoonInstalled": "Not built yet: this integration does nothing in this version of Tsundoku. Its settings are kept for when it arrives; you can also remove it.",
+      "refresh": "Refresh the official list",
+      "refreshedAt": "Official list fetched {{ date }}",
+      "neverRefreshed": "Showing the list that came with this version of Tsundoku.",
+      "kindService": "Service",
+      "kindSource": "Source",
+      "add": "Add",
+      "seeUpdate": "See update",
+      "alreadyAdded": "Added",
+      "update": "Update",
+      "allowUnofficial": "Allow unofficial integrations",
+      "unofficialWarning": "Unofficial integrations are loaded from a file and are not checked against the official list. They go through the same safety checks, but you add them at your own risk.",
+      "loadFile": "Load a manifest file (tsundoku-integration.json)",
+      "previewUnofficial": "Unofficial: not from the official list. Check what it contacts before adding it.",
+      "changesFrom": "Changes since {{ version }}:",
+      "contacts": "Contacts",
+      "contactsNone": "nothing on the internet",
+      "permissions": "Permissions",
+      "permissionsNone": "none",
+      "sources": "Sources",
+      "beta": "Beta",
+      "runsAs": "Runs as",
+      "serviceRuns": "its own container ({{ image }}).",
+      "needsMemory": "About {{ mb }} MB of memory.",
+      "imageSize": "Image {{ mb }} MB.",
+      "checksum": "SHA-256",
+      "cancel": "Cancel",
+      "unofficialUpdate": "Unofficial integrations are updated by removing them and adding the new file.",
+      "unofficial": "Unofficial",
+      "off": "Off",
+      "updateAvailable": "Update available",
+      "lastCheckIn": "last check-in {{ date }}",
+      "neverCheckedIn": "has not checked in yet",
+      "enabled": "Switched on",
+      "newToken": "New token",
+      "remove": "Remove",
+      "removeConfirm": "Remove now",
+      "optional": "optional",
+      "chooseLibrary": "Choose a library",
+      "secretSet": "Set (type to replace)",
+      "secretNotSet": "Not set",
+      "clear": "Clear",
+      "willClear": "Will be cleared on Save",
+      "problem": {
+        "required": "Required.",
+        "wholeNumber": "A whole number.",
+        "tooSmall": "Too small.",
+        "tooLarge": "Too large.",
+        "notAnOption": "Pick one of the options."
+      },
+      "save": "Save",
+      "composeIntro": "To run it, start this next to Tsundoku with the token from New token:",
+      "loading": "Loading...",
+      "toast": {
+        "loadFailedSummary": "Couldn't load integrations",
+        "loadFailedDetail": "Try again in a moment.",
+        "saveFailedSummary": "Couldn't save the settings",
+        "saveFailedDetail": "Try again in a moment.",
+        "actionFailedSummary": "That didn't work",
+        "actionFailedDetail": "Try again in a moment.",
+        "savedSummary": "Saved",
+        "savedDetail": "The settings are saved.",
+        "addedSummary": "Added",
+        "addedDetail": "{{ name }} is added. Its settings are under Integrations.",
+        "updatedSummary": "Updated",
+        "updatedDetail": "{{ name }} is now at {{ version }}.",
+        "fileTooLargeSummary": "Not a manifest",
+        "fileTooLargeDetail": "Manifest files are at most 64 KB."
+      }
+    },
+    "publicDomain": {
+      "title": "Public Domain",
+      "intro": "Free books whose copyright has run out: ebooks from Project Gutenberg and Wikisource, audiobooks read by LibriVox volunteers. Add one and it arrives in the library in a few minutes; no one has to approve it.",
+      "introBrowseOnly": "Free books whose copyright has run out: ebooks from Project Gutenberg and Wikisource, audiobooks read by LibriVox volunteers. You can browse them here; adding one to the library takes the right to upload books, so ask someone who has it.",
+      "notAdded": "Public domain books are not set up on this server yet. An admin adds them under Settings → Integrations.",
+      "setUp": "Set them up",
+      "noSources": "Every public domain source is switched off. An admin can switch them on under Settings → Integrations.",
+      "searchPlaceholder": "Title or author",
+      "language": "Language",
+      "anyLanguage": "Any language",
+      "search": "Search",
+      "fetching": "Fetching {{ name }}'s catalogue. The first time takes a minute or two.",
+      "catalogue": "{{ name }}: {{ count }} books, list from {{ date }}.",
+      "sourceName": {
+        "gutenberg": "Project Gutenberg",
+        "librivox": "LibriVox"
+      },
+      "catalogueFailed": "The last update of the list failed; showing the one before.",
+      "unknownAuthor": "Unknown author",
+      "released": "released {{ year }}",
+      "add": "Add to library",
+      "tryAgain": "Try again",
+      "nothingFound": "Nothing found. Try part of the title or the author's last name.",
+      "previous": "Previous",
+      "next": "Next",
+      "yourAdded": "Books you added",
+      "allAdded": "Books added recently",
+      "state": {
+        "QUEUED": "Waiting",
+        "DOWNLOADING": "Downloading",
+        "DONE": "In the library",
+        "FAILED": "Failed"
+      },
+      "toast": {
+        "loadFailedSummary": "Couldn't load the list",
+        "loadFailedDetail": "Try again in a moment.",
+        "addedSummary": "On its way",
+        "addedDetail": "{{ title }} will be in the library shortly.",
+        "addFailedSummary": "Couldn't add the book",
+        "addFailedDetail": "Try again in a moment."
+      },
+      "sourceLabel": "Source",
+      "source": {
+        "gutenberg": "Project Gutenberg",
+        "wikisource": "Wikisource",
+        "standard-ebooks": "Standard Ebooks (beta)",
+        "librivox": "LibriVox (audiobooks)"
+      },
+      "wikisourceHint": "Type a title or an author to search Wikisource.",
+      "sourceDown": "The source did not answer. Try again in a moment.",
+      "standardEbooksLinkOnly": "These are Standard Ebooks' newest books. To search all of them and add them here, an admin adds a Standard Ebooks Patrons Circle e-mail on the integration's panel. Until then, open a book on Standard Ebooks.",
+      "openOnStandardEbooks": "Open on Standard Ebooks",
+      "loginRefused": "Standard Ebooks did not accept the Patrons Circle e-mail. An admin can check it on the integration's panel."
+    },
+    "bookAccess": {
+      "forbidden": "You don't have access to this book.",
+      "forbiddenHint": "Its library isn't shared with you. Ask the server's owner if you think it should be.",
+      "missing": "This book isn't on the server any more.",
+      "other": "This book couldn't be loaded. Try again in a moment.",
+      "back": "Back to the dashboard"
     }
   }
 }

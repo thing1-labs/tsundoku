@@ -12,5 +12,6 @@ fi
 
 pnpm install --frozen-lockfile --ignore-scripts
 cd frontend
+node scripts/check-page-scroll.mjs
 pnpm run lint
 TZ=UTC pnpm run test

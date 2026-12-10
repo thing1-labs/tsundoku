@@ -2,6 +2,7 @@ import {Service} from '@angular/core';
 import {Translation, TranslocoLoader} from '@jsverse/transloco';
 import {from, of, Observable} from 'rxjs';
 import en from '../../../i18n/en.json';
+import {tsundokuTranslations} from '../../features/tsundoku/branding/tsundoku-translations';
 
 export const EN_TRANSLATIONS: Translation = en;
 
@@ -73,13 +74,14 @@ function deepMerge(base: Record<string, Translation>, override: Record<string, T
 @Service()
 export class TranslocoInlineLoader implements TranslocoLoader {
   getTranslation(lang: string): Observable<Translation> {
+    // TSUNDOKU: the app's name and our wording fixes are applied here, not in the language files (hl-67n.106.1.10)
     if (lang === 'en') {
-      return of(EN_TRANSLATIONS);
+      return of(tsundokuTranslations(EN_TRANSLATIONS, 'en'));
     }
     const loader = LAZY_LANG_LOADERS[lang];
     if (loader) {
-      return from(loader().then(m => deepMerge(EN_TRANSLATIONS, m.default)));
+      return from(loader().then(m => tsundokuTranslations(deepMerge(EN_TRANSLATIONS, m.default), lang)));
     }
-    return of(EN_TRANSLATIONS);
+    return of(tsundokuTranslations(EN_TRANSLATIONS, 'en'));
   }
 }

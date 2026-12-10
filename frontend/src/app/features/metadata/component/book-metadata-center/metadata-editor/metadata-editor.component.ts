@@ -1,10 +1,11 @@
+import {CheckedValues, invalidMetadataFields} from '../../../../tsundoku/metadata/metadata-field-checks';
 import {HttpErrorResponse} from '@angular/common/http';
 import {Component, computed, DestroyRef, inject, Input, OnInit, output} from "@angular/core";
 import {InputText} from "@openng/optimus-ui/inputtext";
 import {Button} from "@openng/optimus-ui/button";
 import {Divider} from "@openng/optimus-ui/divider";
 import {FormControl, FormGroup, FormsModule, ReactiveFormsModule,} from "@angular/forms";
-import {Observable, sample} from "rxjs";
+import {EMPTY, Observable, sample} from "rxjs";
 import {MessageService} from "@openng/optimus-ui/api";
 import {Book, BookMetadata, ComicMetadata, MetadataClearFlags, MetadataUpdateWrapper,} from "../../../../book/model/book.model";
 import {UrlHelperService} from "../../../../../shared/service/url-helper.service";
@@ -403,6 +404,18 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   saveMetadata(): Observable<unknown> {
+    // TSUNDOKU: refuse nonsense instead of saving and showing it (hl-67n.103.6).
+    // SAFETY: these five controls are plain inputs (strings) or hold numbers patched from loaded
+    // metadata, which is exactly FieldValue; the form is untyped upstream code.
+    const invalid = invalidMetadataFields(this.metadataForm.getRawValue() as CheckedValues);
+    if (invalid.length) {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.t.translate('tsundoku.metadataChecks.summary'),
+        detail: invalid.map(f => this.t.translate('tsundoku.metadataChecks.' + f)).join(' '),
+      });
+      return EMPTY;
+    }
     this.isSaving = true;
     return this.bookMetadataManageService
       .updateBookMetadata(

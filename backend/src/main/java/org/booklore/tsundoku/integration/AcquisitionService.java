@@ -6,6 +6,7 @@ import org.booklore.exception.ApiError;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.repository.UserRepository;
 import org.booklore.tsundoku.catalog.Catalog;
+import org.booklore.tsundoku.discovery.LanguageFilter;
 import org.booklore.tsundoku.discovery.LocalLibrary;
 import org.booklore.tsundoku.discovery.OwnershipIndex;
 import org.booklore.tsundoku.integration.IntegrationDtos.*;
@@ -46,6 +47,7 @@ public class AcquisitionService {
     private final UserRepository users;
     private final LocalLibrary localLibrary;
     private final DeliveryService deliveries;
+    private final RequesterLanguages requesterLanguages;
     private final Clock clock = Clock.systemUTC();
 
     public Ping ping(IntegrationPrincipal caller) {
@@ -164,6 +166,13 @@ public class AcquisitionService {
         Map<Long, BookLoreUserEntity> people = users.findAllById(queued.stream().map(WantEntity::getUserId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(BookLoreUserEntity::getId, Function.identity()));
         Map<String, List<BookStatus>> statuses = statuses(byBook.keySet());
+        Map<Long, String> languages = new HashMap<>();
+        for (RequesterLanguages.Row r : requesterLanguages.of(people.keySet())) {
+            String code = LanguageFilter.normalize(r.getSettingValue());
+            if (code != null) {
+                languages.put(r.getUserId(), code);
+            }
+        }
 
         List<QueuedBook> out = new ArrayList<>();
         byBook.forEach((catalogId, ws) -> {
@@ -182,13 +191,15 @@ public class AcquisitionService {
                     .orElse(first.getCreatedAt());
             List<Requester> requesters = ws.stream().map(w -> new Requester(displayName(people.get(w.getUserId())),
                     w.getFormats().name(), w.getCreatedAt())).toList();
+            WantEntity earliest = ws.stream().min(Comparator.comparing(WantEntity::getCreatedAt)).orElse(first);
+            String language = languages.getOrDefault(earliest.getUserId(), LanguageFilter.DEFAULT_LANGUAGE);
             int colon = catalogId.indexOf(':');
             out.add(new QueuedBook(catalogId,
                     colon > 0 ? catalogId.substring(0, colon) : null,
                     colon > 0 ? catalogId.substring(colon + 1) : catalogId,
                     first.getTitle(), splitAuthors(first.getAuthors()),
                     first.getSeriesName() == null ? null : new Series(first.getSeriesName(), first.getSeriesPosition()),
-                    first.getReleaseYear(), needs, new ArrayList<>(new TreeSet<>(have)), requesters, queuedAt,
+                    first.getReleaseYear(), language, needs, new ArrayList<>(new TreeSet<>(have)), requesters, queuedAt,
                     newest(reports), reports));
         });
         out.sort(Comparator.comparing(QueuedBook::queuedAt).thenComparing(QueuedBook::id));

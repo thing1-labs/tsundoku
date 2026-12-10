@@ -4,6 +4,7 @@ import {Book} from '../../book/model/book.model';
 import {injectBookActionFeedback} from '../../book/service/book-action-feedback';
 import {BookView, DiscoveryProblem, SeriesPage} from './discovery.models';
 import {DiscoveryService, discoveryProblem} from './discovery.service';
+import {isAnnounced} from './announced';
 
 /**
  * One slot on a merged series (or author) list: a library book, or a catalogue book shown as a
@@ -109,8 +110,9 @@ export function isOwnedItem<B extends LibraryBookRef>(item: MergedItem<B>): bool
 export function missingNumbers(page: SeriesPage | null): number[] {
   if (!page) return [];
   const have = new Set(page.entries.filter(e => e.book.owned && e.position !== null).map(e => e.position));
+  // announced books are not missing yet (hl-67n.111)
   const missing = page.entries.flatMap(e =>
-    (e.position !== null && Number.isInteger(e.position) && !have.has(e.position) ? [e.position] : []));
+    (e.position !== null && Number.isInteger(e.position) && !have.has(e.position) && !isAnnounced(e.book.book) ? [e.position] : []));
   return [...new Set(missing)];
 }
 

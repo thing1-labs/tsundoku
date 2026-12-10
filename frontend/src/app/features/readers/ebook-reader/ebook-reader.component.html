@@ -27,6 +27,13 @@
     </div>
   }
 
+  <!-- TSUNDOKU: a book that can't be opened says why (hl-67n.106.1.6) -->
+  @if (loadProblem(); as problem) {
+    <div class="loader-overlay unavailable-overlay">
+      <app-book-unavailable [reason]="problem" />
+    </div>
+  }
+
   <app-reader-header
     (hoverChange)="onHeaderHovered($event)" />
 

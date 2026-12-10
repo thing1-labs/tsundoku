@@ -1,0 +1,99 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.publicDomain'">
+  <section class="pd">
+    <h2>{{ t('title') }}</h2>
+    <p class="intro">{{ mayAdd() ? t('intro') : t('introBrowseOnly') }}</p>
+
+    @if (result(); as r) {
+      @if (r.unavailable === 'notAdded') {
+        <p class="notice">{{ t('notAdded') }}
+          @if (isAdmin()) { <a routerLink="/settings" [queryParams]="{tab: 'integrations'}">{{ t('setUp') }}</a> }
+        </p>
+      } @else if (r.unavailable === 'noSources') {
+        <p class="notice">{{ t('noSources') }}</p>
+      } @else {
+        @if (r.sources.length > 1) {
+          <div class="sources" role="group" [attr.aria-label]="t('sourceLabel')">
+            @for (s of r.sources; track s) {
+              <p-button size="small" [text]="s !== source()" [label]="t('source.' + s)"
+                        [attr.aria-pressed]="s === source()" (onClick)="chooseSource(s)" />
+            }
+          </div>
+        }
+        <form class="search" (ngSubmit)="search(0)">
+          <input pInputText type="search" name="q" maxlength="200" [placeholder]="t('searchPlaceholder')"
+                 [attr.aria-label]="t('searchPlaceholder')" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+          @if (source() === 'gutenberg' || source() === 'librivox') {
+            <select name="language" [attr.aria-label]="t('language')" [ngModel]="language()" (ngModelChange)="language.set($event); search(0)">
+              @for (l of languages; track l) { <option [value]="l">{{ l === '' ? t('anyLanguage') : l }}</option> }
+            </select>
+          }
+          <p-button type="submit" size="small" icon="pi pi-search" [label]="t('search')" [loading]="loading()" />
+        </form>
+
+        @if (r.catalog; as c) {
+          <p class="help">
+            @if (c.refreshing) {
+              <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ t('fetching', {name: t('sourceName.' + c.source)}) }}
+            } @else if (c.fetchedAt) {
+              {{ t('catalogue', {name: t('sourceName.' + c.source), count: c.titles, date: (c.fetchedAt | date: 'mediumDate')}) }}
+            }
+            @if (c.lastError && !c.refreshing) { <span class="problem">{{ t('catalogueFailed') }}</span> }
+          </p>
+        }
+
+        @if (r.linkOnly) { <p class="help">{{ t('standardEbooksLinkOnly') }}</p> }
+
+        <ul class="titles">
+          @for (b of r.titles; track b.source + b.id) {
+            <li class="title">
+              <div class="what">
+                <span class="name">{{ b.title }}</span>
+                <span class="help">{{ b.authors || t('unknownAuthor') }}@if (year(b.issued)) { · {{ t('released', {year: year(b.issued)}) }} } · {{ b.language }}</span>
+              </div>
+              <div class="act">
+                @if (b.state) { <p-tag [severity]="severity(b.state)" [value]="t('state.' + b.state)" /> }
+                @if (r.linkOnly) {
+                  <a class="open" [href]="sourcePage(b)" target="_blank" rel="noopener noreferrer">
+                    {{ t('openOnStandardEbooks') }} <i class="pi pi-external-link" aria-hidden="true"></i>
+                  </a>
+                } @else if (mayAdd() && canAdd(b)) {
+                  <p-button size="small" icon="pi pi-plus" [label]="b.state === 'FAILED' ? t('tryAgain') : t('add')"
+                            [loading]="adding() === b.source + ':' + b.id" [disabled]="adding() !== null" (onClick)="add(b)" />
+                }
+              </div>
+            </li>
+          } @empty {
+            @if (r.unavailable === 'sourceDown') {
+              <li class="problem">{{ t('sourceDown') }}</li>
+            } @else if (r.unavailable === 'loginRefused') {
+              <li class="problem">{{ t('loginRefused') }}</li>
+            } @else if (source() === 'wikisource' && !query().trim()) {
+              <li class="help">{{ t('wikisourceHint') }}</li>
+            } @else if (!loading() && !r.catalog?.refreshing) {
+              <li class="help">{{ t('nothingFound') }}</li>
+            }
+          }
+        </ul>
+
+        <div class="pages">
+          @if (page() > 0) { <p-button size="small" text icon="pi pi-angle-left" [label]="t('previous')" (onClick)="search(page() - 1)" /> }
+          @if (r.more) { <p-button size="small" text iconPos="right" icon="pi pi-angle-right" [label]="t('next')" (onClick)="search(page() + 1)" /> }
+        </div>
+      }
+    }
+
+    @if (downloads().length) {
+      <h3>{{ t(isAdmin() ? 'allAdded' : 'yourAdded') }}</h3>
+      <ul class="downloads">
+        @for (d of downloads(); track d.id) {
+          <li>
+            <p-tag [severity]="severity(d.state)" [value]="t('state.' + d.state)" />
+            <span class="name">{{ d.title }}</span>
+            <span class="help">{{ d.updatedAt | date: 'short' }}</span>
+            @if (d.message) { <span class="problem">{{ d.message }}</span> }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</ng-container>

@@ -606,9 +606,15 @@
         <span>{{ t('synopsisTitle') }}</span>
       </div>
       <div class="description-body">
-        <div #descriptionContent [class.description-content-collapsed]="!isExpanded" class="description-content">
-          <div class="description-html" [innerHTML]="sanitizeDescription(book.metadata!.description)"></div>
-        </div>
+        <!-- TSUNDOKU: an empty panel looked broken and let the heading drift; say so, as the
+             Series page does (hl-67n.103.3). -->
+        @if (book.metadata?.description?.trim()) {
+          <div #descriptionContent [class.description-content-collapsed]="!isExpanded" class="description-content">
+            <div class="description-html" [innerHTML]="sanitizeDescription(book.metadata!.description)"></div>
+          </div>
+        } @else {
+          <p class="description-empty">{{ t('noDescription') }}</p>
+        }
         @if (isExpanded || isOverflowing) {
           <button type="button" class="expand-toggle" (click)="toggleExpand()">
             {{ isExpanded ? t('showLess') : t('showMore') }}

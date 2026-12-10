@@ -1,3 +1,4 @@
+import {CoverComponent} from '../../../shared/components/cover/cover.component';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -44,6 +45,7 @@ const PLAYBACK_RATE_KEY = 'tsundoku.audiobook.playbackRate';
   standalone: true,
   imports: [
     FormsModule,
+    CoverComponent,
     Button,
     Slider,
     ProgressSpinner,
@@ -209,6 +211,7 @@ export class AudiobookPlayerComponent implements OnInit, OnDestroy {
 
         const token = this.authService.getMediaToken() /* TSUNDOKU: media-only token in links, hl-67n.14 */;
         this.bookCoverUrl = `${API_CONFIG.BASE_URL}/api/v1/media/book/${bookId}/cover?token=${encodeURIComponent(token || '')}`;
+        this.coverStep = 0;
         this.coverUrl = `${API_CONFIG.BASE_URL}/api/v1/media/book/${bookId}/audiobook-cover?token=${encodeURIComponent(token || '')}`;
 
         if (book) {
@@ -316,6 +319,7 @@ export class AudiobookPlayerComponent implements OnInit, OnDestroy {
     this.audioInitialized = false;
 
     this.showTrackList = false;
+    this.coverStep = 0;
     this.coverUrl = undefined;
     this.bookCoverUrl = undefined;
   }
@@ -900,14 +904,17 @@ export class AudiobookPlayerComponent implements OnInit, OnDestroy {
     return this.duration > 0 ? (this.buffered / this.duration) * 100 : 0;
   }
 
+  // TSUNDOKU: the old chain guessed its step from the URL ('/audiobook/' never matched
+  // '/audiobooks/'), so after the first 404 it set the embedded URL again and again: a broken
+  // image that never reached the book cover (hl-67n.103.5, .9). Count the steps instead, and
+  // end on the same generated cover as the grid.
+  private coverStep = 0;
+
   onCoverError(): void {
-    // Fallback chain: stored audiobook cover -> embedded cover -> book cover
-    const embeddedCoverUrl = this.audiobookService.getEmbeddedCoverUrl(this.bookId);
-    if (this.coverUrl && !this.coverUrl.includes('/audiobook/') && this.coverUrl !== this.bookCoverUrl) {
-      // First fallback: try embedded cover from file
-      this.coverUrl = embeddedCoverUrl;
-    } else if (this.coverUrl !== this.bookCoverUrl) {
-      // Second fallback: try book cover
+    this.coverStep++;
+    if (this.coverStep === 1) {
+      this.coverUrl = this.audiobookService.getEmbeddedCoverUrl(this.bookId);
+    } else if (this.coverStep === 2 && this.bookCoverUrl) {
       this.coverUrl = this.bookCoverUrl;
     } else {
       this.coverUrl = undefined;

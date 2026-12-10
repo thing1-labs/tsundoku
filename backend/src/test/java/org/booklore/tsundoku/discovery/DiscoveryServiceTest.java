@@ -167,6 +167,29 @@ class DiscoveryServiceTest {
     }
 
     @Test
+    void announcedBooksAreListedButNotCounted() {
+        // Hardcover lists a series' planned books with a future year (hl-67n.111)
+        Catalog.SeriesRef sa1 = in("hardcover:997", "The Stormlight Archive", 1f);
+        Catalog.SeriesRef sa6 = in("hardcover:997", "The Stormlight Archive", 6f);
+        Catalog.SeriesRef sa7 = in("hardcover:997", "The Stormlight Archive", 7f);
+        List<Catalog.Book> works = List.of(
+                book("hardcover:1", 2010, 900, false, sa1),
+                book("hardcover:6", 2998, 300, false, sa6),
+                book("hardcover:7", 2999, 200, false, sa7));
+        Catalog.Author brandon = new Catalog.Author("hardcover:2", "Brandon Sanderson", null, null, 300, List.of(), null);
+        when(catalog.author("hardcover:2")).thenReturn(Optional.of(fresh(new Catalog.AuthorDetail(brandon, works))));
+        when(links.localAuthorsFor(List.of("hardcover:2"))).thenReturn(Map.of());
+        marks(Map.of("hardcover:1", owned(101)), Map.of(), Map.of());
+
+        AuthorPage p = service.catalogAuthor("hardcover:2");
+
+        assertThat(p.groups().getFirst().books()).extracting(v -> v.book().id())
+                .containsExactly("hardcover:1", "hardcover:6", "hardcover:7");
+        assertThat(p.ownedCount()).isEqualTo(1);
+        assertThat(p.bookCount()).isEqualTo(1);
+    }
+
+    @Test
     void aCatalogueAuthorPageFindsItsLibraryAuthorThroughTheLinks() {
         Catalog.Author will = new Catalog.Author("hardcover:1", "Will Wight", null, null, 30, List.of(), null);
         when(catalog.author("hardcover:1")).thenReturn(Optional.of(fresh(new Catalog.AuthorDetail(will, List.of()))));
@@ -207,6 +230,24 @@ class DiscoveryServiceTest {
         assertThat(p.ownedNumbered()).isEqualTo(1);
         assertThat(p.numbered()).isEqualTo(2);
         assertThat(p.link().found()).isTrue();
+    }
+
+    @Test
+    void announcedBooksDoNotLengthenASeries() {
+        Catalog.Series sa = new Catalog.Series("hardcover:997", "The Stormlight Archive", "Brandon Sanderson", 10, 10, null);
+        List<Catalog.SeriesEntry> entries = List.of(
+                new Catalog.SeriesEntry(1f, book("hardcover:1", 2010, 900, false)),
+                new Catalog.SeriesEntry(2f, book("hardcover:2", 2014, 800, false)),
+                new Catalog.SeriesEntry(6f, book("hardcover:6", 2999, 300, false)));
+        when(links.series(eq("The Stormlight Archive"), any())).thenReturn(new Resolution("hardcover:997", "The Stormlight Archive", false));
+        when(catalog.series("hardcover:997")).thenReturn(Optional.of(fresh(new Catalog.SeriesDetail(sa, entries))));
+        marks(Map.of("hardcover:1", owned(101)), Map.of(), Map.of());
+
+        SeriesPage p = service.localSeries("The Stormlight Archive");
+
+        assertThat(p.entries()).hasSize(3);
+        assertThat(p.ownedNumbered()).isEqualTo(1);
+        assertThat(p.numbered()).isEqualTo(2);
     }
 
     @Test

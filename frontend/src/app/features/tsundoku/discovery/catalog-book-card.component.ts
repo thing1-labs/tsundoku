@@ -4,6 +4,7 @@ import {TranslocoDirective} from '@jsverse/transloco';
 
 import {BookView} from './discovery.models';
 import {WantActionsComponent} from './want-actions.component';
+import {isAnnounced} from './announced';
 
 /** One catalogue book as a row: cover, title, series place, year, short description, Want/Get. */
 @Component({
@@ -19,8 +20,7 @@ export class CatalogBookCardComponent {
   readonly showSeries = input(true);
   readonly changed = output<BookView>();
 
-  readonly thisYear = new Date().getFullYear();
-  readonly upcoming = computed(() => (this.view().book.releaseYear ?? 0) > this.thisYear);
+  readonly upcoming = computed(() => isAnnounced(this.view().book));
   readonly seriesLabel = computed(() => {
     const s = this.view().book.series.find(x => x.position != null) ?? this.view().book.series.at(0);
     if (!s) return null;

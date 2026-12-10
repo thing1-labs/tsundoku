@@ -1,0 +1,119 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.gallery'">
+  <section class="gallery">
+    <h3>{{ t('title') }}</h3>
+    <p class="intro">{{ t('intro') }}</p>
+
+    @if (added(); as a) {
+      <div class="once">
+        <p><strong>{{ t('tokenFor', {name: a.detail.integration.name}) }}</strong> {{ t('tokenOnce') }}</p>
+        <input pInputText type="text" readonly [value]="a.token" aria-label="token" />
+        @if (a.composeWithToken) {
+          <p class="help">{{ t('composeWithToken') }}</p>
+          <pre class="compose">{{ a.composeWithToken }}</pre>
+        }
+        <div class="row">
+          <p-button size="small" [outlined]="true" [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'"
+                    [label]="copied() ? t('copied') : t('copy')" (onClick)="copy(a.composeWithToken ?? a.token ?? '')" />
+          <p-button size="small" text [label]="t('done')" (onClick)="added.set(null)" />
+        </div>
+      </div>
+    }
+
+    @if (gallery(); as g) {
+      @for (i of g.installed; track i.id) {
+        <app-integration-panel [installed]="i" [updateAvailable]="updates().has(i.manifestId)"
+                               (changed)="load()" (tokenMade)="tokenMade($event)" />
+      } @empty {
+        <p class="help">{{ t('noneAdded') }}</p>
+      }
+
+      <div class="row">
+        <p-button size="small" [outlined]="!browsing()" icon="pi pi-th-large" [label]="t(browsing() ? 'hideGallery' : 'browse')"
+                  (onClick)="browsing.set(!browsing())" />
+      </div>
+
+      @if (browsing()) {
+        <div class="browse">
+          <div class="row">
+            <p-button size="small" [outlined]="true" icon="pi pi-refresh" [label]="t('refresh')" [loading]="busy()" (onClick)="refresh()" />
+            <span class="help">
+              @if (g.refreshedAt) { {{ t('refreshedAt', {date: (g.refreshedAt | date: 'medium')}) }} } @else { {{ t('neverRefreshed') }} }
+            </span>
+          </div>
+
+          <ul class="cards">
+            @for (a of g.available; track a.id) {
+              <li class="card">
+                <div class="card-head">
+                  <span class="name">{{ a.name }}</span>
+                  <p-tag severity="secondary" [value]="t(a.kind === 'service' ? 'kindService' : 'kindSource')" />
+                </div>
+                <p class="help">{{ a.summary }}</p>
+                <p class="help">{{ a.version }}@if (a.publisher) { · {{ a.publisher }} }</p>
+                @if (a.installedVersion === null && a.comingSoon) {
+                  <p-tag severity="secondary" [value]="t('comingSoon')" />
+                  <p class="help">{{ t('comingSoonHelp') }}</p>
+                } @else if (a.installedVersion === null) {
+                  <p-button size="small" icon="pi pi-plus" [label]="t('add')" [disabled]="busy()" (onClick)="showPreview(a)" />
+                } @else if (a.updateAvailable) {
+                  <p-button size="small" icon="pi pi-eye" [label]="t('seeUpdate')" [disabled]="busy()" (onClick)="showPreview(a)" />
+                } @else {
+                  <span class="help"><i class="pi pi-check"></i> {{ t('alreadyAdded') }}</span>
+                }
+              </li>
+            }
+          </ul>
+
+          <div class="unofficial">
+            <label class="switch" for="gallery-allow-unofficial">
+              <input type="checkbox" id="gallery-allow-unofficial" [checked]="g.allowUnofficial" [disabled]="busy()"
+                     (change)="setAllowUnofficial(isChecked($event))" />
+              {{ t('allowUnofficial') }}
+            </label>
+            <p class="help">{{ t('unofficialWarning') }}</p>
+            @if (g.allowUnofficial) {
+              <label class="file" for="gallery-file">{{ t('loadFile') }}</label>
+              <input type="file" id="gallery-file" accept=".json,application/json" (change)="fileChosen($event)" />
+            }
+          </div>
+        </div>
+      }
+
+      @if (preview(); as p) {
+        <div class="preview" role="dialog" [attr.aria-label]="p.manifest.name">
+          <h4>{{ p.manifest.name }} {{ p.manifest.version }}</h4>
+          @if (!p.official) { <p class="warn">{{ t('previewUnofficial') }}</p> }
+          @if (p.manifest.description) { <p>{{ p.manifest.description }}</p> }
+          @if (p.changes.length) {
+            <p><strong>{{ t('changesFrom', {version: p.installedVersion}) }}</strong></p>
+            <ul>@for (c of p.changes; track c) { <li>{{ c }}</li> }</ul>
+          }
+          <dl>
+            <dt>{{ t('contacts') }}</dt>
+            <dd>@for (c of p.manifest.contacts ?? []; track c) { <code>{{ c }}</code> } @empty { {{ t('contactsNone') }} }</dd>
+            <dt>{{ t('permissions') }}</dt>
+            <dd>@for (s of p.manifest.scopes ?? []; track s) { <code>{{ s }}</code> } @empty { {{ t('permissionsNone') }} }</dd>
+            @if (p.manifest.sources?.length) {
+              <dt>{{ t('sources') }}</dt>
+              <dd>@for (s of p.manifest.sources ?? []; track s.id) { <span class="chip">{{ s.name }}</span> }</dd>
+            }
+            @if (p.manifest.service; as svc) {
+              <dt>{{ t('runsAs') }}</dt>
+              <dd>{{ t('serviceRuns', {image: svc.image}) }}
+                @if (svc.memoryMb) { {{ t('needsMemory', {mb: svc.memoryMb}) }} }
+                @if (svc.imageMb) { {{ t('imageSize', {mb: svc.imageMb}) }} }</dd>
+            }
+            <dt>{{ t('checksum') }}</dt>
+            <dd><code class="sha">{{ p.sha256 }}</code></dd>
+          </dl>
+          <div class="row">
+            <p-button size="small" icon="pi pi-check" [label]="p.installedVersion === null ? t('add') : t('update')"
+                      [disabled]="busy() || (p.installedVersion !== null && !p.official)" (onClick)="confirmAdd()" />
+            <p-button size="small" text [label]="t('cancel')" (onClick)="preview.set(null)" />
+          </div>
+          @if (p.installedVersion !== null && !p.official) { <p class="help">{{ t('unofficialUpdate') }}</p> }
+        </div>
+      }
+    }
+  </section>
+</ng-container>

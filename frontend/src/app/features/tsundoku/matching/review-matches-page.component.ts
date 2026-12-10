@@ -116,6 +116,7 @@ type ListName = 'suspects' | 'unmatched' | 'rejected';
     </ng-container>
   `,
   styles: [`
+    :host { overflow-y: auto; }
     .review-page { padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; max-width: 70rem; }
     .review-header h2 { margin: 0; }
     .review-intro, .review-help, .review-note { color: var(--p-text-muted-color); margin: 0; }

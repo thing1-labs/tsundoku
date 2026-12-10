@@ -20,6 +20,8 @@ import {EmailV2Component} from './email-v2/email-v2.component';
 import {TranslocoDirective} from '@jsverse/transloco';
 // TSUNDOKU: Settings → Integrations (hl-67n.44)
 import {IntegrationsSettingsComponent} from '../tsundoku/integrations/integrations-settings.component';
+// TSUNDOKU: the integrations gallery (hl-67n.105)
+import {IntegrationGalleryComponent} from '../tsundoku/gallery/integration-gallery.component';
 
 export enum SettingsTab {
   ViewPreferences = 'view',
@@ -55,6 +57,7 @@ export enum SettingsTab {
     MetadataSettingsComponent,
     DeviceSettingsComponent,
     IntegrationsSettingsComponent,
+    IntegrationGalleryComponent,
     FileNamingPatternComponent,
     OpdsSettings,
     LibraryMetadataSettingsComponent,

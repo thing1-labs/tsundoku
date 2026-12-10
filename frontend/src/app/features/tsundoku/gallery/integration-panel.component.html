@@ -1,0 +1,117 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.gallery'">
+  <details class="panel" (toggle)="toggled($event)">
+    <summary>
+      <span class="name">{{ installed().name }}</span>
+      <span class="meta">
+        {{ installed().version }} · {{ t(installed().kind === 'service' ? 'kindService' : 'kindSource') }}
+        @if (!installed().official) { · <p-tag severity="warn" [value]="t('unofficial')" /> }
+        @if (!installed().enabled) { · <p-tag severity="secondary" [value]="t('off')" /> }
+        @if (updateAvailable()) { · <p-tag severity="info" [value]="t('updateAvailable')" /> }
+        @if (installed().comingSoon) { · <p-tag severity="secondary" [value]="t('comingSoon')" /> }
+        @if (installed().kind === 'service') {
+          · @if (installed().lastCheckIn) { {{ t('lastCheckIn', {date: (installed().lastCheckIn | date: 'medium')}) }} } @else { {{ t('neverCheckedIn') }} }
+        }
+      </span>
+    </summary>
+
+    @if (detail(); as d) {
+      @if (d.manifest.description) { <p class="description">{{ d.manifest.description }}</p> }
+      @if (installed().comingSoon) { <p class="description"><strong>{{ t('comingSoonInstalled') }}</strong></p> }
+
+      <div class="toolbar">
+        <label class="switch" [for]="'en-' + installed().id">
+          <input type="checkbox" [id]="'en-' + installed().id" [checked]="d.integration.enabled" [disabled]="busy()"
+                 (change)="setEnabled(isChecked($event))" />
+          {{ t('enabled') }}
+        </label>
+        @if (updateAvailable()) {
+          <p-button size="small" icon="pi pi-download" [label]="t('update')" [loading]="busy()" (onClick)="update()" />
+        }
+        @if (d.integration.kind === 'service') {
+          <p-button size="small" [outlined]="true" icon="pi pi-key" [label]="t('newToken')" [disabled]="busy()" (onClick)="newToken()" />
+        }
+        <p-button size="small" severity="danger" [outlined]="!removing()" [label]="removing() ? t('removeConfirm') : t('remove')"
+                  [disabled]="busy()" (onClick)="remove()" />
+        @if (removing()) { <p-button size="small" text [label]="t('cancel')" (onClick)="removing.set(false)" /> }
+      </div>
+
+      @if (d.manifest.sources?.length) {
+        <fieldset class="sources">
+          <legend>{{ t('sources') }}</legend>
+          @for (s of d.manifest.sources; track s.id) {
+            <label class="switch" [for]="'src-' + installed().id + '-' + s.id">
+              <input type="checkbox" [id]="'src-' + installed().id + '-' + s.id" [checked]="draft()?.sources?.[s.id] === true"
+                     [disabled]="s.placeholder === true" (change)="setSource(s.id, isChecked($event))" />
+              {{ s.name }}
+              @if (s.beta) { <p-tag severity="warn" [value]="t('beta')" /> }
+              @if (s.note) { <span class="help">{{ s.note }}</span> }
+            </label>
+          }
+        </fieldset>
+      }
+
+      <form class="settings" (ngSubmit)="save()">
+        @for (s of d.manifest.settings ?? []; track s.key) {
+          <div class="field">
+            <label [for]="inputId(s)">{{ s.label }}@if (s.optional === true) { <span class="optional"> ({{ t('optional') }})</span> }</label>
+            @switch (s.type) {
+              @case ('bool') {
+                <input type="checkbox" [id]="inputId(s)" [name]="s.key" [checked]="value(s) === true" (change)="setValue(s, isChecked($event))" />
+              }
+              @case ('enum') {
+                <select [id]="inputId(s)" [name]="s.key" [ngModel]="asString(value(s))" (ngModelChange)="setValue(s, $event)">
+                  @for (o of s.options ?? []; track o) { <option [value]="o">{{ o }}</option> }
+                </select>
+              }
+              @case ('library') {
+                <select [id]="inputId(s)" [name]="s.key" [ngModel]="asString(value(s))" (ngModelChange)="setValue(s, $event)">
+                  <option value="">{{ t('chooseLibrary') }}</option>
+                  @for (l of libraryChoices(); track l.id) { <option [value]="'' + l.id">{{ l.name }}</option> }
+                </select>
+              }
+              @case ('secret') {
+                <div class="secret">
+                  <input pInputText type="password" autocomplete="new-password" [id]="inputId(s)" [name]="s.key"
+                         [placeholder]="d.secretsSet[s.key] ? t('secretSet') : t('secretNotSet')"
+                         [ngModel]="draft()?.secrets?.[s.key] ?? ''" (ngModelChange)="setSecret(s, $event)" />
+                  @if (d.secretsSet[s.key] && draft()?.clear?.[s.key] !== true) {
+                    <p-button size="small" text [label]="t('clear')" (onClick)="clearSecret(s)" />
+                  }
+                  @if (draft()?.clear?.[s.key] === true) { <span class="help">{{ t('willClear') }}</span> }
+                </div>
+              }
+              @case ('int') {
+                <input pInputText type="number" [id]="inputId(s)" [name]="s.key" [min]="s.min" [max]="s.max"
+                       [ngModel]="asString(value(s))" (ngModelChange)="setValue(s, $event)" />
+              }
+              @default {
+                <input pInputText type="text" [id]="inputId(s)" [name]="s.key" maxlength="2000"
+                       [ngModel]="asString(value(s))" (ngModelChange)="setValue(s, $event)" />
+              }
+            }
+            @if (s.help) { <span class="help">{{ s.help }}</span> }
+            @if (problemOf(s); as p) { <span class="problem">{{ t('problem.' + p) }}</span> }
+          </div>
+        }
+        <div class="actions">
+          <p-button type="submit" size="small" icon="pi pi-save" [label]="t('save')" [loading]="saving()" [disabled]="hasProblems()" />
+        </div>
+      </form>
+
+      @if (d.manifest.service; as svc) {
+        <div class="service">
+          <p class="help">{{ t('serviceRuns', {image: svc.image}) }}
+            @if (svc.memoryMb) { {{ t('needsMemory', {mb: svc.memoryMb}) }} }
+            @if (svc.imageMb) { {{ t('imageSize', {mb: svc.imageMb}) }} }
+          </p>
+          @if (d.compose) {
+            <p class="help">{{ t('composeIntro') }}</p>
+            <pre class="compose">{{ d.compose }}</pre>
+          }
+        </div>
+      }
+    } @else {
+      <p class="help">{{ t('loading') }}</p>
+    }
+  </details>
+</ng-container>

@@ -9,7 +9,8 @@ in this folder installs, upgrades, backs up and uninstalls it.
 otherwise, so it cannot change them, but this is test software.
 
 ## Before you start
-- A Linux machine with Docker Engine and the Docker Compose plugin (`docker compose version`).
+- A Linux machine with Docker Engine and the Docker Compose plugin (`docker compose version`), on a 64-bit
+  Intel/AMD (amd64) or ARM (arm64: Raspberry Pi 4 and 5, ARM NAS boxes) processor. Docker picks the right image.
 - About 1 GB of free memory and 1 GB of disk, plus room for covers.
 - Run the script as root, or as a user in the `docker` group.
 - The Tsundoku image: see "Getting the image" below.

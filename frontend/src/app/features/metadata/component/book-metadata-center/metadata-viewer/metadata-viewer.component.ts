@@ -1,3 +1,4 @@
+import {EmailSendAvailabilityService} from '../../../../tsundoku/email/email-send-availability.service';
 import {AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, Input, OnInit, signal, ViewChild} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
@@ -44,7 +45,8 @@ import {AppSettingsService} from '../../../../../shared/service/app-settings.ser
 import {LanguageResolverService} from '../../../../../shared/service/language-resolver.service';
 import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
-import {AuthorService} from '../../../../author-browser/service/author.service';
+import {QueryClient} from '@tanstack/angular-query';
+import {AuthorQueryService} from '../../../../author/data/author-query.service';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {FixMatchDialogComponent} from '../../../../tsundoku/matching/fix-match-dialog.component';
 import {LibraryFormatStatusComponent} from '../../../../tsundoku/discovery/library-format-status.component'; // TSUNDOKU: format lines (hl-67n.100)
@@ -87,7 +89,8 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly messageService = inject(MessageService);
   private readonly bookFileService = inject(BookFileService);
   private readonly taskHelperService = inject(TaskHelperService);
-  private readonly authorService = inject(AuthorService);
+  private readonly authorQueries = inject(AuthorQueryService);
+  private readonly queryClient = inject(QueryClient);
   protected urlHelper = inject(UrlHelperService);
   protected userService = inject(UserService);
   protected languageResolver = inject(LanguageResolverService);
@@ -99,6 +102,8 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly catalog = inject(MetadataCatalogService);
   private readonly bookNavigationService = inject(BookNavigationService);
   private readonly metadataHostService = inject(BookMetadataHostService);
+  // TSUNDOKU: hl-67n.103.4
+  private readonly emailSend = inject(EmailSendAvailabilityService);
   private readonly currentBook = signal<Book | null>(null);
 
   @Input()
@@ -339,7 +344,8 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       });
     }
 
-    if (hasFiles && (permissions?.canEmailBook || permissions?.admin)) {
+    // TSUNDOKU: no provider means nothing to send with (hl-67n.103.4).
+    if (hasFiles && (permissions?.canEmailBook || permissions?.admin) && this.emailSend.available() !== false) {
       items.push({
         label: this.t.translate('metadata.viewer.menuSendBook'),
         icon: 'pi pi-send',
@@ -873,15 +879,15 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   goToAuthorBooks(author: string): void {
-    this.authorService.getAuthorByName(author).subscribe({
-      next: (authorDetails) => {
+    this.queryClient.query(this.authorQueries.byName(author)).then(
+      (authorDetails) => {
         const navigate = () => this.router.navigate(['/author', authorDetails.id]);
         this.navigateAfterDialogClose(() => void navigate());
       },
-      error: () => {
+      () => {
         this.handleMetadataClick('author', author);
       }
-    });
+    );
   }
 
   goToCategory(category: string): void {

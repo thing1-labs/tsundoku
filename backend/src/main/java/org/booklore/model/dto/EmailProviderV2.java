@@ -21,4 +21,7 @@ public class EmailProviderV2 {
     private Boolean startTls;
     private Boolean defaultProvider;
     private Boolean shared;
+    // TSUNDOKU: the password itself is never sent; the card showed "********" even when none was
+    // set (hl-67n.103.13).
+    private Boolean passwordSet;
 }

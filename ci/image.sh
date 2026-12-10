@@ -36,12 +36,17 @@ case "$SOURCE_URL" in
   https://github.com/*) docs_url="$SOURCE_URL/blob/main/deploy/tsundoku/README.md" ;;
   *) docs_url="$SOURCE_URL/src/branch/main/deploy/tsundoku/README.md" ;;
 esac
+# Every image is built for amd64 and arm64 (hl-67n.105.7: Raspberry Pi, Apple-silicon and ARM NAS homelabs).
+# The build stages run natively and cross-build; only the final stage's few RUN steps use BuildKit's built-in
+# emulation. PLATFORMS=linux/amd64 builds one, e.g. to test quickly.
+PLATFORMS=${PLATFORMS:-linux/amd64,linux/arm64}
 # MAVEN_MIRROR (optional): a mirror of Maven Central for builders that Central rate-limits; see
 # ci/maven-mirror.init.gradle. Unset, the build uses Central as before.
 mirror_arg=${MAVEN_MIRROR:+build-arg:MAVEN_MIRROR=$MAVEN_MIRROR}
-echo "Building $IMAGE:$version (sha-$short)${MAVEN_MIRROR:+ via mirror $MAVEN_MIRROR}"
+echo "Building $IMAGE:$version (sha-$short) for $PLATFORMS${MAVEN_MIRROR:+ via mirror $MAVEN_MIRROR}"
 buildctl build --progress=plain \
   --frontend dockerfile.v0 --local context=. --local dockerfile=. \
+  --opt platform="$PLATFORMS" \
   --opt build-arg:APP_VERSION="$version" --opt build-arg:APP_REVISION="$SHA" \
   --opt label:org.opencontainers.image.title=Tsundoku \
   --opt label:org.opencontainers.image.description="Tsundoku: a self-hosted ebook and audiobook library (a fork of Grimmory)" \

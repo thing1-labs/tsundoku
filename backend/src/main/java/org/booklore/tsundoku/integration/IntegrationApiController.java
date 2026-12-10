@@ -26,6 +26,7 @@ public class IntegrationApiController {
     public static final String BASE = "/api/v1/tsundoku/integration";
 
     private final AcquisitionService acquisition;
+    private final org.booklore.tsundoku.gallery.GalleryService gallery;
 
     @Operation(summary = "Check the token: returns the integration's name and the API version")
     @GetMapping("/ping")
@@ -50,6 +51,12 @@ public class IntegrationApiController {
     public ResponseEntity<BookStatus> report(@AuthenticationPrincipal IntegrationPrincipal caller, @PathVariable String id,
                                          @RequestBody @Valid Report report) {
         return ResponseEntity.ok(acquisition.report(caller, id, report));
+    }
+
+    @Operation(summary = "This service's settings, as set on Settings -> Integrations (hl-67n.105); secrets included, for this token only")
+    @GetMapping("/settings")
+    public ResponseEntity<org.booklore.tsundoku.gallery.GalleryDtos.ServiceSettings> settings(@AuthenticationPrincipal IntegrationPrincipal caller) {
+        return ResponseEntity.ok(gallery.serviceSettings(caller.id()));
     }
 
     @Operation(summary = "Everything reported on a book so far, oldest first")

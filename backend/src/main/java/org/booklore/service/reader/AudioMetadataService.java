@@ -1,5 +1,6 @@
 package org.booklore.service.reader;
 
+import org.booklore.tsundoku.audio.AudioLength;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -130,7 +131,8 @@ public class AudioMetadataService {
         AudioHeader header = audioFile.getAudioHeader();
         Tag tag = audioFile.getTag();
 
-        long trackDurationMs = (long) (header.getPreciseTrackLength() * 1000);
+        // TSUNDOKU: hl-67n.103.8, see AudioLength
+        long trackDurationMs = (long) (AudioLength.seconds(header, trackPath.toFile()) * 1000);
         long fileSizeBytes = Files.size(trackPath);
 
         String trackTitle = null;
@@ -424,7 +426,8 @@ public class AudioMetadataService {
 
     private long safeDurationMs(AudioHeader header, Path audioPath) {
         try {
-            return (long) (header.getPreciseTrackLength() * 1000);
+            // TSUNDOKU: hl-67n.103.8, see AudioLength
+            return (long) (AudioLength.seconds(header, audioPath.toFile()) * 1000);
         } catch (RuntimeException e) {
             log.warn("Failed to read track duration from {}", audioPath, e);
             return 0L;

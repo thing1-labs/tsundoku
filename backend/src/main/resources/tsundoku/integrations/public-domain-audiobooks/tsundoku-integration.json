@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "public-domain-audiobooks",
+  "name": "Public domain audiobooks",
+  "version": "1.1.0",
+  "kind": "source",
+  "publisher": "Tsundoku",
+  "description": "Browse public domain audiobooks read by volunteers and add any of them to your library with one click. Nothing is downloaded until someone picks a book.",
+  "homepage": "https://github.com/thing1-labs/tsundoku/blob/main/docs/integrations-gallery.md",
+  "contacts": ["librivox.org", "archive.org", "www.gutenberg.org"],
+  "scopes": ["library:add"],
+  "library": {"defaultName": "Public Domain", "formats": ["AUDIOBOOK"]},
+  "settings": [
+    {"key": "library", "type": "library", "label": "Library", "help": "Where added books go; shared with Public domain ebooks"},
+    {"key": "downloads_per_day", "type": "int", "label": "Audiobooks a day, at most", "help": "An audiobook is often 200-500 MB", "min": 1, "max": 50, "default": 10},
+    {"key": "free_space_reserve_gb", "type": "int", "label": "Keep this much disk space free (GB)", "min": 0, "max": 10000, "default": 2},
+    {"key": "quality", "type": "enum", "label": "Audio quality", "options": ["64kb", "128kb"], "default": "64kb", "help": "LibriVox's two MP3 versions; 128kb files are twice the size"}
+  ],
+  "sources": [
+    {"id": "librivox", "name": "LibriVox", "protocol": "LIBRIVOX", "url": "https://librivox.org/api/feed/audiobooks", "note": "Volunteer readings; the files come from LibriVox's Internet Archive copies."},
+    {"id": "internet-archive", "name": "Internet Archive", "protocol": "INTERNET_ARCHIVE", "url": "https://archive.org/advancedsearch.php", "note": "Other audiobooks on the Internet Archive: not built yet.", "placeholder": true},
+    {"id": "gutenberg-audio", "name": "Project Gutenberg audio", "protocol": "GUTENBERG_CATALOG", "url": "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv", "note": "Not built yet.", "placeholder": true}
+  ]
+}

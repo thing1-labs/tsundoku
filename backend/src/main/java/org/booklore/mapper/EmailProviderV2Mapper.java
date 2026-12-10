@@ -9,6 +9,8 @@ import org.mapstruct.*;
 public interface EmailProviderV2Mapper {
 
     @Mapping(target = "defaultProvider", expression = "java(entity.getId() != null && entity.getId().equals(defaultProviderId))")
+    // TSUNDOKU: hl-67n.103.13
+    @Mapping(target = "passwordSet", expression = "java(entity.getPassword() != null && !entity.getPassword().isEmpty())")
     EmailProviderV2 toDTO(EmailProviderV2Entity entity, @Context Long defaultProviderId);
 
     @Mapping(target = "id", ignore = true)

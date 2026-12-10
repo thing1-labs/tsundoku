@@ -9,6 +9,8 @@ import org.booklore.repository.UserRepository;
 import org.booklore.service.hardcover.HardcoverSyncSettingsService;
 import org.booklore.tsundoku.catalog.Catalog;
 import org.booklore.tsundoku.catalog.CatalogService;
+import org.booklore.tsundoku.catalog.CatalogUnavailableException;
+import org.booklore.tsundoku.catalog.HardcoverMapper;
 import org.booklore.tsundoku.discovery.LocalLibrary;
 import org.booklore.tsundoku.discovery.OwnershipIndex;
 import org.booklore.tsundoku.wants.WantDtos.*;
@@ -144,10 +146,10 @@ public class WantService {
     public List<WantView> wantSeries(String seriesId, Set<String> catalogIds, Formats formats) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         Formats asked = formats == null ? Formats.ANY : formats;
-        List<Catalog.Book> books = catalog.series(seriesId)
+        List<Catalog.Book> books = current(catalog.series(seriesId)
                 .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Series not found in the catalogue"))
                 .value().entries().stream().map(Catalog.SeriesEntry::book)
-                .filter(b -> catalogIds.contains(b.id())).toList();
+                .filter(b -> catalogIds.contains(b.id())).toList());
         Map<String, OwnershipIndex.Owned> owned = localLibrary.indexForCurrentUser().match(books);
         return onceMoreIfDuplicate(() -> tx.execute(status -> {
             List<WantView> out = new ArrayList<>();
@@ -166,6 +168,41 @@ public class WantService {
             }
             return out;
         }));
+    }
+
+    /**
+     * The chosen series books as Hardcover has them now (hl-67n.107.2). The series entry is cached for up to a week and
+     * can be wrong: D.O.D.O.'s carried its Russian title, so the library's English copy did not match and the book was
+     * wanted again. One batched lookup; the series entry stands in only when Hardcover cannot be reached. The entry's
+     * series and edition titles are kept, since the batch query asks for neither the same way.
+     */
+    private List<Catalog.Book> current(List<Catalog.Book> fromSeries) {
+        List<Long> ids = fromSeries.stream().map(b -> HardcoverMapper.parseId(b.id()))
+                .filter(OptionalLong::isPresent).map(OptionalLong::getAsLong).toList();
+        if (ids.isEmpty()) {
+            return fromSeries;
+        }
+        Map<String, Catalog.Book> fresh;
+        try {
+            fresh = catalog.booksByHardcoverIds(ids).stream()
+                    .collect(Collectors.toMap(Catalog.Book::id, Function.identity(), (a, b) -> a));
+        } catch (CatalogUnavailableException e) {
+            log.warn("Series want: Hardcover unavailable, checking ownership with the cached series entries: {}", e.getMessage());
+            return fromSeries;
+        }
+        return fromSeries.stream().map(b -> {
+            Catalog.Book now = fresh.get(b.id());
+            if (now == null) {
+                return b;
+            }
+            List<String> editionTitles = new ArrayList<>(b.editionTitles());
+            now.editionTitles().stream().filter(t -> !editionTitles.contains(t)).forEach(editionTitles::add);
+            return new Catalog.Book(now.id(), now.title() == null ? b.title() : now.title(), now.subtitle(), now.description(),
+                    now.imageUrl() == null ? b.imageUrl() : now.imageUrl(), now.releaseYear() == null ? b.releaseYear() : now.releaseYear(),
+                    now.rating(), now.usersCount(), now.authors().isEmpty() ? b.authors() : now.authors(), b.series(),
+                    now.compilation(), now.hasEbook(), now.hasAudiobook(), now.isbns(), now.url(), now.asins(), editionTitles,
+                    now.languages());
+        }).toList();
     }
 
     /** Whether what the library has is what was asked for: an ebook does not answer a request for the audiobook. */
@@ -290,13 +327,16 @@ public class WantService {
         return approved.size();
     }
 
-    /** Admins: decline the open requests for a book, with an optional note the requesters see. */
+    /**
+     * Admins: decline the open requests for a book, with an optional note the requesters see. The admin's own request
+     * is declined too: it is listed among the requests, and skipping it left Decline doing nothing (hl-67n.107.1).
+     */
     @Transactional
     public int decline(String catalogId, String note) {
         BookLoreUser admin = requireAdmin();
         int n = 0;
         for (WantEntity w : wants.findByCatalogId(catalogId)) {
-            if (w.getStatus() == Status.WANTED && !w.getUserId().equals(admin.getId())) {
+            if (w.getStatus() == Status.WANTED) {
                 w.setStatus(Status.DECLINED);
                 w.setDecidedBy(admin.getId());
                 w.setDecidedAt(Instant.now());
@@ -387,6 +427,31 @@ public class WantService {
                 .seriesName(s == null ? null : cut(s.name(), 255)).seriesPosition(s == null ? null : s.position())
                 .imageUrl(b.imageUrl() == null || b.imageUrl().length() > 1000 ? null : b.imageUrl())
                 .releaseYear(b.releaseYear()).build();
+    }
+
+    /**
+     * Copies the book's current title, authors and year from the catalogue onto the want (hl-67n.107). A field the
+     * catalogue leaves empty keeps what the want has. Returns whether anything changed.
+     */
+    static boolean takeCurrent(WantEntity w, Catalog.Book current) {
+        if (current == null) {
+            return false;
+        }
+        WantEntity fresh = fromBook(w.getUserId(), current);
+        boolean changed = false;
+        if (current.title() != null && !fresh.getTitle().equals(w.getTitle())) {
+            w.setTitle(fresh.getTitle());
+            changed = true;
+        }
+        if (fresh.getAuthors() != null && !fresh.getAuthors().equals(w.getAuthors())) {
+            w.setAuthors(fresh.getAuthors());
+            changed = true;
+        }
+        if (fresh.getReleaseYear() != null && !fresh.getReleaseYear().equals(w.getReleaseYear())) {
+            w.setReleaseYear(fresh.getReleaseYear());
+            changed = true;
+        }
+        return changed;
     }
 
     private Map<String, OwnershipIndex.Owned> owned(List<WantEntity> list) {

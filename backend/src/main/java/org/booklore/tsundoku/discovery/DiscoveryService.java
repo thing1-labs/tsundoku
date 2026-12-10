@@ -128,8 +128,10 @@ public class DiscoveryService {
         List<BookView> books = views.stream().filter(v -> !v.book().compilation()).toList();
         List<BookView> rarelyRead = books.stream().filter(v -> rarelyRead(v, thisYear)).toList();
         List<Group> groups = group(books.stream().filter(v -> !rarelyRead(v, thisYear)).toList(), catalogId);
-        int owned = (int) groups.stream().flatMap(g -> g.books().stream()).filter(v -> v.owned() != null).count();
-        int total = groups.stream().mapToInt(g -> g.books().size()).sum();
+        List<BookView> counted = groups.stream().flatMap(g -> g.books().stream())
+                .filter(v -> !Announced.is(v.book(), thisYear)).toList();
+        int owned = (int) counted.stream().filter(v -> v.owned() != null).count();
+        int total = counted.size();
         return new AuthorPage(d.value().author(), localAuthorId, groups, collections, rarelyRead, owned, total, link,
                 source(d), languages(filter, all, views));
     }
@@ -154,9 +156,12 @@ public class DiscoveryService {
         // and translations split into volumes at made-up decimals next to the book they translate
         out = SamePosition.foldSplitVolumes(out, Entry::position, Entry::book, (e, v) -> new Entry(e.position(), v));
         // "You own 3 of 12" counts the main, whole-numbered entries once each.
+        // Announced books are listed but not counted (hl-67n.111).
         Map<Float, Boolean> mainOwned = new TreeMap<>();
+        int thisYear = Announced.thisYear();
         for (Entry e : out) {
-            if (e.position() != null && e.position() == Math.floor(e.position())) {
+            if (e.position() != null && e.position() == Math.floor(e.position())
+                    && !Announced.is(e.book().book(), thisYear)) {
                 mainOwned.merge(e.position(), e.book().owned() != null, Boolean::logicalOr);
             }
         }

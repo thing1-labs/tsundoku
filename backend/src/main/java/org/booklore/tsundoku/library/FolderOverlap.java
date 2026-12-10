@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The same folder in two libraries lists every book twice (hl-67n.70). Allowed only when the libraries take
+ * The same folder in two libraries, or one inside the other, lists books twice (hl-67n.70, hl-67n.106.1.2). Allowed only when the libraries take
  * different formats, as with one library for the ebooks and one for the audiobooks of a folder.
  */
 public final class FolderOverlap {
@@ -26,9 +26,20 @@ public final class FolderOverlap {
             }
             for (LibraryPathEntity path : other.getLibraryPaths()) {
                 for (String folder : folders) {
-                    if (normal(folder).equals(normal(path.getPath()))) {
+                    Path mine = normal(folder);
+                    Path theirs = normal(path.getPath());
+                    if (mine.equals(theirs)) {
                         throw ApiError.GENERIC_BAD_REQUEST.createException("The folder " + folder
                                 + " is already in the library '" + other.getName() + "'. Its books would appear twice.");
+                    }
+                    // A scan walks every subfolder, so a folder inside another library's folder (or around it) lists
+                    // the inner folder's books in both (hl-67n.106.1.2: Books at /books, Public domain at
+                    // /books/public-domain). Path.startsWith compares whole names: /books/all2 is not inside /books/all.
+                    if (mine.startsWith(theirs) || theirs.startsWith(mine)) {
+                        throw ApiError.GENERIC_BAD_REQUEST.createException("The folder " + folder
+                                + (mine.startsWith(theirs) ? " is inside " : " contains ") + path.getPath()
+                                + ", a folder of the library '" + other.getName() + "'. The books in "
+                                + (mine.startsWith(theirs) ? folder : path.getPath()) + " would appear twice.");
                     }
                 }
             }

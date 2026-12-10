@@ -1,6 +1,8 @@
 package org.booklore.tsundoku.integration;
 
 import lombok.RequiredArgsConstructor;
+import org.booklore.model.enums.AuditAction;
+import org.booklore.service.audit.AuditService;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.ApiError;
@@ -26,6 +28,7 @@ public class IntegrationService {
 
     private final IntegrationRepository integrations;
     private final AuthenticationService authenticationService;
+    private final AuditService audit;
     private final Clock clock = Clock.systemUTC();
 
     @Transactional(readOnly = true)
@@ -44,6 +47,9 @@ public class IntegrationService {
                 .createdAt(clock.instant())
                 .build());
         log.info("Integration '{}' (id {}) created", e.getName(), e.getId());
+        // The token hint only, never the token (hl-67n.103.14).
+        audit.log(AuditAction.INTEGRATION_TOKEN_CREATED, "Integration", e.getId(),
+                "Integration token created: " + e.getName() + " (" + e.getTokenHint() + ")");
         return new CreatedIntegration(view(e), token);
     }
 
@@ -54,6 +60,7 @@ public class IntegrationService {
         if (!e.revoked()) {
             e.setRevokedAt(clock.instant());
             log.info("Integration '{}' (id {}) revoked", e.getName(), e.getId());
+            audit.log(AuditAction.INTEGRATION_TOKEN_REVOKED, "Integration", e.getId(), "Integration token revoked: " + e.getName());
         }
     }
 

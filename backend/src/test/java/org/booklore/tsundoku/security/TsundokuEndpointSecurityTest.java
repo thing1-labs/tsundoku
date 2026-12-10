@@ -95,7 +95,8 @@ class TsundokuEndpointSecurityTest {
     enum Who {ANONYMOUS, READER, EDITOR, LIBRARIAN, ADMIN, OUTSIDE_EDITOR, OUTSIDE_LIBRARIAN}
 
     /** The least an endpoint asks for. An admin passes all of them. */
-    enum Needs {LOGIN, EDIT_METADATA, MANAGE_LIBRARY, /** BookDrop access; none of the test users but the admin has it */ BOOKDROP, ADMIN, /** an integration token; no user gets in, admins included */ INTEGRATION}
+    enum Needs {LOGIN, EDIT_METADATA, MANAGE_LIBRARY, /** BookDrop access; none of the test users but the admin has it */ BOOKDROP,
+        /** the upload right; none of the test users but the admin has it */ UPLOAD, ADMIN, /** an integration token; no user gets in, admins included */ INTEGRATION}
 
     /** {@code pattern} is the mapping as declared, {@code url} a request that matches it. */
     record Endpoint(HttpMethod method, String pattern, String url, String body, Needs needs) {
@@ -154,6 +155,10 @@ class TsundokuEndpointSecurityTest {
     @MockitoBean
     private IntegrationService integrations;
     @MockitoBean
+    private org.booklore.tsundoku.publicdomain.PublicDomainService publicDomain;
+    @MockitoBean
+    private org.booklore.tsundoku.gallery.GalleryService gallery;
+    @MockitoBean
     private org.booklore.tsundoku.integration.DeliveryService deliveries;
     @MockitoBean
     private RequestSettings requestSettings;
@@ -195,6 +200,10 @@ class TsundokuEndpointSecurityTest {
         String want = "{\"catalogId\":\"hardcover:1\",\"formats\":\"ANY\"}";
         String pair = "{\"ebookBookId\":" + ebookA + ",\"audiobookBookId\":" + audiobookA + "}";
         return List.of(
+                // hl-67n.105.4: public domain ebooks, for every signed-in user (the service checks library access)
+                get("/public-domain/titles", "/public-domain/titles?q=austen", Needs.LOGIN),
+                post("/public-domain/titles/gutenberg/1342/add", null, Needs.UPLOAD).withPattern(API + "/public-domain/titles/{source}/{id}/add"),
+                get("/public-domain/downloads", "/public-domain/downloads", Needs.LOGIN),
                 get("/discover/status", "/discover/status", Needs.LOGIN),
                 get("/discover/search", "/discover/search?q=dune", Needs.LOGIN),
                 get("/discover/authors/{catalogId}", "/discover/authors/hardcover:1", Needs.LOGIN),
@@ -255,6 +264,21 @@ class TsundokuEndpointSecurityTest {
                 new Endpoint(HttpMethod.POST, API + "/integrations/acquisitions/{catalogId}/retry",
                         API + "/integrations/acquisitions/hardcover:1/retry", null, Needs.ADMIN),
 
+                // hl-67n.105: the integrations gallery, admins only
+                get("/gallery", "/gallery", Needs.ADMIN),
+                post("/gallery/refresh", null, Needs.ADMIN),
+                put("/gallery/allow-unofficial", "/gallery/allow-unofficial", "{\"allow\":true}", Needs.ADMIN),
+                get("/gallery/available/{manifestId}", "/gallery/available/tsumu", Needs.ADMIN),
+                post("/gallery/available/tsumu/add", null, Needs.ADMIN).withPattern(API + "/gallery/available/{manifestId}/add"),
+                post("/gallery/file/preview", "{}", Needs.ADMIN),
+                post("/gallery/file/add", "{}", Needs.ADMIN),
+                get("/gallery/installed/{id}", "/gallery/installed/1", Needs.ADMIN),
+                put("/gallery/installed/{id}/settings", "/gallery/installed/1/settings", "{}", Needs.ADMIN),
+                put("/gallery/installed/{id}/enabled", "/gallery/installed/1/enabled", "{\"enabled\":false}", Needs.ADMIN),
+                post("/gallery/installed/1/update", null, Needs.ADMIN).withPattern(API + "/gallery/installed/{id}/update"),
+                post("/gallery/installed/1/token", null, Needs.ADMIN).withPattern(API + "/gallery/installed/{id}/token"),
+                new Endpoint(HttpMethod.DELETE, API + "/gallery/installed/{id}", API + "/gallery/installed/1", null, Needs.ADMIN),
+                get("/integration/settings", "/integration/settings", Needs.INTEGRATION),
                 get("/integration/ping", "/integration/ping", Needs.INTEGRATION),
                 get("/integration/queue", "/integration/queue", Needs.INTEGRATION),
                 get("/integration/queue/{id}", "/integration/queue/hardcover:1", Needs.INTEGRATION),
@@ -401,7 +425,7 @@ class TsundokuEndpointSecurityTest {
             case LOGIN -> true;
             case EDIT_METADATA -> who == Who.EDITOR;
             case MANAGE_LIBRARY -> who == Who.LIBRARIAN;
-            case BOOKDROP, ADMIN, INTEGRATION -> false;
+            case BOOKDROP, UPLOAD, ADMIN, INTEGRATION -> false;
         };
     }
 

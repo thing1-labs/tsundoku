@@ -12,7 +12,7 @@ import {Tag} from '@openng/optimus-ui/tag';
 import {QueryClient} from '@tanstack/angular-query';
 
 import {injectBookActionFeedback} from '../../book/service/book-action-feedback';
-import {invalidateAuthorCollections} from '../../author/data/author-query-cache';
+import {invalidateAuthors} from '../../author/data/author-query-cache';
 import {
   afterMerge, Band, bandOf, defaultChoice, DuplicateGroup, groupKey, GroupChoice, mergeRequest, MergeAuthorsRequest,
 } from './author-duplicates';
@@ -146,7 +146,7 @@ export class CombineAuthorsComponent implements OnInit {
 
   closeDialog(): void {
     this.closed = true;
-    if (this.changed) void invalidateAuthorCollections(this.queryClient);
+    if (this.changed) void invalidateAuthors(this.queryClient);
     this.dialogRef.close();
   }
 

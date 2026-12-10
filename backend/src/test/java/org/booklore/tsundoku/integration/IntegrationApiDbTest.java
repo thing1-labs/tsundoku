@@ -130,7 +130,22 @@ class IntegrationApiDbTest {
             assertThat(b.requestedBy()).extracting(Requester::name).containsExactlyInAnyOrder("Alice", "Bob");
             assertThat(b.queuedAt()).isEqualTo(Instant.parse("2026-11-01T00:00:00Z"));
             assertThat(b.status()).isNull();
+            assertThat(b.language()).isEqualTo("en"); // nobody chose one
         });
+    }
+
+    @Test
+    void theQueueAsksForTheFirstRequestersLanguage() { // hl-67n.107
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+            jdbc.update("INSERT INTO user_settings (user_id, setting_key, setting_value, created_at, updated_at) "
+                    + "VALUES (?, 'tsundokuLanguage', 'de-DE', NOW(6), NOW(6))", bob);
+            jdbc.update("INSERT INTO user_settings (user_id, setting_key, setting_value, created_at, updated_at) "
+                    + "VALUES (?, 'tsundokuLanguage', 'fr', NOW(6), NOW(6))", alice);
+        });
+        want(bob, "hardcover:" + run + "6", "Der Wüstenplanet", Formats.EBOOK, Status.QUEUED, Instant.now());
+        want(alice, "hardcover:" + run + "6", "Der Wüstenplanet", Formats.EBOOK, Status.QUEUED, Instant.now());
+
+        assertThat(acquisition.feed().books()).singleElement().extracting(QueuedBook::language).isEqualTo("de");
     }
 
     @Test

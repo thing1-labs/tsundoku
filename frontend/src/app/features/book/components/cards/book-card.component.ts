@@ -146,7 +146,8 @@ export class BookCardComponent {
     const grimmory = this.grimmoryProgress();
     const parts: string[] = [];
     if (grimmory !== null) {
-      parts.push(`${grimmory}% (Grimmory)`);
+      // TSUNDOKU: the app's name (hl-67n.106.1.10)
+      parts.push(`${grimmory}% (Tsundoku)`);
     }
     if (!this.isAudiobook()) {
       if (book.koreaderProgress?.percentage != null) {
@@ -223,16 +224,24 @@ export class BookCardComponent {
   protected readonly coverClass = computed(() =>
     cn(cardArtworkClass(this.selected()), 'overflow-hidden', BOOK_CARD_RADIUS_CLASS, bookCardAspectClass(this.coverSquare())),
   );
-  protected readonly badgeClass =
-    'absolute right-2 top-2 z-10 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white';
+  // TSUNDOKU: badges sit in the bottom corners, just above the progress bar, smaller and translucent.
+  // At the top they covered the title printed on real covers (hl-67n.103.2). They fade while the hover
+  // actions, which use the same strip, are shown.
+  private readonly badgeFadeClass =
+    'transition-opacity group-hover/card:opacity-0 group-has-[:focus-visible]/card:opacity-0 group-data-[active=true]/card:opacity-0 motion-reduce:transition-none';
+  protected readonly badgeClass = computed(() =>
+    cn(
+      'pointer-events-none absolute bottom-2 right-1.5 z-10 rounded bg-black/45 px-1 py-px text-[9px] font-semibold tabular-nums text-white/90',
+      this.bookOverlays() && !this.selectionActive() && this.badgeFadeClass,
+    ),
+  );
   protected readonly formatPillVisible = computed(
     () => this.showFormatPill() && !this.isSeries() && !this.checkboxTakesOver(),
   );
   protected readonly formatPillClass = computed(() =>
     cn(
-      'absolute left-2 top-2 z-10 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white',
-      this.selectable() &&
-        'transition-opacity group-hover/card:opacity-0 group-has-[:focus-visible]/card:opacity-0 group-data-[active=true]/card:opacity-0 motion-reduce:transition-none',
+      'pointer-events-none absolute bottom-2 left-1.5 z-10 rounded bg-black/45 px-1 py-px text-[9px] font-semibold text-white/90',
+      (this.selectable() || (this.bookOverlays() && !this.selectionActive())) && this.badgeFadeClass,
     ),
   );
   protected readonly overlayClass = `absolute inset-x-0 bottom-0 z-20 flex gap-1 p-1 ${CARD_OVERLAY_REVEAL_CLASS}`;

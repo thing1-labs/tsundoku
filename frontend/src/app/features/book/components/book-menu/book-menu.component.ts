@@ -1,3 +1,4 @@
+import {EmailSendAvailabilityService} from '../../../tsundoku/email/email-send-availability.service';
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -112,6 +113,8 @@ export class BookMenuComponent {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+  // TSUNDOKU: hl-67n.103.4
+  protected readonly emailSend = inject(EmailSendAvailabilityService);
   readonly books = input<readonly BookSummary[]>([]);
   readonly openInNewTab = input(false, {transform: booleanAttribute});
 

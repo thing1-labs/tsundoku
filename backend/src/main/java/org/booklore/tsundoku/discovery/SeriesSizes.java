@@ -62,7 +62,13 @@ public class SeriesSizes {
     }
 
     static int mainCount(List<Catalog.SeriesEntry> entries) {
+        return mainCount(entries, Announced.thisYear());
+    }
+
+    /** Announced books do not make a series longer (hl-67n.111). */
+    static int mainCount(List<Catalog.SeriesEntry> entries, int thisYear) {
         return (int) entries.stream()
+                .filter(e -> !Announced.is(e.book(), thisYear))
                 .map(Catalog.SeriesEntry::position)
                 .filter(p -> p != null && p >= 1 && p == Math.floor(p))
                 .distinct()
