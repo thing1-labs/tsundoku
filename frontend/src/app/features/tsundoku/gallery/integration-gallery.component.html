@@ -7,13 +7,28 @@
       <div class="once">
         <p><strong>{{ t('tokenFor', {name: a.detail.integration.name}) }}</strong> {{ t('tokenOnce') }}</p>
         <input pInputText type="text" readonly [value]="a.token" aria-label="token" />
+        <!-- hl-67n.116: the token and snippet came with no word on where they go -->
+        <p class="help">{{ t('connectTitle') }}</p>
+        <ol class="steps">
+          <li>{{ t('connectRunning') }}</li>
+          @if (a.composeWithToken) {
+            <li>{{ t('connectNew') }}</li>
+          }
+          <li>{{ t('connectCheck') }}</li>
+          <li>{{ t('connectOldToken') }}</li>
+        </ol>
         @if (a.composeWithToken) {
           <p class="help">{{ t('composeWithToken') }}</p>
           <pre class="compose">{{ a.composeWithToken }}</pre>
         }
         <div class="row">
-          <p-button size="small" [outlined]="true" [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'"
-                    [label]="copied() ? t('copied') : t('copy')" (onClick)="copy(a.composeWithToken ?? a.token ?? '')" />
+          <p-button size="small" [outlined]="true" [icon]="copied() === 'token' ? 'pi pi-check' : 'pi pi-copy'"
+                    [label]="copied() === 'token' ? t('copied') : t('copyToken')" (onClick)="copy(a.token ?? '', 'token')" />
+          @if (a.composeWithToken) {
+            <p-button size="small" [outlined]="true" [icon]="copied() === 'compose' ? 'pi pi-check' : 'pi pi-copy'"
+                      [label]="copied() === 'compose' ? t('copied') : t('copyCompose')"
+                      (onClick)="copy(a.composeWithToken, 'compose')" />
+          }
           <p-button size="small" text [label]="t('done')" (onClick)="added.set(null)" />
         </div>
       </div>

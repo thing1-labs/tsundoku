@@ -60,6 +60,12 @@
   width: 100%;
 }
 
+.steps {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.4rem;
+  line-height: 1.5;
+}
+
 .warn {
   color: var(--p-orange-500);
   font-weight: 600;

@@ -22,6 +22,8 @@ import {TranslocoDirective} from '@jsverse/transloco';
 import {IntegrationsSettingsComponent} from '../tsundoku/integrations/integrations-settings.component';
 // TSUNDOKU: the integrations gallery (hl-67n.105)
 import {IntegrationGalleryComponent} from '../tsundoku/gallery/integration-gallery.component';
+// TSUNDOKU: the update check switch (hl-67n.119)
+import {UpdateCheckSettingComponent} from '../tsundoku/update-check/update-check-setting.component';
 
 export enum SettingsTab {
   ViewPreferences = 'view',
@@ -58,6 +60,7 @@ export enum SettingsTab {
     DeviceSettingsComponent,
     IntegrationsSettingsComponent,
     IntegrationGalleryComponent,
+    UpdateCheckSettingComponent,
     FileNamingPatternComponent,
     OpdsSettings,
     LibraryMetadataSettingsComponent,

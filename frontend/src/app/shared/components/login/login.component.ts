@@ -68,14 +68,21 @@ export class LoginComponent implements OnInit {
     'exchange_failed': 'auth.login.oidcErrors.exchangeFailed'
   };
 
+  private static readonly REASON_KEYS: Record<string, string | undefined> = {
+    'session_revoked': 'auth.login.sessionRevoked',
+    'password_changed': 'tsundoku.login.passwordChanged'
+  };
+
   private static readonly MAX_REDIRECT_COUNT = 3;
 
   ngOnInit(): void {
     this.authService.clearSessionOnLoginPage();
 
     this.route.queryParams.pipe(take(1)).subscribe(params => {
-      if (params['reason'] === 'session_revoked') {
-        this.infoMessage = this.translocoService.translate('auth.login.sessionRevoked');
+      // TSUNDOKU: each reason a logout can give has its notice (hl-67n.120)
+      const notice = LoginComponent.REASON_KEYS[String(params['reason'] ?? '')];
+      if (notice) {
+        this.infoMessage = this.translocoService.translate(notice);
       }
 
       const oidcError = params['oidcError'];

@@ -119,6 +119,19 @@ describe('LoginComponent', () => {
     expect(component.infoMessage).toBe('auth.login.sessionRevoked');
   });
 
+  // TSUNDOKU: a password change ends on this page, which says it worked (hl-67n.120)
+  it('shows the password changed notice from query params', () => {
+    configureComponent({reason: 'password_changed'});
+
+    expect(component.infoMessage).toBe('tsundoku.login.passwordChanged');
+  });
+
+  it('shows no notice for a reason it does not know', () => {
+    configureComponent({reason: 'something_else'});
+
+    expect(component.infoMessage).toBe('');
+  });
+
   it('maps known OIDC callback errors to translated messages', () => {
     configureComponent({oidcError: 'exchange_failed'});
 

@@ -39,6 +39,13 @@ describe('normalizeSortPref', () => {
 });
 
 describe('buildHomeSection', () => {
+  it('leaves out Public Domain while it is not offered (hl-67n.106.1.12)', () => {
+    const [section] = buildHomeSection(translate, { series: 0, authors: 0 }, new Set(['public-domain']));
+
+    expect(section.items?.map((item) => item.id)).not.toContain('public-domain');
+    expect(section.items?.map((item) => item.id)).toContain('wanted');
+  });
+
   it('emits the standard home items and attaches counts only to counted entries', () => {
     const [section] = buildHomeSection(translate, { series: 3, authors: 7 });
 

@@ -111,6 +111,31 @@ class IntegrationApiDbTest {
     }
 
     @Test
+    void aGalleryTokenIsManagedOnItsRowNotUnderManualTokens() { // hl-67n.117
+        CreatedIntegration manual = integrations.create("Manual " + run);
+        CreatedIntegration gallery = integrations.create("Gallery " + run);
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> jdbc.update("""
+                INSERT INTO tsundoku_installed_integration (manifest_id, name, version, kind, official, manifest_json,
+                    manifest_sha256, settings_json, enabled, integration_id, installed_at, updated_at)
+                VALUES (?, ?, '1.0.0', 'service', TRUE, '{}', REPEAT('0', 64), '{}', TRUE, ?, NOW(6), NOW(6))""",
+                "test-" + run, "Gallery " + run, gallery.integration().id()));
+        try {
+            assertThat(integrations.list()).extracting(IntegrationView::id)
+                    .contains(manual.integration().id()).doesNotContain(gallery.integration().id());
+
+            assertThatThrownBy(() -> integrations.revokeManual(gallery.integration().id()))
+                    .hasMessageContaining("Gallery " + run).hasMessageContaining("Integrations gallery");
+            assertThat(integrations.authenticate(gallery.token())).isPresent();
+
+            integrations.revokeManual(manual.integration().id());
+            assertThat(integrations.authenticate(manual.token())).isEmpty();
+        } finally {
+            new TransactionTemplate(transactionManager).executeWithoutResult(tx ->
+                    jdbc.update("DELETE FROM tsundoku_installed_integration WHERE manifest_id = ?", "test-" + run));
+        }
+    }
+
+    @Test
     void theQueueHasOneEntryPerApprovedBookWithEveryRequester() {
         want(alice, "hardcover:" + run + "1", "Dune", Formats.EBOOK, Status.QUEUED, Instant.parse("2026-11-01T00:00:00Z"));
         want(bob, "hardcover:" + run + "1", "Dune", Formats.AUDIOBOOK, Status.QUEUED, Instant.parse("2026-11-02T00:00:00Z"));
@@ -203,6 +228,25 @@ class IntegrationApiDbTest {
 
         acquisition.retry(id);
         assertThat(acquisition.book(id).statuses()).extracting(BookStatus::format).containsExactly("EBOOK");
+    }
+
+    @Test
+    void anImportReportMovesTheWantToTheHistoryEvenWithoutATitleMatch() {
+        // hl-67n.13.2: Sunreach came inside "Skyward Flight - The Collection"; a collection counts (Jarod, 12-10)
+        String id = "hardcover:" + run + "9";
+        String both = "hardcover:" + run + "10";
+        want(alice, id, "Sunreach", Formats.EBOOK, Status.QUEUED, Instant.now());
+        want(alice, both, "Evershore", Formats.BOTH, Status.QUEUED, Instant.now());
+        IntegrationPrincipal tool = principal("Add-on");
+        acquisition.report(tool, id, new Report(AcquisitionState.IMPORTED, null, null, null, null, AcquisitionFormat.EBOOK));
+        acquisition.report(tool, both, new Report(AcquisitionState.IMPORTED, null, null, null, null, AcquisitionFormat.EBOOK));
+
+        assertThat(jdbc.queryForObject("SELECT status FROM tsundoku_want WHERE catalog_id = ?", String.class, id))
+                .isEqualTo("ARRIVED");
+        assertThat(jdbc.queryForObject("SELECT arrived_at IS NOT NULL FROM tsundoku_want WHERE catalog_id = ?", Boolean.class, id))
+                .isTrue();
+        assertThat(jdbc.queryForObject("SELECT status FROM tsundoku_want WHERE catalog_id = ?", String.class, both))
+                .as("the audiobook is still to come").isEqualTo("QUEUED");
     }
 
     @Test

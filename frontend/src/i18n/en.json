@@ -4892,6 +4892,9 @@
     }
   },
   "tsundoku": {
+    "login": {
+      "passwordChanged": "Your password is changed. Sign in with the new one."
+    },
     "metadataChecks": {
       "summary": "Not saved",
       "pageCount": "Pages must be a whole number above 0.",
@@ -4955,7 +4958,10 @@
     "bookPage": {
       "listen": "Listen",
       "continueListening": "Continue Listening",
-      "downloadAudiobook": "Download audiobook · {{ size }}"
+      "downloadAudiobook": "Download audiobook · {{ size }}",
+      "download": "Download {{ file }}",
+      "moreDownloads": "More files to download",
+      "audiobookDownloads": "Download the audiobook"
     },
     "discover": {
       "title": "Discover",
@@ -5082,6 +5088,7 @@
         "requested": "Requested",
         "queued": "Queued",
         "declined": "Declined",
+        "arrived": "Arrived",
         "waiting": "Waiting",
         "approved": "Approved"
       },
@@ -5091,6 +5098,11 @@
         "introAdmin": "Your list, and the books other people asked for.",
         "myList": "My List",
         "requests": "Requests",
+        "history": "History",
+        "historyIntro": "Books from your list that are now in the library, newest first.",
+        "historyEmpty": "Nothing has arrived yet.",
+        "arrived": "Arrived {{ date }}",
+        "openBook": "Open in library",
         "importHardcover": "Import from Hardcover",
         "importTooltip": "Adds your Hardcover \"Want to Read\" books. Uses the Hardcover key in Settings → Devices → Hardcover. They go on your list without being requested.",
         "fromHardcover": "From Hardcover",
@@ -5346,7 +5358,7 @@
     },
     "integrations": {
       "title": "Manual tokens",
-      "intro": "Tokens for download tools. A tool with a token reads the approved-books queue and reports what it found; it cannot open anything else in Tsundoku. Give each tool its own token so you can revoke one without the others. What a tool adds is marked with its name for admins: download status, Retry and history on the Wanted page, and the files it delivers to BookDrop.",
+      "intro": "Tokens for download tools you connect by hand. Integrations added from the gallery are not listed here: each one's token is managed on its own row in the gallery. A tool with a token reads the approved-books queue and reports what it found; it cannot open anything else in Tsundoku. Give each tool its own token so you can revoke one without the others. What a tool adds is marked with its name for admins: download status, Retry and history on the Wanted page, and the files it delivers to BookDrop.",
       "namePlaceholder": "Tool name, e.g. Tsundoku add-on",
       "create": "Create token",
       "tokenFor": "Token for {{ name }}.",
@@ -5421,7 +5433,8 @@
         "LISTED": "On your list",
         "WANTED": "Wanted",
         "QUEUED": "Queued",
-        "DECLINED": "Declined"
+        "DECLINED": "Declined",
+        "ARRIVED": "Arrived"
       }
     },
     "gallery": {
@@ -5429,7 +5442,14 @@
       "intro": "Add integrations from the official list, or from a file if you allow unofficial ones. Each added integration has its settings here; none has screens of its own. Source integrations run inside Tsundoku with its own code; service integrations run as their own container and read their settings from here with their token.",
       "tokenFor": "Token for {{ name }}.",
       "tokenOnce": "Copy it now: it is shown only once.",
-      "composeWithToken": "A compose snippet with the token filled in. Adjust the folders, then start it next to Tsundoku:",
+      "connectTitle": "To connect it:",
+      "connectRunning": "Already running? Put this token where the service reads it (usually the TSUNDOKU_TOKEN setting, or the file that TSUNDOKU_TOKEN_FILE names), then restart the service. The compose snippet is not needed.",
+      "connectNew": "New install? Save the snippet below as docker-compose.yml on the machine that will run it, change the folders to yours, then start it with docker compose up -d.",
+      "connectCheck": "Once it connects, its row shows when it last checked in.",
+      "connectOldToken": "If it used a token from Manual tokens before, revoke that one afterwards. This token is managed on the row: New token replaces it, Remove revokes it.",
+      "copyToken": "Copy token",
+      "copyCompose": "Copy compose snippet",
+      "composeWithToken": "The compose snippet, with the token filled in:",
       "copy": "Copy",
       "copied": "Copied",
       "done": "Done",
@@ -5539,7 +5559,8 @@
         "QUEUED": "Waiting",
         "DOWNLOADING": "Downloading",
         "DONE": "In the library",
-        "FAILED": "Failed"
+        "FAILED": "Failed",
+        "CANCELLED": "Cancelled"
       },
       "toast": {
         "loadFailedSummary": "Couldn't load the list",
@@ -5568,6 +5589,22 @@
       "missing": "This book isn't on the server any more.",
       "other": "This book couldn't be loaded. Try again in a moment.",
       "back": "Back to the dashboard"
+    },
+    "updateCheck": {
+      "title": "Updates",
+      "label": "Look for new versions of Tsundoku",
+      "help": "Once every few hours Tsundoku asks GitHub for its newest release and tells admins when one is out. Nothing about your library is sent. Turn it off to make no outside call.",
+      "howTo": "To update: in the folder where Tsundoku is installed, run ./tsundoku.sh upgrade. It backs up the database first, and goes back to the version you have now if the new one does not start. With your own compose file instead: docker compose pull, then docker compose up -d.",
+      "toast": {
+        "onSummary": "Update check on",
+        "onDetail": "Admins will see when a new version is out.",
+        "offSummary": "Update check off",
+        "offDetail": "Tsundoku will not ask GitHub for new versions.",
+        "loadFailedSummary": "Couldn't load the update setting",
+        "loadFailedDetail": "Try again in a moment.",
+        "saveFailedSummary": "Couldn't save the update setting",
+        "saveFailedDetail": "Try again in a moment."
+      }
     }
   }
 }

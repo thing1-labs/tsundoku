@@ -26,6 +26,7 @@ import { AppThemeService } from '../../service/app-theme.service';
 import type { AppearancePreference } from '../../model/app-state.model';
 
 import { AppSidebarComponent } from './app.sidebar.component';
+import { PublicDomainAvailability } from '../../../features/tsundoku/public-domain/public-domain-availability';
 
 interface TestUser {
   name: string;
@@ -106,6 +107,7 @@ describe('AppSidebarComponent', () => {
         { provide: UserService, useValue: { currentUser } },
         { provide: MagicShelfService, useValue: { shelves: signal([]) } },
         { provide: MessageService, useValue: { add: vi.fn() } },
+        { provide: PublicDomainAvailability, useValue: { available: signal(true), refresh: vi.fn(() => Promise.resolve(true)) } },
         {
           provide: AppThemeService,
           useValue: {
@@ -245,6 +247,20 @@ describe('AppSidebarComponent', () => {
 
     versionInfo.next({ current: '1.2.3', latest: 'v1.2.4' });
     expect(sidebar.updateAvailable()).toBe(true);
+  });
+
+  it('reads Tsundoku date versions and shows them without a v', () => { // TSUNDOKU: hl-67n.119
+    const sidebar = component as unknown as { updateAvailable: () => boolean; appVersionLabel: () => string };
+
+    versionInfo.next({ current: '2026.12.11.471', latest: '2026.12.10.457' });
+    expect(sidebar.updateAvailable()).toBe(false);
+    expect(sidebar.appVersionLabel()).toBe('2026.12.11.471');
+
+    versionInfo.next({ current: '2026.12.11.471', latest: '2026.12.14.480' });
+    expect(sidebar.updateAvailable()).toBe(true);
+
+    versionInfo.next({ current: '2026.12.11.471', latest: 'off' });
+    expect(sidebar.updateAvailable()).toBe(false);
   });
 
   it('moves the notifications overlay when another origin is selected', () => {

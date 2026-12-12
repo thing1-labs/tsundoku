@@ -4,12 +4,12 @@
     {
       "id": "tsumu",
       "name": "Tsumu",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "kind": "service",
       "publisher": "Tsundoku",
       "summary": "Fetches queued books through your Prowlarr, SABnzbd and Deluge (separate container).",
       "manifest": "tsumu/tsundoku-integration.json",
-      "sha256": "6d295e8356b699486156aabf3f6b6c63d76d1ad3fa05d864a9b1f71508543005"
+      "sha256": "c0959adef11709379dc5d08f4ca650f9e2299512f29ad060e236ebeb59be6f94"
     },
     {
       "id": "public-domain-ebooks",

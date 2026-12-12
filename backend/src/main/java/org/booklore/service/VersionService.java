@@ -1,14 +1,19 @@
 package org.booklore.service;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.model.dto.ReleaseNote;
 import org.booklore.model.dto.VersionInfo;
+import org.booklore.tsundoku.version.UpdateCheck;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -17,18 +22,36 @@ import java.util.regex.Pattern;
 
 @Slf4j
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor // TSUNDOKU: final fields only; the kept release is not injected (hl-67n.119)
 public class VersionService {
     private static final Pattern VERSION_PATTERN = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
     private static final String DEVELOPMENT_VERSION = "development";
-    private static final String GITHUB_REPO = "grimmory-tools/grimmory";
+    // TSUNDOKU: Tsundoku's own releases (hl-67n.119). Grimmory's v2.x tags never compared with our date versions
+    // (2026.12.11.471), so no update was ever shown, and the release links led to Grimmory.
+    private static final String GITHUB_REPO = "thing1-labs/tsundoku";
     private static final String BASE_URI = "https://api.github.com/repos/" + GITHUB_REPO;
     private static final int MAX_RELEASES = 15;
     private static final RestClient REST_CLIENT = RestClient.builder()
+            .requestFactory(withTimeouts()) // TSUNDOKU: outside calls have a timeout (hl-67n.119)
             .defaultHeader("Accept", "application/vnd.github+json")
-            .defaultHeader("User-Agent", "Grimmory-Version-Checker")
+            .defaultHeader("User-Agent", "Tsundoku-Version-Checker") // TSUNDOKU: our name (hl-67n.119)
             .build();
+    // TSUNDOKU: the newest release is kept for a while (hl-67n.119): the sidebar asks on every page load, and GitHub
+    // allows 60 unauthenticated calls an hour per address.
+    private static final Duration LATEST_KEPT_FOR = Duration.ofHours(6);
     private final ObjectMapper objectMapper;
+    // TSUNDOKU: admins can turn the check off, and then no call goes out (hl-67n.119)
+    private final UpdateCheck updateCheck;
+    private volatile String latestSeen;
+    private volatile Instant latestSeenAt;
+
+    // TSUNDOKU: a slow GitHub must not hold the sidebar's request (hl-67n.119)
+    private static JdkClientHttpRequestFactory withTimeouts() {
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        return factory;
+    }
 
     public String getAppVersion() {
         String appVersion = getClass().getPackage().getImplementationVersion();
@@ -46,17 +69,31 @@ public class VersionService {
     }
 
     public VersionInfo getVersionInfo() {
+        // TSUNDOKU: off means no call to GitHub, and "off" is not a version, so no update is shown (hl-67n.119)
+        if (!updateCheck.enabled()) {
+            return new VersionInfo(getAppVersion(), "off");
+        }
+        if (latestSeen != null && latestSeenAt.plus(LATEST_KEPT_FOR).isAfter(Instant.now())) {
+            return new VersionInfo(getAppVersion(), latestSeen);
+        }
         String latest = "unknown";
         try {
             latest = fetchLatestGitHubReleaseVersion();
         } catch (Exception e) {
             log.warn("Error fetching latest release version");
         }
+        if (!"unknown".equals(latest)) { // a failure is asked again next time, not kept for hours
+            latestSeen = latest;
+            latestSeenAt = Instant.now();
+        }
 
         return new VersionInfo(getAppVersion(), latest);
     }
 
     public List<ReleaseNote> getChangelogSinceCurrentVersion() {
+        if (!updateCheck.enabled()) { // TSUNDOKU: no outside call when the check is off (hl-67n.119)
+            return new ArrayList<>();
+        }
         return fetchReleaseNotesSince(getAppVersion());
     }
 
@@ -102,7 +139,7 @@ public class VersionService {
                 if (tag == null || !isVersionGreater(tag, currentVersion)) {
                     continue;
                 }
-                String url = "https://github.com/grimmory-tools/grimmory" + "/releases/tag/" + tag;
+                String url = "https://github.com/" + GITHUB_REPO + "/releases/tag/" + tag; // TSUNDOKU: our releases (hl-67n.119)
                 LocalDateTime published = LocalDateTime.parse(release.path("published_at").asText(), DateTimeFormatter.ISO_DATE_TIME);
                 updates.add(new ReleaseNote(tag, release.path("name").asText(tag), release.path("body").asText(""), url, published));
             }

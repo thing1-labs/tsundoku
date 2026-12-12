@@ -146,7 +146,7 @@ public class AmazonBookParserTest {
 
     private void mockAmazonIDSearch(String keyword) throws Exception {
         mockJsoupConnect(
-                "https://www.amazon.com/s?k=" + keyword,
+                "https://www.amazon.com/s?k=" + keyword + "&i=stripbooks", // TSUNDOKU: Books department only
                 """
                 <html><body>
                 <span data-component-type="s-search-results">

@@ -32,6 +32,7 @@ public final class WantDtos {
             String note,
             Instant createdAt,
             Instant decidedAt,
+            Instant arrivedAt,
             OwnedView owned) {
     }
 

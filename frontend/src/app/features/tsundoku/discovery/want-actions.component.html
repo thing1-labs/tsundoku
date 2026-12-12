@@ -37,6 +37,11 @@
                  [pTooltip]="want.note ?? t('declinedTooltip')" tooltipPosition="top" />
           <p-button size="small" text [label]="t('askAgain')" [disabled]="busy()" (onClick)="doWant(want.formats)" />
         }
+        @case ('ARRIVED') {
+          <!-- hl-67n.13.2: it came; asking again (another copy, or it was not the right book) re-opens the request -->
+          <p-tag severity="success" icon="pi pi-check" [value]="t('state.arrived')" />
+          <p-button size="small" text [label]="t('askAgain')" [disabled]="busy()" (onClick)="doWant(want.formats)" />
+        }
         @default never;
       }
       @if (canAskBoth()) {

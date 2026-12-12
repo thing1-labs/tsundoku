@@ -103,9 +103,9 @@ public class WantService {
     @Transactional(readOnly = true)
     public List<RequestView> requests() {
         requireAdmin();
-        // List-only entries are nobody's request, so they don't reach the admins.
+        // List-only entries are nobody's request, so they don't reach the admins; arrived ones are history (hl-67n.13.2).
         List<WantEntity> all = wants.findAllByOrderByCreatedAtDesc().stream()
-                .filter(w -> w.getStatus() != Status.LISTED).toList();
+                .filter(w -> w.getStatus() != Status.LISTED && w.getStatus() != Status.ARRIVED).toList();
         Map<String, OwnershipIndex.Owned> owned = owned(all);
         Map<Long, BookLoreUserEntity> people = users.findAllById(all.stream().map(WantEntity::getUserId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(BookLoreUserEntity::getId, Function.identity()));
@@ -228,6 +228,12 @@ public class WantService {
         w.setFormats(asked);
         if (w.getStatus() == Status.LISTED) {
             w.setStatus(Status.WANTED); // Want on a list-only entry makes it a request
+        } else if (w.getStatus() == Status.ARRIVED) {
+            // Asking again for a book that arrived (another format, or it was not the right book) is a new request.
+            w.setStatus(Status.WANTED);
+            w.setArrivedAt(null);
+            w.setDecidedAt(null);
+            w.setDecidedBy(null);
         } else if (w.getStatus() == Status.DECLINED) {
             // Asking again re-opens a declined request.
             w.setStatus(Status.WANTED);
@@ -458,17 +464,21 @@ public class WantService {
         if (list.isEmpty()) {
             return Map.of();
         }
-        List<Catalog.Book> books = list.stream().map(w -> new Catalog.Book(w.getCatalogId(), w.getTitle(), null, null, null,
+        return localLibrary.indexForCurrentUser().match(list.stream().map(WantService::catalogBook).distinct().toList());
+    }
+
+    /** A want as the catalogue book the ownership index matches. */
+    static Catalog.Book catalogBook(WantEntity w) {
+        return new Catalog.Book(w.getCatalogId(), w.getTitle(), null, null, null,
                 w.getReleaseYear(), null, null, splitAuthors(w.getAuthors()).stream().map(a -> new Catalog.AuthorRef(null, a)).toList(),
                 w.getSeriesName() == null ? List.of() : List.of(new Catalog.SeriesRef(null, w.getSeriesName(), w.getSeriesPosition())),
-                false, null, null, List.of(), null)).distinct().toList();
-        return localLibrary.indexForCurrentUser().match(books);
+                false, null, null, List.of(), null);
     }
 
     private static WantView view(WantEntity w, OwnershipIndex.Owned owned) {
         return new WantView(w.getId(), w.getCatalogId(), w.getTitle(), splitAuthors(w.getAuthors()), w.getSeriesName(),
                 w.getSeriesPosition(), w.getImageUrl(), w.getReleaseYear(), w.getFormats().name(), w.getStatus().name(),
-                w.getOrigin().name(), w.getNote(), w.getCreatedAt(), w.getDecidedAt(), ownedView(owned));
+                w.getOrigin().name(), w.getNote(), w.getCreatedAt(), w.getDecidedAt(), w.getArrivedAt(), ownedView(owned));
     }
 
     static OwnedView ownedView(OwnershipIndex.Owned owned) {

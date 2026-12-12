@@ -17,6 +17,11 @@
       class="close-button" />
   </div>
 
+  <!-- TSUNDOKU: how to update, which the dialog never said (hl-67n.119) -->
+  <ng-container *transloco="let u; prefix: 'tsundoku.updateCheck'">
+    <p class="tsundoku-how-to-update">{{ u('howTo') }}</p>
+  </ng-container>
+
   <div class="dialog-content">
     @if (loading()) {
       <div class="loading-state">

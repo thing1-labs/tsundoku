@@ -48,6 +48,7 @@
 }
 
 // TSUNDOKU: the Integrations tab holds two components; the box around them scrolls (hl-67n.105.10)
-.tsundoku-integrations-tab {
+.tsundoku-integrations-tab,
+.tsundoku-application-tab {
   overflow-y: auto;
 }

@@ -1,0 +1,12 @@
+<ng-container *transloco="let t; prefix: 'tsundoku.updateCheck'">
+  <section class="update-check">
+    <h3>{{ t('title') }}</h3>
+    @if (enabled() !== null) {
+      <div class="switch">
+        <input type="checkbox" id="tsundoku-update-check" [checked]="enabled() === true" (change)="toggle($event)" />
+        <label for="tsundoku-update-check">{{ t('label') }}</label>
+      </div>
+    }
+    <p class="help">{{ t('help') }}</p>
+  </section>
+</ng-container>

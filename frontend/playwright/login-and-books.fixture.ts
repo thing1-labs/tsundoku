@@ -292,6 +292,11 @@ export async function installLoginAndBooksRoutes(
       return;
     }
 
+    // the sidebar asks whether Public Domain is offered (hl-67n.106.1.12); not here
+    if (pathname === '/api/v1/tsundoku/public-domain/available' && method === 'GET') {
+      await asJson(route, {available: false});
+      return;
+    }
     throw new Error(`Unhandled login-and-books route: ${method} ${pathname}`);
   });
 }

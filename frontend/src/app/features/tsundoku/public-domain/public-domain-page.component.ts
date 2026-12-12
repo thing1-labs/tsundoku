@@ -108,7 +108,8 @@ export class PublicDomainPageComponent implements OnInit {
   }
 
   canAdd(t: PdTitle): boolean {
-    return t.state === null || t.state === 'FAILED';
+    // a cancelled download can be added again (hl-67n.106.1.24)
+    return t.state === null || t.state === 'FAILED' || t.state === 'CANCELLED';
   }
 
   year(issued: string | null): string {

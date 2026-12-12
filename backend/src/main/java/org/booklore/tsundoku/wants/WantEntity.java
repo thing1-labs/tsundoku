@@ -27,7 +27,12 @@ public class WantEntity {
         /** An admin pressed Get; waits for acquisition (F4). */
         QUEUED,
         /** An admin said no to this request. */
-        DECLINED
+        DECLINED,
+        /**
+         * The book is in the requester's libraries in the formats they asked for, or the acquisition tool reported it
+         * imported (a collection that contains it counts: Jarod, 12-10). Off the list, in the history (hl-67n.13.2).
+         */
+        ARRIVED
     }
 
     /** Which edition kinds the user is after. */
@@ -91,6 +96,9 @@ public class WantEntity {
 
     @Column(name = "decided_at")
     private Instant decidedAt;
+
+    @Column(name = "arrived_at")
+    private Instant arrivedAt;
 
     @PrePersist
     void onCreate() {

@@ -42,6 +42,8 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 public class AmazonBookParser implements BookParser, DetailedMetadataProvider {
     private static final Pattern ASIN_PATTERN = Pattern.compile("([A-Z0-9]{10})");
+    // TSUNDOKU: the Books department, which lists Kindle editions too; the same code on every Amazon domain
+    private static final String BOOKS_ONLY = "&i=stripbooks";
 
     private static class AmazonAntiScrapingException extends RuntimeException {
         public AmazonAntiScrapingException(String message) {
@@ -367,7 +369,9 @@ public class AmazonBookParser implements BookParser, DetailedMetadataProvider {
         String baseURI = getBaseURI();
         String isbnCleaned = ParserUtils.cleanIsbn(fetchMetadataRequest.getIsbn());
         if (isbnCleaned != null && !isbnCleaned.isEmpty()) {
-            String url = baseURI + "/s?k=" + fetchMetadataRequest.getIsbn();
+            // TSUNDOKU: Books department only (hl-67n.13, 12-11): an all-products search matched a comic to a wall-art
+            // poster and another to a plush toy, through the data-asin fallback in extractAmazonBookId.
+            String url = baseURI + "/s?k=" + fetchMetadataRequest.getIsbn() + BOOKS_ONLY;
             log.info("Amazon Query URL (ISBN): {}", url);
             return url;
         }
@@ -397,7 +401,7 @@ public class AmazonBookParser implements BookParser, DetailedMetadataProvider {
         }
 
         String encodedSearchTerm = searchTerm.toString().replace(" ", "+");
-        String url = baseURI + "/s?k=" + encodedSearchTerm;
+        String url = baseURI + "/s?k=" + encodedSearchTerm + BOOKS_ONLY; // TSUNDOKU: see the ISBN query above
         log.info("Amazon Query URL: {}", url);
         return url;
     }

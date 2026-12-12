@@ -44,6 +44,10 @@ export class WantedPageComponent implements OnInit {
 
   readonly isAdmin = computed(() => !!this.userService.currentUser()?.permissions.admin);
   readonly mine = signal<WantView[] | null>(null);
+  /** Arrived wants are history, not list (hl-67n.13.2). */
+  readonly open = computed(() => this.mine()?.filter(w => w.status !== 'ARRIVED') ?? null);
+  readonly arrived = computed(() => (this.mine() ?? []).filter(w => w.status === 'ARRIVED')
+    .sort((a, b) => (b.arrivedAt ?? '').localeCompare(a.arrivedAt ?? '')));
   readonly requests = signal<RequestView[] | null>(null);
   readonly busy = signal<ReadonlySet<string>>(new Set());
   readonly importing = signal(false);

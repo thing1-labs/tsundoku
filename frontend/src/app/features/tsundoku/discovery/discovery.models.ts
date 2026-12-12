@@ -4,7 +4,7 @@ export type EditionFormat = 'EBOOK' | 'AUDIOBOOK' | 'PRINT' | 'UNKNOWN';
 /** ANY is whichever is found; BOTH is the ebook and the audiobook. */
 export type WantFormats = 'ANY' | 'EBOOK' | 'AUDIOBOOK' | 'BOTH';
 /** LISTED: on the list only, not a request (Hardcover imports); Want makes it WANTED. */
-export type WantStatus = 'LISTED' | 'WANTED' | 'QUEUED' | 'DECLINED';
+export type WantStatus = 'LISTED' | 'WANTED' | 'QUEUED' | 'DECLINED' | 'ARRIVED';
 export type ProviderProblem = 'NOT_CONFIGURED' | 'KEY_REJECTED' | 'QUOTA_EXHAUSTED' | 'RATE_LIMITED' | 'USER_LIMIT' | 'UNAVAILABLE';
 
 export interface AuthorRef {
@@ -202,6 +202,7 @@ export interface WantView {
   note: string | null;
   createdAt: string;
   decidedAt: string | null;
+  arrivedAt?: string | null;
   owned: OwnedView | null;
 }
 

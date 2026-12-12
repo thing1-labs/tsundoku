@@ -10,6 +10,7 @@ import org.booklore.tsundoku.discovery.LanguageFilter;
 import org.booklore.tsundoku.discovery.LocalLibrary;
 import org.booklore.tsundoku.discovery.OwnershipIndex;
 import org.booklore.tsundoku.integration.IntegrationDtos.*;
+import org.booklore.tsundoku.wants.WantArrivals;
 import org.booklore.tsundoku.wants.WantEntity;
 import org.booklore.tsundoku.wants.WantEntity.Status;
 import org.booklore.tsundoku.wants.WantRepository;
@@ -48,6 +49,7 @@ public class AcquisitionService {
     private final LocalLibrary localLibrary;
     private final DeliveryService deliveries;
     private final RequesterLanguages requesterLanguages;
+    private final WantArrivals arrivals;
     private final Clock clock = Clock.systemUTC();
 
     public Ping ping(IntegrationPrincipal caller) {
@@ -95,6 +97,10 @@ public class AcquisitionService {
         current.setIntegrationId(caller.id());
         current.setUpdatedAt(now);
         acquisitions.save(current);
+        if (report.state() == AcquisitionState.IMPORTED) {
+            // the want leaves the list now, even when the book came inside a collection (hl-67n.13.2)
+            arrivals.sweep(java.util.Set.of(catalogId));
+        }
         if (report.state() == AcquisitionState.IMPORTED && blankToNull(report.file()) != null) {
             deliveries.delivered(report.file(), catalogId, caller.id(), now);
         }

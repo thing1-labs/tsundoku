@@ -20,5 +20,7 @@ public interface WantRepository extends JpaRepository<WantEntity, Long> {
 
     List<WantEntity> findByStatus(WantEntity.Status status);
 
+    List<WantEntity> findByStatusIn(Collection<WantEntity.Status> statuses);
+
     List<WantEntity> findByCatalogIdAndStatus(String catalogId, WantEntity.Status status);
 }

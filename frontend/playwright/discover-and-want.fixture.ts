@@ -101,6 +101,11 @@ export async function installDiscoverAndWantRoutes(page: Page, scenario: Discove
       await asJson(route, {main: 1, mine: null, choices: [{id: 1, name: 'Library'}]});
       return;
     }
+    // the sidebar asks whether Public Domain is offered (hl-67n.106.1.12); not here
+    if (pathname === '/api/v1/tsundoku/public-domain/available' && method === 'GET') {
+      await asJson(route, {available: false});
+      return;
+    }
     throw new Error(`Unhandled discover-and-want route: ${method} ${pathname}`);
   });
 }

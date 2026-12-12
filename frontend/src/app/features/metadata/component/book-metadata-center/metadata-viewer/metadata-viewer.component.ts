@@ -608,6 +608,16 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     return (isAudiobook || this.isInProgressStatus()) ? 'pi pi-play' : 'pi pi-book';
   }
 
+  /** Tsundoku: the download button shows the file's format and size. */
+  downloadLabel(book: Book): string {
+    return (this.getDisplayFormat(book.primaryFile) ?? 'File') + ' · ' + this.formatFileSize(book.primaryFile);
+  }
+
+  /** Tsundoku: its accessible name says what it does, which the label alone doesn't (hl-67n.121). */
+  downloadName(book: Book): string {
+    return this.t.translate('tsundoku.bookPage.download', {file: this.downloadLabel(book)});
+  }
+
   download(book: Book) {
     this.bookFileService.downloadFile(book);
   }

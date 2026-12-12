@@ -3,6 +3,7 @@ import {inject, Service} from '@angular/core';
 import {lastValueFrom} from 'rxjs';
 
 import {API_CONFIG} from '../../../core/config/api-config';
+import {PublicDomainAvailability} from '../public-domain/public-domain-availability';
 
 /** hl-67n.105: the integrations gallery. Mirrors GalleryDtos and GalleryManifest on the server. */
 export type SettingType = 'bool' | 'int' | 'string' | 'enum' | 'secret' | 'path' | 'library';
@@ -117,6 +118,7 @@ export interface SettingsUpdate {
 @Service()
 export class GalleryService {
   private readonly http = inject(HttpClient);
+  private readonly publicDomain = inject(PublicDomainAvailability);
   private readonly url = `${API_CONFIG.BASE_URL}/api/v1/tsundoku/gallery`;
 
   gallery(): Promise<Gallery> {
@@ -136,7 +138,7 @@ export class GalleryService {
   }
 
   add(manifestId: string): Promise<Added> {
-    return lastValueFrom(this.http.post<Added>(`${this.url}/available/${encodeURIComponent(manifestId)}/add`, {}));
+    return this.changed(lastValueFrom(this.http.post<Added>(`${this.url}/available/${encodeURIComponent(manifestId)}/add`, {})));
   }
 
   previewFile(manifest: string): Promise<Preview> {
@@ -156,7 +158,7 @@ export class GalleryService {
   }
 
   setEnabled(id: number, enabled: boolean): Promise<Detail> {
-    return lastValueFrom(this.http.put<Detail>(`${this.url}/installed/${id}/enabled`, {enabled}));
+    return this.changed(lastValueFrom(this.http.put<Detail>(`${this.url}/installed/${id}/enabled`, {enabled})));
   }
 
   update(id: number): Promise<Detail> {
@@ -168,6 +170,13 @@ export class GalleryService {
   }
 
   remove(id: number): Promise<void> {
-    return lastValueFrom(this.http.delete<void>(`${this.url}/installed/${id}`));
+    return this.changed(lastValueFrom(this.http.delete<void>(`${this.url}/installed/${id}`)));
+  }
+
+  /** TSUNDOKU hl-67n.106.1.12: the menu shows Public Domain only while it is offered, so ask again after a change. */
+  private async changed<T>(done: Promise<T>): Promise<T> {
+    const result = await done;
+    void this.publicDomain.refresh();
+    return result;
   }
 }

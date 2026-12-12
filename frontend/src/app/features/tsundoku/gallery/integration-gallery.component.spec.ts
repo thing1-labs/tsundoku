@@ -71,6 +71,26 @@ describe('IntegrationGalleryComponent (hl-67n.105)', () => {
     expect(fixture.componentInstance.added()?.token).toBe('tok');
   });
 
+  it('says where the token goes, and copies the token alone or the snippet', async () => { // hl-67n.116
+    const fixture = await render();
+    fixture.componentInstance.tokenMade({detail: {integration: {id: 1, name: 'Tsumu'}}, token: 'tok',
+      composeWithToken: 'with tok'} as unknown as Added);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('ol.steps li').length).toBe(4);
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {value: {writeText}, configurable: true});
+    await fixture.componentInstance.copy('tok', 'token');
+    expect(writeText).toHaveBeenLastCalledWith('tok');
+    expect(fixture.componentInstance.copied()).toBe('token');
+
+    fixture.componentInstance.tokenMade({detail: {integration: {id: 1, name: 'Tsumu'}}, token: 'tok2',
+      composeWithToken: null} as unknown as Added);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.copied()).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('ol.steps li').length).toBe(3);
+  });
+
   it('adds a file with the text that was previewed', async () => {
     const fixture = await render();
     const preview: Preview = {manifest, sha256: 'b'.repeat(64), official: false, installedVersion: null, changes: []};

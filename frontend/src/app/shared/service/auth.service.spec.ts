@@ -340,6 +340,18 @@ describe('AuthService', () => {
     expect((service as unknown as { redirectTo: AuthService['redirectTo'] }).redirectTo).toHaveBeenCalledWith('/login', true);
   });
 
+  // TSUNDOKU: the reason goes to the sign-in page (hl-67n.120)
+  it('passes a logout reason on to the sign-in page', async () => {
+    service.logout('password_changed');
+
+    const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/auth/logout`);
+    request.flush({ logoutUrl: null });
+
+    await Promise.resolve();
+
+    expect((service as unknown as { redirectTo: AuthService['redirectTo'] }).redirectTo).toHaveBeenCalledWith('/login?reason=password_changed', true);
+  });
+
   it('logs out locally when the backend logout request fails', async () => {
     localStorage.setItem('accessToken_Internal', 'access');
     localStorage.setItem('refreshToken_Internal', 'refresh');

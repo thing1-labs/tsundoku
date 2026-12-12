@@ -6,6 +6,7 @@ import org.booklore.service.audit.AuditService;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.ApiError;
+import org.booklore.tsundoku.gallery.InstalledIntegrationRepository;
 import org.booklore.tsundoku.integration.IntegrationDtos.CreatedIntegration;
 import org.booklore.tsundoku.integration.IntegrationDtos.IntegrationView;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Integration tokens: made and revoked by admins, checked on every tool request (hl-67n.44). */
 @Slf4j
@@ -27,13 +29,18 @@ public class IntegrationService {
     static final Duration LAST_USED_RESOLUTION = Duration.ofMinutes(5);
 
     private final IntegrationRepository integrations;
+    private final InstalledIntegrationRepository installed;
     private final AuthenticationService authenticationService;
     private final AuditService audit;
     private final Clock clock = Clock.systemUTC();
 
     @Transactional(readOnly = true)
     public List<IntegrationView> list() {
-        return integrations.findAllByOrderByCreatedAtDesc().stream().map(IntegrationService::view).toList();
+        // A gallery integration's token is replaced or revoked on its gallery row; listed here too, a Revoke cut the
+        // service off while its row still read installed (hl-67n.117).
+        Set<Long> linked = installed.linkedIntegrationIds();
+        return integrations.findAllByOrderByCreatedAtDesc().stream().filter(e -> !linked.contains(e.getId()))
+                .map(IntegrationService::view).toList();
     }
 
     @Transactional
@@ -53,6 +60,17 @@ public class IntegrationService {
         return new CreatedIntegration(view(e), token);
     }
 
+    /** Revoke from Manual tokens: refused for a gallery integration's token, which its row manages (hl-67n.117). */
+    @Transactional
+    public void revokeManual(long id) {
+        installed.findByIntegrationId(id).ifPresent(row -> {
+            throw ApiError.CONFLICT.createException("This token belongs to " + row.getName()
+                    + " from the gallery. Use New token or Remove on its row under Integrations gallery.");
+        });
+        revoke(id);
+    }
+
+    /** Revokes any token: the gallery uses it when a row's token is replaced or the row removed. */
     @Transactional
     public void revoke(long id) {
         IntegrationEntity e = integrations.findById(id)

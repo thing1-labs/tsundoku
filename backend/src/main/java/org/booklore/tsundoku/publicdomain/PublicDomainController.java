@@ -21,6 +21,12 @@ public class PublicDomainController {
 
     private final PublicDomainService service;
 
+    /** Every signed-in user: the menu shows Public Domain only when it is offered (Jarod 12-10, hl-67n.106.1.12). */
+    @GetMapping("/available")
+    public java.util.Map<String, Boolean> available() {
+        return java.util.Map.of("available", service.available());
+    }
+
     @GetMapping("/titles")
     public Page titles(@RequestParam(defaultValue = "gutenberg") String source, @RequestParam(required = false) String q,
                        @RequestParam(required = false) String language, @RequestParam(defaultValue = "0") int page) {

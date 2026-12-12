@@ -215,8 +215,10 @@ function toPageNavItem(definition: PageDefinition, translate: TranslateFn): NavI
   };
 }
 
-export function buildHomeNavItems(translate: TranslateFn): NavItem[] {
-  return HOME_PAGE_DEFINITIONS.map((definition) => toPageNavItem(definition, translate));
+/** TSUNDOKU hl-67n.106.1.12: `hidden` leaves out pages that are not offered (Public Domain while it is off). */
+export function buildHomeNavItems(translate: TranslateFn, hidden: ReadonlySet<string> = new Set()): NavItem[] {
+  return HOME_PAGE_DEFINITIONS.filter((definition) => !hidden.has(definition.id))
+    .map((definition) => toPageNavItem(definition, translate));
 }
 
 export function buildAllNavPages(

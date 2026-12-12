@@ -5,7 +5,7 @@ import {lastValueFrom} from 'rxjs';
 import {API_CONFIG} from '../../../core/config/api-config';
 
 /** hl-67n.105.4: public domain ebooks. Mirrors PublicDomainService's records on the server. */
-export type PdState = 'QUEUED' | 'DOWNLOADING' | 'DONE' | 'FAILED';
+export type PdState = 'QUEUED' | 'DOWNLOADING' | 'DONE' | 'FAILED' | 'CANCELLED';
 
 export interface PdTitle {
   source: string;

@@ -521,4 +521,15 @@ describe('MetadataViewerComponent', () => {
     expect(component.getChannelLabel(6)).toBe('metadata.viewer.channelMultiple:count=6');
   });
 
+  // TSUNDOKU: the download button's name says Download, not only the format and size (hl-67n.121)
+  it('names the download button by what it does', () => {
+    const component = createComponent();
+    const book = createBook({
+      id: 31,
+      primaryFile: createFile(1, {bookId: 31, bookType: 'EPUB', fileName: 'main.epub', filePath: '/books/main.epub', fileSizeKb: 2048}),
+    });
+
+    expect(component.downloadLabel(book)).toContain('EPUB · ');
+    expect(component.downloadName(book)).toBe(`tsundoku.bookPage.download:file=${component.downloadLabel(book)}`);
+  });
 });

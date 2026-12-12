@@ -780,12 +780,21 @@ class TsundokuMariaDbTest {
             publicDomain.replaceGutenberg(List.of(
                     new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("1342", "Pride and Prejudice", "Jane Austen", "en", "", null),
                     new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("11", "Alice's Adventures in Wonderland", "Lewis Carroll", "en", "", null),
-                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("17489", "Les Misérables", "Victor Hugo", "fr", "", null)));
+                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("17489", "Les Misérables", "Victor Hugo", "fr", "", null),
+                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("5200", "Metamorphosis", "Franz Kafka", "en", "", null),
+                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("901", "A Book of Malice", "Anne Writer", "en", "", null),
+                    new org.booklore.tsundoku.publicdomain.GutenbergCatalog.Row("902", "Poems", "Alice Meynell", "en", "", null)));
             var page = publicDomain.search("gutenberg", "austen", "en", 0);
             assertThat(page.unavailable()).isNull();
             assertThat(page.titles()).extracting(t -> t.id()).containsExactly("1342");
             assertThat(publicDomain.search("gutenberg", "", "fr", 0).titles()).extracting(t -> t.id()).containsExactly("17489");
             assertThat(publicDomain.search("gutenberg", "100%_", null, 0).titles()).isEmpty();
+            // hl-67n.106.1.13: words match title or author separately; a title starting with the query comes first, a
+            // word only inside another word ("Malice") last
+            assertThat(publicDomain.search("gutenberg", "metamorphosis KAFKA", null, 0).titles()).extracting(t -> t.id())
+                    .containsExactly("5200");
+            assertThat(publicDomain.search("gutenberg", "alice", null, 0).titles()).extracting(t -> t.id())
+                    .containsExactly("11", "902", "901");
 
             // hold the worker inside the first download, so the book stays "downloading" while it is clicked again
             java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
@@ -796,7 +805,7 @@ class TsundokuMariaDbTest {
             var first = publicDomain.add("gutenberg", "1342");
             var again = publicDomain.add("gutenberg", "1342");
             assertThat(again.id()).as("one book, one download, however often it is clicked").isEqualTo(first.id());
-            publicDomain.add("gutenberg", "11");
+            var alice = publicDomain.add("gutenberg", "11");
             // Wikisource: the title comes from Wikisource by page id, not from the caller
             when(fetcher.get(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(
                     "{\"query\":{\"pages\":[{\"pageid\":123,\"ns\":0,\"title\":\"The Raven (Poe)\"}]}}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -804,6 +813,10 @@ class TsundokuMariaDbTest {
             assertThatThrownBy(() -> publicDomain.add("wikisource", "../1")).hasMessageContaining("No such book");
             assertThatThrownBy(() -> publicDomain.add("gutenberg", "17489")).hasMessageContaining("limit of 3");
             assertThatThrownBy(() -> publicDomain.add("gutenberg", "999999")).hasMessageContaining("catalogue");
+            // hl-67n.106.1.24: switched off while one downloads and two wait: the running one goes on, the waiting are cancelled
+            assertThat(publicDomain.available()).isTrue();
+            gallery.setEnabled(id, false);
+            assertThat(publicDomain.available()).as("the menu hides Public Domain").isFalse();
             release.countDown();
             // the fetch "fails" (mock answers 0): the state change must reach the database, not roll back
             long until = System.currentTimeMillis() + 15_000;
@@ -815,6 +828,17 @@ class TsundokuMariaDbTest {
                 }
             }
             assertThat(state).isEqualTo("FAILED");
+            until = System.currentTimeMillis() + 15_000;
+            int cancelled = 0;
+            while (System.currentTimeMillis() < until && cancelled < 2) {
+                cancelled = jdbc.queryForObject("SELECT COUNT(*) FROM tsundoku_pd_download WHERE state = 'CANCELLED'", Integer.class);
+                if (cancelled < 2) {
+                    java.util.concurrent.locks.LockSupport.parkNanos(100_000_000L);
+                }
+            }
+            assertThat(cancelled).as("Alice and The Raven were still waiting").isEqualTo(2);
+            gallery.setEnabled(id, true);
+            assertThat(publicDomain.add("gutenberg", "11").id()).as("a cancelled book can be added again").isNotEqualTo(alice.id());
         } finally {
             inTransaction(() -> jdbc.update("DELETE FROM tsundoku_installed_integration"));
             inTransaction(() -> jdbc.update("DELETE FROM tsundoku_pd_download"));

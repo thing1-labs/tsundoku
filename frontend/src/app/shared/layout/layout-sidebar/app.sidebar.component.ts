@@ -69,6 +69,7 @@ import { APPEARANCE_OPTIONS } from '../theme/appearance-options';
 import {AppMenuComponent} from '../../ui/menu/app-menu.component';
 import {AppMenuItemComponent} from '../../ui/menu/app-menu-item.component';
 import {AppMenuTriggerDirective} from '../../ui/menu/app-menu-trigger.directive';
+import {PublicDomainAvailability} from '../../../features/tsundoku/public-domain/public-domain-availability';
 
 const DOCUMENTATION_URL = 'https://grimmory.org/docs/getting-started';
 // Keyed under book collections so every book change refreshes these counts.
@@ -111,18 +112,22 @@ function detectSearchShortcut(userAgent: string): string {
   return /Mac|iPhone|iPad|iPod/i.test(userAgent) ? '⌘K' : 'Ctrl+K';
 }
 
-type SemanticVersion = readonly [number, number, number];
+// TSUNDOKU: Tsundoku's versions are dates with a build number (2026.12.11.471), so four parts are read as well as
+// upstream's three, and compared part by part (hl-67n.119). Only three-part versions get the "v" in the label.
+type SemanticVersion = readonly number[];
 
 function parseSemanticVersion(version: string | undefined): SemanticVersion | null {
-  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version?.trim() ?? '');
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+  const value = version?.trim() ?? '';
+  if (!/^v?\d+\.\d+\.\d+(?:\.\d+)?$/.test(value)) return null;
+  return value.replace(/^v/, '').split('.').map(Number);
 }
 
 function formatVersionLabel(version: string): string {
   const value = version.trim();
   if (!value) return 'unknown';
   const semanticVersion = parseSemanticVersion(value);
-  return semanticVersion ? `v${semanticVersion.join('.')}` : value;
+  if (!semanticVersion) return value;
+  return semanticVersion.length === 3 ? `v${semanticVersion.join('.')}` : semanticVersion.join('.');
 }
 
 function isSemanticVersion(version: string | undefined): boolean {
@@ -134,9 +139,12 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
   const currentVersion = parseSemanticVersion(current);
   if (!latestVersion || !currentVersion) return false;
 
-  if (latestVersion[0] !== currentVersion[0]) return latestVersion[0] > currentVersion[0];
-  if (latestVersion[1] !== currentVersion[1]) return latestVersion[1] > currentVersion[1];
-  return latestVersion[2] > currentVersion[2];
+  for (let i = 0; i < Math.max(latestVersion.length, currentVersion.length); i++) {
+    const a = latestVersion[i] ?? 0;
+    const b = currentVersion[i] ?? 0;
+    if (a !== b) return a > b;
+  }
+  return false;
 }
 
 @Component({
@@ -179,6 +187,8 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
 })
 export class AppSidebarComponent {
   private readonly libraryService = inject(LibraryService);
+  // TSUNDOKU hl-67n.106.1.12: Public Domain is in the menu only while it is offered
+  private readonly publicDomain = inject(PublicDomainAvailability);
   private readonly libraryHealthService = inject(LibraryHealthService);
   private readonly shelfService = inject(ShelfService);
   protected readonly dialogLauncherService = inject(DialogLauncherService);
@@ -283,13 +293,17 @@ export class AppSidebarComponent {
       .pipe(map(response => response.totalElements)));
   }
 
+  constructor() {
+    void this.publicDomain.refresh();
+  }
+
   readonly sections = computed<SidebarSection[]>(() => {
     this.activeLang();
     return [
       ...buildHomeSection(this.translate, {
         series: this.seriesCountQuery.data() ?? 0,
         authors: this.authorCountQuery.data() ?? 0,
-      }),
+      }, this.publicDomain.available() ? new Set<string>() : new Set(['public-domain'])),
       ...buildLibrarySection(
         this.libraryService.libraries(),
         this.layoutService.librarySort(),

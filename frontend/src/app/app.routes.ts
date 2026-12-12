@@ -18,6 +18,7 @@ import {AdminGuard} from './core/security/guards/admin.guard';
 import {UNSHELVED_BROWSE_SCOPE, validBookBrowseScope} from './features/book/browse/book-browse-scope';
 import {dashboardRowScopeResolver} from './features/dashboard/dashboard-rows';
 import {STATS_PAGE, type StatsPageId} from './features/stats/card/stats-context';
+import {publicDomainOffered} from './features/tsundoku/public-domain/public-domain-offered.guard';
 
 const loadBookBrowsePage = () =>
   import('./features/book/browse/book-browse-page.component').then(m => m.BookBrowsePageComponent);
@@ -67,7 +68,8 @@ export const routes: Routes = [
       {path: 'magic-shelf/:magicShelfId/books', canActivateChild: [validBookBrowseScope], children: bookBrowseRoutes()},
       // Tsundoku F2/F3: discovery and the wishlist
       // Tsundoku hl-67n.105.4: public domain ebooks
-      {path: 'public-domain', loadComponent: () => import('./features/tsundoku/public-domain/public-domain-page.component').then(m => m.PublicDomainPageComponent)},
+      // TSUNDOKU hl-67n.106.1.12: while Public Domain is not offered, its address goes to the dashboard
+      {path: 'public-domain', canActivate: [publicDomainOffered], loadComponent: () => import('./features/tsundoku/public-domain/public-domain-page.component').then(m => m.PublicDomainPageComponent)},
       {path: 'discover', loadComponent: () => import('./features/tsundoku/discovery/discover-page.component').then(m => m.DiscoverPageComponent)},
       {path: 'discover/author/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-author-page.component').then(m => m.DiscoverAuthorPageComponent)},
       {path: 'discover/series/:catalogId', loadComponent: () => import('./features/tsundoku/discovery/discover-series-page.component').then(m => m.DiscoverSeriesPageComponent)},

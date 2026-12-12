@@ -159,6 +159,8 @@ class TsundokuEndpointSecurityTest {
     @MockitoBean
     private org.booklore.tsundoku.gallery.GalleryService gallery;
     @MockitoBean
+    private org.booklore.tsundoku.version.UpdateCheck updateCheck;
+    @MockitoBean
     private org.booklore.tsundoku.integration.DeliveryService deliveries;
     @MockitoBean
     private RequestSettings requestSettings;
@@ -201,6 +203,7 @@ class TsundokuEndpointSecurityTest {
         String pair = "{\"ebookBookId\":" + ebookA + ",\"audiobookBookId\":" + audiobookA + "}";
         return List.of(
                 // hl-67n.105.4: public domain ebooks, for every signed-in user (the service checks library access)
+                get("/public-domain/available", "/public-domain/available", Needs.LOGIN),
                 get("/public-domain/titles", "/public-domain/titles?q=austen", Needs.LOGIN),
                 post("/public-domain/titles/gutenberg/1342/add", null, Needs.UPLOAD).withPattern(API + "/public-domain/titles/{source}/{id}/add"),
                 get("/public-domain/downloads", "/public-domain/downloads", Needs.LOGIN),
@@ -268,6 +271,10 @@ class TsundokuEndpointSecurityTest {
                 get("/gallery", "/gallery", Needs.ADMIN),
                 post("/gallery/refresh", null, Needs.ADMIN),
                 put("/gallery/allow-unofficial", "/gallery/allow-unofficial", "{\"allow\":true}", Needs.ADMIN),
+
+                // hl-67n.119: the update check switch, admins only
+                get("/update-check", "/update-check", Needs.ADMIN),
+                put("/update-check", "/update-check", "{\"enabled\":false}", Needs.ADMIN),
                 get("/gallery/available/{manifestId}", "/gallery/available/tsumu", Needs.ADMIN),
                 post("/gallery/available/tsumu/add", null, Needs.ADMIN).withPattern(API + "/gallery/available/{manifestId}/add"),
                 post("/gallery/file/preview", "{}", Needs.ADMIN),

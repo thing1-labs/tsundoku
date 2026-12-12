@@ -72,7 +72,7 @@ public class IntegrationAdminController {
     @DeleteMapping("/{id}")
     @PreAuthorize("@securityUtil.isAdmin()")
     public ResponseEntity<Void> revoke(@PathVariable long id) {
-        integrations.revoke(id);
+        integrations.revokeManual(id);
         return ResponseEntity.noContent().build();
     }
 }

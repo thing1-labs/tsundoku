@@ -42,13 +42,13 @@ function sortByPref<T extends { id: number; name: string }>(items: T[], pref: So
   return pref.order === 'desc' ? sorted.reverse() : sorted;
 }
 
-export function buildHomeSection(translate: TranslateFn, counts: HomeCounts): SidebarSection[] {
+export function buildHomeSection(translate: TranslateFn, counts: HomeCounts, hidden: ReadonlySet<string> = new Set()): SidebarSection[] {
   return [{
     id: 'home',
     menuKey: 'home',
     label: translate('layout.menu.home'),
     expandable: true,
-    items: buildHomeNavItems(translate).map((item) => ({
+    items: buildHomeNavItems(translate, hidden).map((item) => ({
       ...item,
       bookScope: item.id === 'allBooks' ? null : undefined,
       bookCount: homeItemBookCount(item.id, counts),

@@ -22,6 +22,7 @@
     <p-tabs value="mine">
       <p-tablist>
         <p-tab value="mine">{{ t('page.myList') }}</p-tab>
+        <p-tab value="history">{{ t('page.history') }}</p-tab>
         @if (isAdmin()) {
           <p-tab value="requests">
             {{ t('page.requests') }}
@@ -33,7 +34,7 @@
       </p-tablist>
       <p-tabpanels>
         <p-tabpanel value="mine">
-          @if (mine(); as list) {
+          @if (open(); as list) {
             @for (w of list; track w.id) {
               <div class="row">
                 <a class="cover" [routerLink]="['/discover/book', w.catalogId]">
@@ -86,6 +87,7 @@
                         }
                       }
                       @case ('DECLINED') { <p-tag severity="danger" [value]="t('state.declined')" /> }
+                      @case ('ARRIVED') { <p-tag severity="success" [value]="t('state.arrived')" /> }
                       @default never;
                     }
                   }
@@ -106,6 +108,37 @@
             }
           } @else {
             <p-progressSpinner strokeWidth="4" />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="history">
+          <p class="intro">{{ t('page.historyIntro') }}</p>
+          @for (w of arrived(); track w.id) {
+            <div class="row done">
+              <a class="cover" [routerLink]="['/discover/book', w.catalogId]">
+                @if (w.imageUrl) {
+                  <img [src]="w.imageUrl" [alt]="w.title" referrerpolicy="no-referrer" loading="lazy" />
+                } @else {
+                  <div class="cover-placeholder"><i class="pi pi-book"></i></div>
+                }
+              </a>
+              <div class="info">
+                <a class="title" [routerLink]="['/discover/book', w.catalogId]">{{ w.title }}</a>
+                <div class="meta">
+                  <span>{{ w.authors.join(', ') }}</span>
+                  <span>{{ t('formats.' + w.formats) }}</span>
+                  @if (w.arrivedAt) { <span>{{ t('page.arrived', {date: (w.arrivedAt | date: 'mediumDate')}) }}</span> }
+                </div>
+              </div>
+              <div class="state">
+                @if (inLibrary(w); as owned) {
+                  <a [routerLink]="['/book', owned.bookIds[0]]"><p-tag severity="success" icon="pi pi-check" [value]="t('page.openBook')" /></a>
+                }
+                <p-button size="small" text severity="secondary" icon="pi pi-times" [disabled]="isBusy(w.catalogId)"
+                          (onClick)="remove(w)" [pTooltip]="t('page.remove')" />
+              </div>
+            </div>
+          } @empty {
+            <p class="empty">{{ t('page.historyEmpty') }}</p>
           }
         </p-tabpanel>
 

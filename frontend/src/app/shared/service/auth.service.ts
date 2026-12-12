@@ -227,7 +227,8 @@ export class AuthService {
     return expiry == null || expiry > Date.now();
   }
 
-  logout(): void {
+  // TSUNDOKU: a reason is shown on the sign-in page, as forceLogout's is (hl-67n.120)
+  logout(reason?: string): void {
     if (this._logoutInProgress()) return;
     this._logoutInProgress.set(true);
 
@@ -244,13 +245,13 @@ export class AuthService {
           if (response.logoutUrl) {
             this.redirectTo(response.logoutUrl, true);
           } else {
-            this.redirectTo('/login', true);
+            this.redirectTo(this.loginUrl(reason), true);
           }
         },
         error: () => {
           this.clearSession();
 
-          this.redirectTo('/login', true);
+          this.redirectTo(this.loginUrl(reason), true);
         }
       });
   }
@@ -258,7 +259,11 @@ export class AuthService {
   forceLogout(reason: string): void {
     this._logoutInProgress.set(true);
     this.clearSession();
-    this.redirectTo(`/login?reason=${encodeURIComponent(reason)}`, true);
+    this.redirectTo(this.loginUrl(reason), true);
+  }
+
+  private loginUrl(reason?: string): string {
+    return reason ? `/login?reason=${encodeURIComponent(reason)}` : '/login';
   }
 
   protected redirectTo(url: string, replace = false): void {

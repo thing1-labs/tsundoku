@@ -69,7 +69,8 @@ public class PublicDomainService {
     /** A pause between LibriVox catalogue pages: it is a volunteer project. */
     static final Duration LIBRIVOX_PAUSE = Duration.ofSeconds(2);
 
-    public enum State { QUEUED, DOWNLOADING, DONE, FAILED }
+    /** CANCELLED: still waiting when its integration was switched off or removed (hl-67n.106.1.24); it can be added again. */
+    public enum State { QUEUED, DOWNLOADING, DONE, FAILED, CANCELLED }
 
     public record Title(String source, String id, String title, String authors, String language, String subjects,
                         String issued, String state) {
@@ -127,6 +128,11 @@ public class PublicDomainService {
 
     // ---- browsing
 
+    /** Whether public domain books are offered at all: an integration for them is added and switched on (hl-67n.106.1.12). */
+    public boolean available() {
+        return gallery.runSettings(MANIFEST_ID).isPresent() || gallery.runSettings(AUDIO_MANIFEST_ID).isPresent();
+    }
+
     public Page search(String source, String query, String language, int page) {
         RunSettings ebooks = gallery.runSettings(MANIFEST_ID).orElse(null);
         RunSettings audio = gallery.runSettings(AUDIO_MANIFEST_ID).orElse(null);
@@ -166,17 +172,15 @@ public class PublicDomainService {
                         ORDER BY d.id DESC LIMIT 1) AS state
                 FROM tsundoku_pd_title t WHERE t.source = ?""");
         args.add(src);
-        if (!q.isEmpty()) {
-            String like = "%" + q.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-            sql.append(" AND (LOWER(t.title) LIKE ? OR LOWER(t.authors) LIKE ?)");
-            args.add(like);
-            args.add(like);
-        }
+        CatalogSearch search = CatalogSearch.of(q);
+        sql.append(search.where());
+        args.addAll(search.whereArgs());
         if (language != null && language.matches("[a-z]{2,3}")) {
             sql.append(" AND t.language = ?");
             args.add(language);
         }
-        sql.append(" ORDER BY t.title LIMIT ? OFFSET ?");
+        sql.append(search.order()).append(" LIMIT ? OFFSET ?");
+        args.addAll(search.orderArgs());
         args.add(PAGE + 1);
         args.add(offset);
         List<Title> rows = jdbc.query(sql.toString(), (rs, i) -> new Title(rs.getString(1), rs.getString(2), rs.getString(3),
@@ -456,7 +460,7 @@ public class PublicDomainService {
         if (t.isEmpty()) {
             throw ApiError.GENERIC_NOT_FOUND.createException("No such book in the catalogue");
         }
-        List<Download> existing = jdbc.query(DOWNLOAD_SQL + " WHERE source = ? AND source_id = ? AND state <> 'FAILED' ORDER BY id DESC LIMIT 1",
+        List<Download> existing = jdbc.query(DOWNLOAD_SQL + " WHERE source = ? AND source_id = ? AND state NOT IN ('FAILED', 'CANCELLED') ORDER BY id DESC LIMIT 1",
                 this::download, source, sourceId);
         if (!existing.isEmpty()) {
             return existing.getFirst(); // already queued or in the library: once is enough
@@ -464,7 +468,7 @@ public class PublicDomainService {
         // each integration has its own daily limit; audiobooks are far bigger, so theirs defaults lower
         int perDay = number(run.values().get("downloads_per_day"), audio ? 10 : 50);
         List<String> group = audio ? AUDIO_BUILT : BUILT;
-        Integer today = jdbc.queryForObject("SELECT COUNT(*) FROM tsundoku_pd_download WHERE created_at > ? AND source IN ("
+        Integer today = jdbc.queryForObject("SELECT COUNT(*) FROM tsundoku_pd_download WHERE state <> 'CANCELLED' AND created_at > ? AND source IN ("
                         + String.join(",", java.util.Collections.nCopies(group.size(), "?")) + ")", Integer.class,
                 java.util.stream.Stream.concat(java.util.stream.Stream.of(Timestamp.from(clock.instant().minus(Duration.ofDays(1)))),
                         group.stream()).toArray());
@@ -548,6 +552,11 @@ public class PublicDomainService {
             }
             Map<String, Object> d = next.getFirst();
             long id = ((Number) d.get("id")).longValue();
+            // Jarod 12-10 (hl-67n.106.1.24): switching the integration off or removing it cancels what still waits
+            if (gallery.runSettings(AUDIO_BUILT.contains(String.valueOf(d.get("source"))) ? AUDIO_MANIFEST_ID : MANIFEST_ID).isEmpty()) {
+                setState(id, State.CANCELLED, "Its integration was switched off or removed before it started.", null);
+                continue;
+            }
             setState(id, State.DOWNLOADING, null, null);
             try {
                 Path file = fetch(String.valueOf(d.get("source")), String.valueOf(d.get("source_id")), String.valueOf(d.get("title")),

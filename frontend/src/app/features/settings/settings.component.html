@@ -99,7 +99,12 @@
             @if (canOpenTab(SettingsTab.ApplicationSettings)) {
               <p-tabpanel [value]="SettingsTab.ApplicationSettings">
                 @if (visitedTabs().has(SettingsTab.ApplicationSettings)) {
-                  <app-global-preferences />
+                  <!-- TSUNDOKU: the update check switch under the app's own settings (hl-67n.119), in one box
+                       that scrolls, as the Integrations tab (hl-67n.105.10) -->
+                  <div class="tsundoku-application-tab">
+                    <app-global-preferences />
+                    <app-update-check-setting />
+                  </div>
                 }
               </p-tabpanel>
             }

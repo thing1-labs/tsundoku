@@ -34,7 +34,8 @@ export class IntegrationGalleryComponent implements OnInit {
   readonly previewFileText = signal<string | null>(null);
   readonly added = signal<Added | null>(null);
   readonly busy = signal(false);
-  readonly copied = signal(false);
+  /** Which of the two was copied last: the token alone, or the compose snippet with it. */
+  readonly copied = signal<'token' | 'compose' | null>(null);
 
   readonly updates = computed(() => new Set((this.gallery()?.available ?? []).filter(a => a.updateAvailable).map(a => a.id)));
 
@@ -100,7 +101,7 @@ export class IntegrationGalleryComponent implements OnInit {
       const result = text === null ? await this.service.add(p.manifest.id) : await this.service.addFile(text);
       this.preview.set(null);
       this.previewFileText.set(null);
-      this.copied.set(false);
+      this.copied.set(null);
       this.added.set(result.token === null ? null : result);
       this.feedback.show('success', 'tsundoku.gallery.toast.added', {name: p.manifest.name});
       await this.load();
@@ -108,17 +109,17 @@ export class IntegrationGalleryComponent implements OnInit {
   }
 
   tokenMade(a: Added): void {
-    this.copied.set(false);
+    this.copied.set(null);
     this.added.set(a);
   }
 
-  async copy(text: string): Promise<void> {
+  async copy(text: string, what: 'token' | 'compose'): Promise<void> {
     // The Clipboard API exists only on https or localhost; elsewhere the text is selectable.
     try {
       await navigator.clipboard.writeText(text);
-      this.copied.set(true);
+      this.copied.set(what);
     } catch {
-      this.copied.set(false);
+      this.copied.set(null);
     }
   }
 

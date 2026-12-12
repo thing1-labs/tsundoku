@@ -27,7 +27,7 @@ import {formatLines} from './format-status';
               }
               @case ('asked') {
                 <p-tag [severity]="line.status === 'DECLINED' ? 'danger' : 'info'" [value]="t('status.' + line.status)" />
-                @if (line.status === 'DECLINED') {
+                @if (line.status === 'DECLINED' || line.status === 'ARRIVED') {
                   <p-button size="small" text [label]="t('askAgain')" [disabled]="busy()" (onClick)="ask(line.ask)" />
                 }
               }

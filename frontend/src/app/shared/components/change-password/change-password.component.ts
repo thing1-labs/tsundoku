@@ -60,7 +60,8 @@ export class ChangePasswordComponent {
     this.userService.changePassword(this.currentPassword, this.newPassword).subscribe({
       next: () => {
         this.successMessage = this.t.translate('shared.changePassword.toast.success');
-        this.logout();
+        // TSUNDOKU: the sign-in page says it worked; this page is gone before anyone reads it (hl-67n.120)
+        this.authService.logout('password_changed');
       },
       error: (err) => {
         this.errorMessage = err.message;
